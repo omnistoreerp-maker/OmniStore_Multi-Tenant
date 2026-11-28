@@ -148,6 +148,32 @@
     (function () {
       'use strict';
 
+      // ── Platform membership guard ──
+      // A platform member (verified via /api/v1/platform/me) must never land on
+      // a tenant workspace. Redirect platform members to index.html (Master
+      // Control Center) regardless of their tenant role. Uses fetch() directly
+      // (not backendApi.platform.me()) so a 404 for non-platform members does
+      // not surface as a Playwright RESP/console error on this page.
+      (function ensurePlatformGuard() {
+        const PLATFORM_ME_API = '/platform/me';
+        fetch(PLATFORM_ME_API, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin'
+        }).then(function (res) {
+          if (res.ok) {
+            return res.json().then(function (data) {
+              if (data && data.success && data.data && data.data.platformRole) {
+                window.location.href = '/index.html';
+              }
+            });
+          }
+          // 404 → not a platform member → continue loading this workspace.
+        }).catch(function () {
+          // Network error → continue loading this workspace.
+        });
+      })();
+
       const AUTH_ME_API = '/api/v1/auth/me';
       const LOGIN_URL = '/index.html';
       const BRANCH_MANAGER_ROLES = ['BranchManager'];

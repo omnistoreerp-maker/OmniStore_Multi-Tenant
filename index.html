@@ -17168,49 +17168,26 @@ function doLogin() {
       // other roles → existing index.html behavior.
       // CRITICAL: A platform member (verified via /api/v1/platform/me) stays on
       // index.html (Master Control Center) regardless of their tenant role —
-      // even if user.role is 'Manager'. Check platform membership BEFORE applying
-      // tenant role routing, so a tenant Manager who is also a platform Master is
-      // not sent to the Manager workspace. Uses the shared production helper
-      // (platform/js/route-by-role.js) so both index.html and landing.html route
-      // identically. Client-supplied or locally cached roles never override server
-      // identity.
-      const platformMePromise = (backendApi.platform && typeof backendApi.platform.me === 'function')
-        ? backendApi.platform.me()
-        : Promise.resolve({ success: false, data: null });
-      platformMePromise.then(function (platformRes) {
-        const isPlatformMember = !!(platformRes && platformRes.success && platformRes.data && platformRes.data.platformRole);
-        if (!isPlatformMember) {
-          const postLoginRole = (d.effectiveRole !== undefined ? d.effectiveRole : d.user.role);
-          const redirectUrl = routeByRole(postLoginRole, d.user.role);
-          if (redirectUrl) {
-            window.location.href = redirectUrl;
-            if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
-            return;
-          }
-        }
-        // Platform member or no redirect target: stay on index.html.
-        // Bind effective role/permissions, refresh platform identity, set up nav.
-        if (d.effectiveRole !== undefined) currentUser.effectiveRole = d.effectiveRole;
-        refreshEffectivePermissions();
-        refreshPlatformRole().then(function () { rebuildNavigation(); consumePostLoginRedirect(); });
-        startPlatformHeartbeat();
+      // even if user.role is 'Manager'. Platform membership is checked on the
+      // destination workspace pages (manager-workspace.html,
+      // branchmanager-workspace.html) which redirect platform members back to
+      // index.html. Client-supplied or locally cached roles never override server
+      // identity. Uses the shared production helper (platform/js/route-by-role.js)
+      // so both index.html and landing.html route identically.
+      const postLoginRole = (d.effectiveRole !== undefined ? d.effectiveRole : d.user.role);
+      const redirectUrl = routeByRole(postLoginRole, d.user.role);
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
         if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
-      }).catch(function () {
-        // Platform check failed (network error, etc.) — fall through to tenant
-        // routing as a safe fallback.
-        const postLoginRole = (d.effectiveRole !== undefined ? d.effectiveRole : d.user.role);
-        const redirectUrl = routeByRole(postLoginRole, d.user.role);
-        if (redirectUrl) {
-          window.location.href = redirectUrl;
-          if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
-          return;
-        }
-        if (d.effectiveRole !== undefined) currentUser.effectiveRole = d.effectiveRole;
-        refreshEffectivePermissions();
-        refreshPlatformRole().then(function () { rebuildNavigation(); consumePostLoginRedirect(); });
-        startPlatformHeartbeat();
-        if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
-      });
+        return;
+      }
+      // No redirect target: stay on index.html.
+      // Bind effective role/permissions, refresh platform identity, set up nav.
+      if (d.effectiveRole !== undefined) currentUser.effectiveRole = d.effectiveRole;
+      refreshEffectivePermissions();
+      refreshPlatformRole().then(function () { rebuildNavigation(); consumePostLoginRedirect(); });
+      startPlatformHeartbeat();
+      if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
     }).catch(() => {
       document.getElementById('loginError').style.display = 'block';
       if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
