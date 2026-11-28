@@ -221,6 +221,23 @@ class SalesService {
   async stats(tenantContext) {
     const db = await this._load(tenantContext);
     let invoices = this._visibleInvoices(db.invoices || [], tenantContext);
+    // Always scope KPI stats to the trusted tenant context when one is carried,
+    // independent of ENABLE_TENANT_SALES_ISOLATION. The tenant context is
+    // reconstructed from the signed JWT (tenantCarry) — never from client
+    // query/body/headers — so a BranchManager (or any role) never sees another
+    // tenant's invoices in its KPI totals. Legacy records (no tenantId) stay
+    // visible per the Phase 13 rule. Branch filtering stays opt-in via
+    // ENABLE_BRANCH_ISOLATION (_branchVisibleInvoices), so by default a
+    // BranchManager sees all branches of its own tenant (tenant-wide reads).
+    if (tenantContext && tenantContext.tenantId) {
+      const tid = String(tenantContext.tenantId);
+      invoices = invoices.filter(inv => {
+        if (!inv || typeof inv !== 'object') return true;
+        const itid = inv.tenantId;
+        if (itid === undefined || itid === null || itid === '') return true; // legacy
+        return String(itid) === tid;
+      });
+    }
     invoices = this._branchVisibleInvoices(invoices);
     const count = invoices.length;
     let totalSales = 0, cashSales = 0, creditSales = 0, totalProfit = 0;

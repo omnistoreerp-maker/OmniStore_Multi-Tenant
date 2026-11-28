@@ -122,7 +122,23 @@ class CustomersService {
 
   async stats() {
     const db = await this._load();
-    const customers = db.customers || [];
+    let customers = db.customers || [];
+    // Always scope KPI stats to the trusted tenant when one is carried,
+    // independent of ENABLE_TENANT_FILTERING. Tenant context comes from
+    // tenantCarry (signed JWT) — never from client query/body/headers — so a
+    // BranchManager (or any role) never sees another tenant's customers in its
+    // KPI counts. Legacy records (no tenantId) stay visible per Phase 13.
+    if (repository.hasTenant()) {
+      const current = repository.getCurrentTenant();
+      const currentId = current && (current.tenantId != null ? current.tenantId : current.id);
+      if (currentId != null) {
+        customers = customers.filter(c => {
+          const tid = c.tenantId;
+          if (tid === undefined || tid === null || tid === '') return true; // legacy
+          return String(tid) === String(currentId);
+        });
+      }
+    }
     let withPhone = 0, withBalance = 0;
     customers.forEach(c => {
       if (String(c.phone || '').trim() !== '') withPhone++;
