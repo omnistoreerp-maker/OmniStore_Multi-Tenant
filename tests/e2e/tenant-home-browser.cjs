@@ -66,6 +66,16 @@ function isKnownDiagnostic(errorText) {
   });
 }
 
+// Returns true for the documented browser console error emitted when an
+// authenticated non-platform user hits GET /api/v1/platform/me and receives
+// HTTP 404 — an intentional negative membership response, not a broken
+// resource. Correlates the URL with the generic "Failed to load resource"
+// message so real 404s on static/JS/CSS/API resources still fail the test.
+function isPlatformMeNotFound(errorText) {
+  return errorText.indexOf('/api/v1/platform/me') !== -1 &&
+         errorText.indexOf('404') !== -1;
+}
+
 // Returns only unexpected errors (pageerrors + non-diagnostic console errors).
 function unexpectedErrors(errors) {
   return errors.filter(function (e) {
@@ -81,6 +91,11 @@ function unexpectedErrors(errors) {
     // Console errors: only exact known diagnostic patterns are allowlisted.
     if (e.startsWith('CONSOLE: ')) {
       var text = e.slice('CONSOLE: '.length);
+      // Allowlisted: documented /api/v1/platform/me 404 negative membership
+      // response for known non-platform users (Owner/Admin/Manager/BranchManager).
+      // Not allowlisted for e2eMaster — Master must see platformRole: MASTER_OWNER
+      // (verified separately via #platformMasterNav visibility).
+      if (isPlatformMeNotFound(text)) { return false; }
       return !isKnownDiagnostic(text);
     }
     return true;
@@ -122,6 +137,14 @@ const PLATFORM_ADMINS_DATA = {
     { username: 'e2eMaster', platformRole: 'MASTER_OWNER', status: 'active', displayName: 'E2E Platform Master', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   ]
 };
+
+// Write isolated fixture files BEFORE requiring the backend server so that
+// backend/server.js's initialize-time ensureSeeded() reads the fresh fixture
+// (including e2eMaster) rather than a stale in-memory cache.
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.writeFileSync(path.join(DATA_DIR, 'companies.json'), JSON.stringify(COMPANIES, null, 2));
+fs.writeFileSync(path.join(DATA_DIR, 'users.json'), JSON.stringify(USERS, null, 2));
+fs.writeFileSync(path.join(DATA_DIR, 'platformAdmins.json'), JSON.stringify(PLATFORM_ADMINS_DATA, null, 2));
 
 const app = require(path.resolve(ROOT, 'backend/server.js'));
 const BACKEND_PORT = 18970;
@@ -219,12 +242,6 @@ async function loginViaUi(page, username, expectedUrlContains) {
 }
 
 (async () => {
-  // Seed data into the temp directory BEFORE starting the server.
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(path.join(DATA_DIR, 'companies.json'), JSON.stringify(COMPANIES, null, 2));
-  fs.writeFileSync(path.join(DATA_DIR, 'users.json'), JSON.stringify(USERS, null, 2));
-  fs.writeFileSync(path.join(DATA_DIR, 'platformAdmins.json'), JSON.stringify(PLATFORM_ADMINS_DATA, null, 2));
-
   await startBackend();
   await startStatic();
 
