@@ -134,7 +134,9 @@ class CustomersService {
       if (currentId != null) {
         customers = customers.filter(c => {
           const tid = c.tenantId;
-          if (tid === undefined || tid === null || tid === '') return true; // legacy
+          // Phase 3: exclude unowned legacy records (no tenantId) from
+          // tenant-specific KPI aggregation when a trusted tenant context exists.
+          if (tid === undefined || tid === null || tid === '') return false; // legacy — excluded
           return String(tid) === String(currentId);
         });
       }

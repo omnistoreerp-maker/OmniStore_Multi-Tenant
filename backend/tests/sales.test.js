@@ -2,7 +2,7 @@
 // CRUD, validation 400s, 404s, stats, and search/filter parameters.
 const request = require('supertest');
 const { startServer } = require('./helpers/testServer');
-const { makeTempDataDir } = require('./helpers/testData');
+const { makeTempDataDir, seed } = require('./helpers/testData');
 const { registerCleanup } = require('./helpers/cleanup');
 const { createUser, login, authHeader } = require('./helpers/authHelper');
 
@@ -14,13 +14,17 @@ let token;
 registerCleanup(() => [server], () => [dataDir]);
 
 beforeAll(async () => {
+  process.env.ENABLE_MULTI_COMPANY_LOGIN = 'true';
+  process.env.ENABLE_TENANT_CARRY = 'true';
   dataDir = makeTempDataDir('sales');
   server = await startServer(dataDir);
-  await createUser(server.app, { username: 'sales-tester', password: 'Sales#1234', role: 'Owner' });
-  const session = await login(server.app, 'sales-tester', 'Sales#1234');
+  seed(dataDir, 'companies', { companies: [{ id: 'corp-a', name: 'Corp A', code: 'CA', active: true }] });
+  await createUser(server.app, { username: 'sales-tester', password: 'Sales#1234', role: 'Owner', tenantIds: ['corp-a'] });
+  const session = await login(server.app, 'sales-tester', 'Sales#1234', 'corp-a');
   token = session.accessToken;
   await request(server.app).post(PATH).set(authHeader(token)).send({
     id: 'INV-900001',
+    tenantId: 'corp-a',
     items: [{ productId: 'p1', qty: 2, price: 50 }],
     total: 100,
     customer: 'Ahmed Ali',
@@ -30,6 +34,7 @@ beforeAll(async () => {
   });
   await request(server.app).post(PATH).set(authHeader(token)).send({
     id: 'INV-900002',
+    tenantId: 'corp-a',
     items: [{ productId: 'p2', qty: 1, price: 200 }],
     total: 200,
     customer: 'Mona Said',
@@ -43,6 +48,7 @@ describe('Sales CRUD', () => {
   test('POST creates an invoice (201) with timestamps', async () => {
     const res = await request(server.app).post(PATH).set(authHeader(token)).send({
       id: 'INV-900003',
+      tenantId: 'corp-a',
       items: [{ productId: 'p3', qty: 3, price: 10 }],
       total: 30
     });
