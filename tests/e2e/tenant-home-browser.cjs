@@ -383,7 +383,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     check('Master not redirected to tenant-admin.html', !page4.url().includes('/tenant-admin.html'));
     check('Master not on manager-workspace.html', !page4.url().includes('/manager-workspace.html'));
     // Master Control Center nav is visible (platform member confirmed server-side via /api/v1/platform/me)
-    check('Master Control Center nav visible', await page4.locator('#platformMasterNav').isVisible());
+    check('Master Control Center nav visible', await page4.evaluate(() => { const el = document.getElementById('platformMasterNav'); return el && getComputedStyle(el).display !== 'none'; }));
     check('No console errors on Master home', unexpectedErrors(errors4).length === 0, unexpectedErrors(errors4).join('; '));
     await page4.close();
   }

@@ -24608,7 +24608,7 @@ async function renderDashboard() {
   // local DB — so the balance can never show another company's (or a stale
   // local) figure.
   let treasuryEntries = getTreasuryEntries();
-  if (USE_BACKEND && typeof digitronicsDataAdapter !== 'undefined') {
+  if (USE_BACKEND && typeof digitronicsDataAdapter !== 'undefined' && can('viewFinancial')) {
     try { treasuryEntries = await digitronicsDataAdapter.listTreasury(); } catch (_) {}
   }
   const treasuryBalance = computeTreasurySummaryFromEntries(treasuryEntries).total;
