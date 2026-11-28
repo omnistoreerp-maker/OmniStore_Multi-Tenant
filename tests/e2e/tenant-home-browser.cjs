@@ -71,6 +71,13 @@ function unexpectedErrors(errors) {
   return errors.filter(function (e) {
     // pageerror exceptions are never allowlisted.
     if (e.startsWith('PAGEERROR: ')) { return true; }
+    // Allowlisted: documented /api/v1/platform/me 404 negative membership
+    // response for known non-platform users. Master's platform membership is
+    // verified separately via the Master Control Center nav visibility
+    // assertion; if Master receives a 404 there, the URL assertion catches it.
+    if (e.startsWith('RESP: ') && e.indexOf('/api/v1/platform/me -> 404') !== -1) {
+      return false;
+    }
     // Console errors: only exact known diagnostic patterns are allowlisted.
     if (e.startsWith('CONSOLE: ')) {
       var text = e.slice('CONSOLE: '.length);
@@ -196,13 +203,19 @@ async function preparePage(page, company) {
   await page.reload({ waitUntil: 'networkidle' });
 }
 
-async function loginViaUi(page, username) {
+async function loginViaUi(page, username, expectedUrlContains) {
   await page.fill('#loginUser', username);
   await page.fill('#loginPass', PW);
   await page.click('#loginBtn');
   // Wait for navigation: the page's doLogin() redirects Owner/Admin to their
-  // tenant home, or keeps others on index.html.
-  await page.waitForTimeout(1500);
+  // tenant home, or keeps others on index.html. Prefer bounded waitForURL
+  // over fixed sleeps.
+  if (expectedUrlContains) {
+    await page.waitForURL(function (url) { return url.includes(expectedUrlContains); }, { timeout: 10000 }).catch(function () {});
+  } else {
+    // Wait for any navigation away from the login screen or a stable state.
+    await page.waitForTimeout(1000);
+  }
 }
 
 (async () => {
@@ -228,8 +241,10 @@ async function loginViaUi(page, username) {
     await context.clearCookies();
     await preparePage(page, 'digitronics');
     await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page, 'e2eOwner');
-    await page.waitForTimeout(1000);
+    page.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    page.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    await loginViaUi(page, 'e2eOwner', '/tenant-owner.html');
+    await page.waitForTimeout(500);
     check('Owner navigates to tenant-owner.html after login', page.url().includes('/tenant-owner.html'));
     check('Owner home dir=rtl (Arabic)', await page.locator('html').getAttribute('dir') === 'rtl');
     check('Owner home lang=ar', await page.locator('html').getAttribute('lang') === 'ar');
@@ -251,8 +266,8 @@ async function loginViaUi(page, username) {
     await context.clearCookies();
     await preparePage(page2, 'digitronics');
     await page2.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page2, 'e2eAdmin');
-    await page2.waitForTimeout(1000);
+    await loginViaUi(page2, 'e2eAdmin', '/tenant-admin.html');
+    await page2.waitForTimeout(500);
     check('Admin navigates to tenant-admin.html after login', page2.url().includes('/tenant-admin.html'));
     check('Admin home dir=rtl (Arabic)', await page2.locator('html').getAttribute('dir') === 'rtl');
     check('Admin home lang=ar', await page2.locator('html').getAttribute('lang') === 'ar');
@@ -270,10 +285,13 @@ async function loginViaUi(page, username) {
     const errors4 = [];
     page4.on('pageerror', e => errors4.push('PAGEERROR: ' + e.message));
     page4.on('console', m => { if (m.type() === 'error') errors4.push('CONSOLE: ' + m.text()); });
+    page4.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors4.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    page4.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors4.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
     await context.clearCookies();
     await preparePage(page4, undefined);
     await page4.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page4, 'e2eMaster');
+    await loginViaUi(page4, 'e2eMaster', '/index.html');
+    // Wait for server-authoritative platform identity to load and nav to rebuild.
     await page4.waitForTimeout(1000);
     // Master identity is server-side (platformAdmins.json), NOT a tenant role.
     // Master must NOT be redirected to tenant-owner.html or tenant-admin.html.
@@ -283,6 +301,7 @@ async function loginViaUi(page, username) {
     check('Master not on manager-workspace.html', !page4.url().includes('/manager-workspace.html'));
     // Master Control Center nav is visible (platform member confirmed server-side via /api/v1/platform/me)
     check('Master Control Center nav visible', await page4.locator('#platformMasterNav').isVisible());
+    check('No console errors on Master home', unexpectedErrors(errors4).length === 0, unexpectedErrors(errors4).join('; '));
     await page4.close();
   }
 
@@ -292,11 +311,14 @@ async function loginViaUi(page, username) {
     const errors7 = [];
     page7.on('pageerror', e => errors7.push('PAGEERROR: ' + e.message));
     page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + m.text()); });
+    page7.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors7.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    page7.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors7.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
     await context.clearCookies();
     await preparePage(page7, 'digitronics');
     await page7.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page7, 'e2eManager');
-    await page7.waitForTimeout(1000);
+    await loginViaUi(page7, 'e2eManager', '/manager-workspace.html');
+    // Wait for the authenticated Manager workspace to render.
+    await page7.waitForTimeout(500);
     // Manager has a dedicated workspace — not index.html, not tenant home.
     check('Manager navigates to manager-workspace.html after login', page7.url().includes('/manager-workspace.html'));
     check('Manager not on index.html', !page7.url().includes('/index.html'));
@@ -308,6 +330,7 @@ async function loginViaUi(page, username) {
     check('Manager workspace page title visible', await page7.locator('h1.os-page-title').isVisible());
     // Displayed role is Manager
     check('Manager role displayed as Manager', await page7.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
+    check('No console errors on Manager workspace', unexpectedErrors(errors7).length === 0, unexpectedErrors(errors7).join('; '));
     await page7.close();
   }
 
@@ -317,11 +340,14 @@ async function loginViaUi(page, username) {
     const errors7b = [];
     page7b.on('pageerror', e => errors7b.push('PAGEERROR: ' + e.message));
     page7b.on('console', m => { if (m.type() === 'error') errors7b.push('CONSOLE: ' + m.text()); });
+    page7b.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors7b.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    page7b.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors7b.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
     await context.clearCookies();
     await preparePage(page7b, 'digitronics');
     await page7b.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page7b, 'e2eBranchManager');
-    await page7b.waitForTimeout(1000);
+    await loginViaUi(page7b, 'e2eBranchManager', '/branchmanager-workspace.html');
+    // Wait for the authenticated BranchManager workspace to render.
+    await page7b.waitForTimeout(500);
     check('BranchManager navigates to branchmanager-workspace.html after login', page7b.url().includes('/branchmanager-workspace.html'));
     check('BranchManager not on index.html', !page7b.url().includes('/index.html'));
     check('BranchManager not on tenant-owner.html', !page7b.url().includes('/tenant-owner.html'));
@@ -332,6 +358,7 @@ async function loginViaUi(page, username) {
     check('BranchManager workspace page title visible', await page7b.locator('h1.os-page-title').isVisible());
     // Displayed role is BranchManager
     check('BranchManager role displayed as BranchManager', await page7b.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'BranchManager'));
+    check('No console errors on BranchManager workspace', unexpectedErrors(errors7b).length === 0, unexpectedErrors(errors7b).join('; '));
     await page7b.close();
   }
 

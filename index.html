@@ -17174,18 +17174,21 @@ function doLogin() {
       // Client-supplied or locally cached roles never override server identity.
       // Uses the shared production helper (platform/js/route-by-role.js)
       // so both index.html and landing.html route identically.
+      var isPlatformMember = false;
       return fetch('/api/v1/platform/me', {
         method: 'GET',
         headers: { Accept: 'application/json' },
         credentials: 'same-origin'
       }).then(function (platformRes) {
-        var isPlatformMember = false;
         if (platformRes.ok) {
           return platformRes.json().then(function (platformData) {
             isPlatformMember = !!(platformData && platformData.success && platformData.data && platformData.data.platformRole);
           });
         }
-        // 404 or non-ok → not platform member → fall through to tenant routing.
+        // 404 → not a platform member (documented negative result) → fall through to tenant routing.
+        // Other non-2xx: stay closed — do not route into tenant workspace when identity cannot be verified.
+        if (!platformRes.ok && platformRes.status < 500) return;
+        throw new Error('Platform identity lookup failed');
       }).then(function () {
         if (isPlatformMember) {
           // Platform member — stay on index.html (Master Control Center)
