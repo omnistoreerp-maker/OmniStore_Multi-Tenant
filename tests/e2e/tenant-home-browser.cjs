@@ -288,7 +288,7 @@ async function loginViaUi(page, username) {
     const page7 = await context.newPage();
     const errors7 = [];
     page7.on('pageerror', e => errors7.push('PAGEERROR: ' + e.message));
-    page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + e.message); });
+    page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + m.text()); });
     await context.clearCookies();
     await preparePage(page7, 'digitronics');
     await page7.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
@@ -308,7 +308,7 @@ async function loginViaUi(page, username) {
     const page7b = await context.newPage();
     const errors7b = [];
     page7b.on('pageerror', e => errors7b.push('PAGEERROR: ' + e.message));
-    page7b.on('console', m => { if (m.type() === 'error') errors7b.push('CONSOLE: ' + e.message); });
+    page7b.on('console', m => { if (m.type() === 'error') errors7b.push('CONSOLE: ' + m.text()); });
     await context.clearCookies();
     await preparePage(page7b, 'digitronics');
     await page7b.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
