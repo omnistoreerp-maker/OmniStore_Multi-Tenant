@@ -102,7 +102,8 @@ const USERS = {
     { id: 'u-viewer', username: 'e2eViewer', password: hashPassword(PW), role: 'Viewer', fullName: 'E2E Viewer', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Viewer' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
     { id: 'u-cashier', username: 'e2eCashier', password: hashPassword(PW), role: 'Cashier', fullName: 'E2E Cashier', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Cashier' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
     { id: 'u-master', username: 'e2eMaster', password: hashPassword(PW), role: 'Manager', fullName: 'E2E Master', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
-    { id: 'u-manager', username: 'e2eManager', password: hashPassword(PW), role: 'Manager', fullName: 'E2E Manager', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Manager' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 }
+    { id: 'u-manager', username: 'e2eManager', password: hashPassword(PW), role: 'Manager', fullName: 'E2E Manager', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Manager' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
+    { id: 'u-branchmanager', username: 'e2eBranchManager', password: hashPassword(PW), role: 'BranchManager', fullName: 'E2E Branch Manager', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'BranchManager' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 }
   ]
 };
 
@@ -282,19 +283,43 @@ async function loginViaUi(page, username) {
     await page4.close();
   }
 
-  // ── Test 3b: Ordinary Manager stays on index.html ──
+  // ── Test 3b: Ordinary Manager reaches manager-workspace.html ──
   {
     const page7 = await context.newPage();
     const errors7 = [];
     page7.on('pageerror', e => errors7.push('PAGEERROR: ' + e.message));
-    page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + m.text()); });
+    page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + e.message); });
     await context.clearCookies();
     await preparePage(page7, 'digitronics');
     await page7.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
     await loginViaUi(page7, 'e2eManager');
     await page7.waitForTimeout(1000);
-    check('Manager stays on index.html (existing behavior)', page7.url().includes('/index.html'));
+    // Manager has a dedicated workspace — not index.html, not tenant home.
+    check('Manager navigates to manager-workspace.html after login', page7.url().includes('/manager-workspace.html'));
+    check('Manager not on index.html', !page7.url().includes('/index.html'));
+    check('Manager not on tenant-owner.html', !page7.url().includes('/tenant-owner.html'));
+    check('Manager not on tenant-admin.html', !page7.url().includes('/tenant-admin.html'));
+    check('Manager not on employee-workspace.html', !page7.url().includes('/employee-workspace.html'));
     await page7.close();
+  }
+
+  // ── Test 3c: BranchManager reaches branchmanager-workspace.html ──
+  {
+    const page7b = await context.newPage();
+    const errors7b = [];
+    page7b.on('pageerror', e => errors7b.push('PAGEERROR: ' + e.message));
+    page7b.on('console', m => { if (m.type() === 'error') errors7b.push('CONSOLE: ' + e.message); });
+    await context.clearCookies();
+    await preparePage(page7b, 'digitronics');
+    await page7b.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
+    await loginViaUi(page7b, 'e2eBranchManager');
+    await page7b.waitForTimeout(1000);
+    check('BranchManager navigates to branchmanager-workspace.html after login', page7b.url().includes('/branchmanager-workspace.html'));
+    check('BranchManager not on index.html', !page7b.url().includes('/index.html'));
+    check('BranchManager not on tenant-owner.html', !page7b.url().includes('/tenant-owner.html'));
+    check('BranchManager not on tenant-admin.html', !page7b.url().includes('/tenant-admin.html'));
+    check('BranchManager not on employee-workspace.html', !page7b.url().includes('/employee-workspace.html'));
+    await page7b.close();
   }
 
   // ── Test 3c: Cashier reaches Employee Workspace via UI login ──

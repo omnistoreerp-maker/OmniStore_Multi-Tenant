@@ -463,9 +463,25 @@
                   if (data && data.data) {
                     role = data.data.effectiveRole || data.data.user && data.data.user.role;
                   }
-                  var redirectUrl = routeByRole(role, role);
-                  if (redirectUrl) { window.location.href = redirectUrl; return; }
-                  // Other roles stay on the landing page (existing behavior).
+                  // Phase 3A — server-authoritative post-login routing.
+                  // A platform member stays on the landing page (Master Control
+                  // Center is rendered there) regardless of tenant role. Check
+                  // platform membership via /api/v1/platform/me before applying
+                  // tenant role routing.
+                  return fetch(AUTH_API.replace('/auth', '') + '/platform/me', {
+                    method: 'GET',
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin'
+                  })
+                    .then(function (pres) { return pres.ok ? pres.json() : null; })
+                    .then(function (platformData) {
+                      var isPlatformMember = !!(platformData && platformData.success && platformData.data && platformData.data.platformRole);
+                      if (!isPlatformMember) {
+                        var redirectUrl = routeByRole(role, role);
+                        if (redirectUrl) { window.location.href = redirectUrl; return; }
+                      }
+                      // Platform member or no redirect: stay on landing page.
+                    }).catch(function () { /* stay on landing page */ });
                 }).catch(function () { /* stay on landing page */ });
         });
       })

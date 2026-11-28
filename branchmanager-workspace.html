@@ -228,10 +228,10 @@
 
       async function loadKpis() {
         const endpoints = [
-          { labelKey: 'branchmanager_kpi_sales', api: '/api/v1/sales/stats', valueKey: 'total', fallback: '—' },
-          { labelKey: 'branchmanager_kpi_customers', api: '/api/v1/customers/stats', valueKey: 'total', fallback: '—' },
-          { labelKey: 'branchmanager_kpi_inventory', api: '/api/v1/inventory/stats', valueKey: 'total', fallback: '—' },
-          { labelKey: 'branchmanager_kpi_products', api: '/api/v1/products/stats', valueKey: 'total', fallback: '—' }
+          { labelKey: 'branchmanager_kpi_sales', api: '/api/v1/sales/stats', valueKey: 'totalSales', fallback: '—' },
+          { labelKey: 'branchmanager_kpi_customers', api: '/api/v1/customers/stats', valueKey: 'count', fallback: '—' },
+          { labelKey: 'branchmanager_kpi_inventory', api: '/api/v1/inventory/stats', valueKey: 'count', fallback: '—' },
+          { labelKey: 'branchmanager_kpi_serialized', api: '/api/v1/inventory/stats', valueKey: 'serialized', fallback: '—' }
         ];
 
         for (const ep of endpoints) {
