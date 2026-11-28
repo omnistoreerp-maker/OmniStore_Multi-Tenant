@@ -66,37 +66,56 @@ function isKnownDiagnostic(errorText) {
   });
 }
 
-// Returns true for the documented browser console error emitted when an
-// authenticated non-platform user hits GET /api/v1/platform/me and receives
-// HTTP 404 — an intentional negative membership response, not a broken
-// resource. Correlates the URL with the generic "Failed to load resource"
-// message so real 404s on static/JS/CSS/API resources still fail the test.
-function isPlatformMeNotFound(errorText) {
-  return errorText.indexOf('/api/v1/platform/me') !== -1 &&
-         errorText.indexOf('404') !== -1;
+// Returns true only for the documented exact GET /api/v1/platform/me HTTP 404
+// negative membership response for a known non-platform user. This is an
+// intentional platform identity contract, not a broken resource.
+function isExpectedPlatformMe404(url, status) {
+  return status === 404 && url.indexOf('/api/v1/platform/me') !== -1;
+}
+
+// Returns true only for the documented browser console error associated with a
+// GET /api/v1/platform/me HTTP 404 for a known non-platform user. Correlates
+// the generic browser message with the structured RESP record so real 404s on
+// static/JS/CSS/API resources still fail the test.
+function isPlatformMeNotFoundConsole(errorText) {
+  return errorText.indexOf('404 (Not Found)') !== -1;
 }
 
 // Returns only unexpected errors (pageerrors + non-diagnostic console errors).
-function unexpectedErrors(errors) {
+// `allowedPlatformMe404s` is an array of structured records already captured
+// as expected negative membership results (exact GET /api/v1/platform/me 404).
+function unexpectedErrors(errors, allowedPlatformMe404s) {
+  allowedPlatformMe404s = allowedPlatformMe404s || [];
   return errors.filter(function (e) {
     // pageerror exceptions are never allowlisted.
     if (e.startsWith('PAGEERROR: ')) { return true; }
-    // Allowlisted: documented /api/v1/platform/me 404 negative membership
-    // response for known non-platform users. Master's platform membership is
-    // verified separately via the Master Control Center nav visibility
-    // assertion; if Master receives a 404 there, the URL assertion catches it.
-    if (e.startsWith('RESP: ') && e.indexOf('/api/v1/platform/me -> 404') !== -1) {
-      return false;
+    // Structured RESP records: allow only the exact expected platform identity
+    // 404 for known non-platform users. All other 4xx/5xx remain failures.
+    if (e.startsWith('RESP: ')) {
+      var text = e.slice('RESP: '.length);
+      // Match RESP: url -> status format.
+      var m = text.match(/^(.*?) -> (\d+)$/);
+      if (m && isExpectedPlatformMe404(m[1], parseInt(m[2], 10))) { return false; }
+      return true;
     }
     // Console errors: only exact known diagnostic patterns are allowlisted.
+    // The generic "Failed to load resource" 404 message is deduplicated only
+    // when the corresponding RESP record has been captured and classified as
+    // an expected platform identity 404.
     if (e.startsWith('CONSOLE: ')) {
       var text = e.slice('CONSOLE: '.length);
-      // Allowlisted: documented /api/v1/platform/me 404 negative membership
-      // response for known non-platform users (Owner/Admin/Manager/BranchManager).
-      // Not allowlisted for e2eMaster — Master must see platformRole: MASTER_OWNER
-      // (verified separately via #platformMasterNav visibility).
-      if (isPlatformMeNotFound(text)) { return false; }
-      return !isKnownDiagnostic(text);
+      if (isKnownDiagnostic(text)) { return false; }
+      if (isPlatformMeNotFoundConsole(text)) {
+        // Allow only if a matching expected platform/me 404 was recorded.
+        for (var i = 0; i < allowedPlatformMe404s.length; i++) {
+          if (allowedPlatformMe404s[i].url.indexOf('/api/v1/platform/me') !== -1 &&
+              allowedPlatformMe404s[i].status === 404) {
+            return false;
+          }
+        }
+        return true;
+      }
+      return true;
     }
     return true;
   });
@@ -258,7 +277,16 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await context.clearCookies();
     await preparePage(page, 'digitronics');
     await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    page.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    var ownerPlatformMe404s = [];
+    page.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors.push('RESP: ' + url + ' -> ' + status);
+        // Expected negative platform identity for non-platform users.
+        if (isExpectedPlatformMe404(url, status)) { ownerPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
     page.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
     await loginViaUi(page, 'e2eOwner', '/tenant-owner.html');
     await page.waitForTimeout(500);
@@ -268,7 +296,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     check('Owner home has business overview section', await page.locator('.hero-section').isVisible());
     check('Owner home has KPI cards', await page.locator('.kpi-card').count() > 0);
     check('Owner home has logout button', await page.locator('#logoutBtn').isVisible());
-    check('No console errors on Owner home', unexpectedErrors(errors).length === 0, unexpectedErrors(errors).join('; '));
+    check('No console errors on Owner home', unexpectedErrors(errors, ownerPlatformMe404s).length === 0, unexpectedErrors(errors, ownerPlatformMe404s).join('; '));
     errors.length = 0;
   }
 
@@ -278,8 +306,16 @@ async function loginViaUi(page, username, expectedUrlContains) {
     const errors2 = [];
     page2.on('pageerror', e => errors2.push('PAGEERROR: ' + e.message));
     page2.on('console', m => { if (m.type() === 'error') errors2.push('CONSOLE: ' + m.text()); });
+    var adminPlatformMe404s = [];
     page2.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors2.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
-    page2.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors2.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    page2.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors2.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { adminPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
     await context.clearCookies();
     await preparePage(page2, 'digitronics');
     await page2.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
@@ -292,7 +328,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page2.waitForSelector('.kpi-card', { state: 'attached', timeout: 5000 }).catch(() => {});
     check('Admin home has KPI cards', await page2.locator('.kpi-card').count() > 0, await page2.locator('.kpi-card').count());
     check('Admin home has logout button', await page2.locator('#logoutBtn').isVisible());
-    check('No console errors on Admin home', unexpectedErrors(errors2).length === 0, unexpectedErrors(errors2).join('; '));
+    check('No console errors on Admin home', unexpectedErrors(errors2, adminPlatformMe404s).length === 0, unexpectedErrors(errors2, adminPlatformMe404s).join('; '));
     await page2.close();
   }
 
@@ -302,12 +338,42 @@ async function loginViaUi(page, username, expectedUrlContains) {
     const errors4 = [];
     page4.on('pageerror', e => errors4.push('PAGEERROR: ' + e.message));
     page4.on('console', m => { if (m.type() === 'error') errors4.push('CONSOLE: ' + m.text()); });
-    page4.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors4.push('RESP: ' + res.url() + ' -> ' + res.status()); });
     page4.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors4.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    // Master must receive HTTP 200 from GET /api/v1/platform/me with platformRole MASTER_OWNER.
+    // A 404 here is a test failure — Master is NOT allowlisted for expected 404s.
+    var masterLoginStatus = null;
+    var masterPlatformMeStatus = null;
+    var masterPlatformRole = null;
+    page4.on('response', async res => {
+      var url = res.url();
+      var status = res.status();
+      if (url.indexOf('/api/v1/auth/login') !== -1 && res.request().method() === 'POST') {
+        masterLoginStatus = status;
+      }
+      if (url.indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET') {
+        masterPlatformMeStatus = status;
+        try {
+          var body = await res.json();
+          if (body && body.data) masterPlatformRole = body.data.platformRole;
+        } catch (_) {}
+      }
+      if (status >= 400 && status < 600) {
+        errors4.push('RESP: ' + url + ' -> ' + status);
+      }
+    });
     await context.clearCookies();
     await preparePage(page4, undefined);
     await page4.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page4, 'e2eMaster', '/index.html');
+    // Fill and submit login, then await the login response (not a URL wait, since page is already on index.html).
+    await page4.fill('#loginUser', 'e2eMaster');
+    await page4.fill('#loginPass', PW);
+    await page4.click('#loginBtn');
+    // Wait for the login POST response to complete.
+    await page4.waitForTimeout(1000);
+    check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
+    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER.
+    check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
+    check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole);
     // Wait for server-authoritative platform identity to load and nav to rebuild.
     await page4.waitForTimeout(1000);
     // Master identity is server-side (platformAdmins.json), NOT a tenant role.
@@ -328,8 +394,16 @@ async function loginViaUi(page, username, expectedUrlContains) {
     const errors7 = [];
     page7.on('pageerror', e => errors7.push('PAGEERROR: ' + e.message));
     page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + m.text()); });
-    page7.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors7.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    var managerPlatformMe404s = [];
     page7.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors7.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    page7.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors7.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { managerPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
     await context.clearCookies();
     await preparePage(page7, 'digitronics');
     await page7.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
@@ -347,7 +421,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     check('Manager workspace page title visible', await page7.locator('h1.os-page-title').isVisible());
     // Displayed role is Manager
     check('Manager role displayed as Manager', await page7.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
-    check('No console errors on Manager workspace', unexpectedErrors(errors7).length === 0, unexpectedErrors(errors7).join('; '));
+    check('No console errors on Manager workspace', unexpectedErrors(errors7, managerPlatformMe404s).length === 0, unexpectedErrors(errors7, managerPlatformMe404s).join('; '));
     await page7.close();
   }
 
@@ -357,8 +431,16 @@ async function loginViaUi(page, username, expectedUrlContains) {
     const errors7b = [];
     page7b.on('pageerror', e => errors7b.push('PAGEERROR: ' + e.message));
     page7b.on('console', m => { if (m.type() === 'error') errors7b.push('CONSOLE: ' + m.text()); });
-    page7b.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors7b.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    var branchManagerPlatformMe404s = [];
     page7b.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors7b.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    page7b.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors7b.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { branchManagerPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
     await context.clearCookies();
     await preparePage(page7b, 'digitronics');
     await page7b.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
@@ -375,7 +457,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     check('BranchManager workspace page title visible', await page7b.locator('h1.os-page-title').isVisible());
     // Displayed role is BranchManager
     check('BranchManager role displayed as BranchManager', await page7b.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'BranchManager'));
-    check('No console errors on BranchManager workspace', unexpectedErrors(errors7b).length === 0, unexpectedErrors(errors7b).join('; '));
+    check('No console errors on BranchManager workspace', unexpectedErrors(errors7b, branchManagerPlatformMe404s).length === 0, unexpectedErrors(errors7b, branchManagerPlatformMe404s).join('; '));
     await page7b.close();
   }
 
