@@ -162,7 +162,7 @@
       // (not backendApi.platform.me()) so a 404 for non-platform members does
       // not surface as a Playwright RESP/console error on this page.
       (function ensurePlatformGuard() {
-        const PLATFORM_ME_API = '/platform/me';
+        const PLATFORM_ME_API = '/api/v1/platform/me';
         fetch(PLATFORM_ME_API, {
           method: 'GET',
           headers: { Accept: 'application/json' },

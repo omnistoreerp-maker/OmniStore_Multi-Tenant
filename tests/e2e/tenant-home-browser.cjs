@@ -280,6 +280,9 @@ async function loginViaUi(page, username) {
     check('Master stays on index.html (Master Control Center, not tenant home)', page4.url().includes('/index.html'));
     check('Master not redirected to tenant-owner.html', !page4.url().includes('/tenant-owner.html'));
     check('Master not redirected to tenant-admin.html', !page4.url().includes('/tenant-admin.html'));
+    check('Master not on manager-workspace.html', !page4.url().includes('/manager-workspace.html'));
+    // Master Control Center nav is visible (platform member confirmed server-side via /api/v1/platform/me)
+    check('Master Control Center nav visible', await page4.locator('#platformMasterNav').isVisible());
     await page4.close();
   }
 
@@ -300,6 +303,11 @@ async function loginViaUi(page, username) {
     check('Manager not on tenant-owner.html', !page7.url().includes('/tenant-owner.html'));
     check('Manager not on tenant-admin.html', !page7.url().includes('/tenant-admin.html'));
     check('Manager not on employee-workspace.html', !page7.url().includes('/employee-workspace.html'));
+    // Authenticated Manager workspace is visibly rendered
+    check('Manager workspace shell rendered', await page7.locator('.os-shell').isVisible());
+    check('Manager workspace page title visible', await page7.locator('h1.os-page-title').isVisible());
+    // Displayed role is Manager
+    check('Manager role displayed as Manager', await page7.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
     await page7.close();
   }
 
@@ -319,6 +327,11 @@ async function loginViaUi(page, username) {
     check('BranchManager not on tenant-owner.html', !page7b.url().includes('/tenant-owner.html'));
     check('BranchManager not on tenant-admin.html', !page7b.url().includes('/tenant-admin.html'));
     check('BranchManager not on employee-workspace.html', !page7b.url().includes('/employee-workspace.html'));
+    // Authenticated BranchManager workspace is visibly rendered
+    check('BranchManager workspace shell rendered', await page7b.locator('.os-shell').isVisible());
+    check('BranchManager workspace page title visible', await page7b.locator('h1.os-page-title').isVisible());
+    // Displayed role is BranchManager
+    check('BranchManager role displayed as BranchManager', await page7b.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'BranchManager'));
     await page7b.close();
   }
 
