@@ -408,8 +408,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await preparePage(page7, 'digitronics');
     await page7.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
     await loginViaUi(page7, 'e2eManager', '/manager-workspace.html');
-    // Wait for the authenticated Manager workspace to render.
-    await page7.waitForTimeout(500);
+    // Wait for the authenticated Manager workspace to render the role (condition-based, bounded).
+    await page7.waitForFunction(() => { const el = document.getElementById('ctxRole'); return el && el.textContent.trim() === 'Manager'; }, { timeout: 10000 }).catch(() => {});
     // Manager has a dedicated workspace — not index.html, not tenant home.
     check('Manager navigates to manager-workspace.html after login', page7.url().includes('/manager-workspace.html'));
     check('Manager not on index.html', !page7.url().includes('/index.html'));
@@ -763,7 +763,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await loginViaUi(page18, 'e2eManager', '/manager-workspace.html');
     // Wait for KPI cards to load
     await page18.waitForFunction(() => document.querySelectorAll('.os-kpi-card').length > 0, { timeout: 10000 });
-    await page18.waitForTimeout(500);
+    // Wait for the Manager role to be displayed (condition-based, bounded).
+    await page18.waitForFunction(() => { const el = document.getElementById('ctxRole'); return el && el.textContent.trim() === 'Manager'; }, { timeout: 10000 }).catch(() => {});
     check('Manager language test: workspace shell rendered', await page18.locator('.os-shell').isVisible());
     check('Manager language test: role displayed as Manager', await page18.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
     // Default Arabic

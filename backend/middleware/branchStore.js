@@ -32,7 +32,7 @@ const BODY_BRANCH_KEYS = ['branchId', 'branch'];
 
 // Entities whose records carry a branch concept (branchId/branch fields) and
 // whose list endpoints honour a branch filter (sales.service / purchase.service).
-const BRANCHED_PATHS = /^\/api\/v1\/(sales|purchases)(\/|$)/;
+const BRANCHED_PATHS = /^\/api\/v1\/(sales|purchases|suppliers)(\/|$)/;
 
 const branchStore = {
   middleware(req, res, next) {

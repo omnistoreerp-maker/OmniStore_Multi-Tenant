@@ -139,6 +139,17 @@ class SuppliersService {
     return null;
   }
 
+  // Reject a client-supplied tenantId that does not match the trusted context.
+  // Preserves original tenant ownership; never allows transfer to another tenant.
+  _rejectForeignTenantClaim(data, tenantContext) {
+    if (!this._isIsolationActive(tenantContext)) return null;
+    const claimed = data && typeof data === 'object' ? data.tenantId : undefined;
+    if (claimed === undefined || claimed === null || claimed === '') return null;
+    const tenantId = String(tenantContext.tenantId);
+    if (String(claimed) !== String(tenantId)) return 'Invalid tenant claim';
+    return null;
+  }
+
   async list(query = {}, tenantContext) {
     const db = await this._load(tenantContext);
     let suppliers = this._visibleSuppliers(db.suppliers || [], tenantContext);
@@ -239,6 +250,8 @@ class SuppliersService {
         createdAt: data.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
+      const tenantClaimError = this._rejectForeignTenantClaim(supplier, tenantContext);
+      if (tenantClaimError) return { error: tenantClaimError };
       const created = await repo.createAsync('suppliers', supplier);
       if (!created) return { error: 'Failed to persist supplier' };
       try { eventBus.publish('supplier.created', created); } catch (_) {}
@@ -276,28 +289,63 @@ class SuppliersService {
   }
 
   async update(id, data, tenantContext) {
+    if (this._isIsolationActive(tenantContext)) {
+      const repo = this._repoFor(tenantContext);
+      const existing = await repo.findAsync('suppliers', this._normalizeId(id));
+      if (!existing) return { error: 'Supplier not found' };
+      if (this._branchBlocked(existing)) return { error: 'Supplier not found' };
+      const tenantClaimError = this._rejectForeignTenantClaim(data, tenantContext);
+      if (tenantClaimError) return { error: tenantClaimError };
+      const merged = await repo.updateAsync('suppliers', this._normalizeId(id), data);
+      if (!merged) return { error: 'Supplier not found' };
+      return { supplier: merged };
+    }
+
     const db = await this._loadRaw(tenantContext);
     const normalized = this._normalizeId(id);
     const idx = (db.suppliers || []).findIndex(s => this._matchesId(s, normalized));
     if (idx === -1) return { error: 'Supplier not found' };
     if (this._ownershipBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
+    if (this._branchBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
 
     const errors = this._validateRequired(data, false);
     if (errors.length) return { error: errors.join('; ') };
 
+    // Reject a client-supplied tenantId that would transfer ownership.
+    if (data.tenantId !== undefined && data.tenantId !== null && data.tenantId !== '' && repository.hasTenant()) {
+      const current = repository.getCurrentTenant();
+      const currentId = current && (current.tenantId != null ? current.tenantId : current.id);
+      if (currentId != null && String(data.tenantId) !== String(currentId)) {
+        return { error: 'Invalid tenant claim' };
+      }
+      // Preserve original tenant ownership.
+      data.tenantId = db.suppliers[idx].tenantId;
+    }
+
     db.suppliers[idx] = { ...db.suppliers[idx], ...data, id: db.suppliers[idx].id, updatedAt: new Date().toISOString() };
-    if (this._save(db)) return { supplier: db.suppliers[idx] };
+    if (await this._save(db)) return { supplier: db.suppliers[idx] };
     return { error: 'Failed to persist update' };
   }
 
   async delete(id, tenantContext) {
+    if (this._isIsolationActive(tenantContext)) {
+      const repo = this._repoFor(tenantContext);
+      const existing = await repo.findAsync('suppliers', this._normalizeId(id));
+      if (!existing) return { error: 'Supplier not found' };
+      if (this._branchBlocked(existing)) return { error: 'Supplier not found' };
+      const ok = await repo.deleteAsync('suppliers', this._normalizeId(id));
+      if (!ok) return { error: 'Supplier not found' };
+      return { success: true };
+    }
+
     const db = await this._loadRaw(tenantContext);
     const normalized = this._normalizeId(id);
     const idx = (db.suppliers || []).findIndex(s => this._matchesId(s, normalized));
     if (idx === -1) return { error: 'Supplier not found' };
     if (this._ownershipBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
+    if (this._branchBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
     db.suppliers.splice(idx, 1);
-    if (this._save(db)) return { success: true };
+    if (await this._save(db)) return { success: true };
     return { error: 'Failed to persist deletion' };
   }
 }

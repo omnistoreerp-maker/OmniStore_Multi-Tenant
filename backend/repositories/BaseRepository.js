@@ -190,7 +190,8 @@ class BaseRepository {
     if (this._isGlobalStore()) return false;
     const salesIsolation = config.tenantSalesIsolationEnabled && this.storeName === 'sales';
     const purchasesIsolation = config.tenantPurchasesIsolationEnabled && this.storeName === 'purchases';
-    return (config.tenantEntityIsolationEnabled || salesIsolation || purchasesIsolation) && this.hasTenant();
+    const suppliersIsolation = config.tenantSuppliersIsolationEnabled && this.storeName === 'suppliers';
+    return (config.tenantEntityIsolationEnabled || salesIsolation || purchasesIsolation || suppliersIsolation) && this.hasTenant();
   }
 
   // Visibility rule for a single record under the current tenant. Legacy

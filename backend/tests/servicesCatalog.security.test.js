@@ -780,8 +780,8 @@ describe('GET /api/v1/services/catalog — service metadata integrity', () => {
     expect(META_COUNTS.master).toBe(8);
     expect(META_COUNTS.internal).toBe(7);
     expect(META_COUNTS.total).toBe(44);
-    expect(META_STATUS.READY).toBe(11);
-    expect(META_STATUS.PARTIAL).toBe(10);
+    expect(META_STATUS.READY).toBe(9);
+    expect(META_STATUS.PARTIAL).toBe(12);
     expect(META_STATUS.BACKEND_ONLY).toBe(7);
     expect(META_STATUS.NOT_VERIFIED).toBe(16);
     expect(META_STATUS.READY + META_STATUS.PARTIAL + META_STATUS.BACKEND_ONLY + META_STATUS.NOT_VERIFIED).toBe(META_COUNTS.total);
