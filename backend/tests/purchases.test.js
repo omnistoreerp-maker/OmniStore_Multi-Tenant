@@ -100,6 +100,20 @@ describe('Purchases CRUD', () => {
     expect(res.body.data.id).toBe('PO-900003');
   });
 
+  test('PUT refreshes updatedAt to a fresh ISO timestamp', async () => {
+    const before = await request(server.app).get(`${PATH}/PO-900003`).set(authHeader(token));
+    const beforeUpdatedAt = before.body.data.updatedAt;
+    // Wait a moment to ensure timestamp differs
+    await new Promise(resolve => setTimeout(resolve, 5));
+    const res = await request(server.app).put(`${PATH}/PO-900003`).set(authHeader(token)).send({ supplier: 'Timestamp Test' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.updatedAt).toBeTruthy();
+    expect(res.body.data.updatedAt).not.toBe(beforeUpdatedAt);
+    expect(new Date(res.body.data.updatedAt).toISOString()).toBe(res.body.data.updatedAt);
+    // Confirm supplier was also updated
+    expect(res.body.data.supplier).toBe('Timestamp Test');
+  });
+
   test('PUT with unknown id returns 404', async () => {
     const res = await request(server.app).put(`${PATH}/PO-000000`).set(authHeader(token)).send({ supplier: 'x' });
     expect(res.statusCode).toBe(404);
