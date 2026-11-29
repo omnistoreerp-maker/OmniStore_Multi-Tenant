@@ -279,25 +279,42 @@
             const data = await res.json().catch(function () { return null; });
             const payload = data && data.data ? data.data : null;
             let value = payload ? payload[ep.valueKey] : null;
+            let valueI18nKey = null;
             // Objective 3: global-catalog scope → show localized explanation
             // instead of the fallback '—' for inventory KPI.
             if (payload && payload.scope === 'global-catalog') {
-              value = omniWorkspace.t(ep.labelKey + '_global_catalog') || (payload.message || ep.fallback);
+              valueI18nKey = ep.labelKey + '_global_catalog';
+              value = omniWorkspace.t(valueI18nKey) || (payload.message || ep.fallback);
             }
             const displayValue = value !== null && value !== undefined ? value : ep.fallback;
-            addKpiCard(ep.labelKey, displayValue);
+            addKpiCard(ep.labelKey, displayValue, valueI18nKey);
           } catch (e) {
             addKpiCard(ep.labelKey, ep.fallback);
           }
         }
       }
 
-      function addKpiCard(labelKey, value) {
+      function addKpiCard(labelKey, value, valueI18nKey) {
         const card = document.createElement('div');
         card.className = 'os-kpi-card';
-        card.innerHTML =
-          '<div class="os-kpi-value" id="kpi-' + labelKey + '">' + String(value) + '</div>' +
-          '<div class="os-kpi-label">' + omniWorkspace.t(labelKey) + '</div>';
+
+        const valueEl = document.createElement('div');
+        valueEl.className = 'os-kpi-value';
+        valueEl.id = 'kpi-' + labelKey;
+        if (valueI18nKey) {
+          valueEl.setAttribute('data-i18n', valueI18nKey);
+          valueEl.textContent = omniWorkspace.t(valueI18nKey);
+        } else {
+          valueEl.textContent = String(value);
+        }
+
+        const labelEl = document.createElement('div');
+        labelEl.className = 'os-kpi-label';
+        labelEl.setAttribute('data-i18n', labelKey);
+        labelEl.textContent = omniWorkspace.t(labelKey);
+
+        card.appendChild(valueEl);
+        card.appendChild(labelEl);
         kpiGridEl.appendChild(card);
       }
 

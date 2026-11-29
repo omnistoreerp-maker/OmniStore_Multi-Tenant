@@ -741,6 +741,125 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page17.close();
   }
 
+  // ── Test 16: Manager workspace language switching (Arabic ↔ English) ──
+  {
+    const page18 = await context.newPage();
+    const errors18 = [];
+    page18.on('pageerror', e => errors18.push('PAGEERROR: ' + e.message));
+    page18.on('console', m => { if (m.type() === 'error') errors18.push('CONSOLE: ' + m.text()); });
+    await context.clearCookies();
+    await preparePage(page18, 'digitronics');
+    await page18.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
+    var managerLangPlatformMe404s = [];
+    page18.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors18.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { managerLangPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
+    page18.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors18.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    await loginViaUi(page18, 'e2eManager', '/manager-workspace.html');
+    // Wait for KPI cards to load
+    await page18.waitForFunction(() => document.querySelectorAll('.os-kpi-card').length > 0, { timeout: 10000 });
+    await page18.waitForTimeout(500);
+    check('Manager language test: workspace shell rendered', await page18.locator('.os-shell').isVisible());
+    check('Manager language test: role displayed as Manager', await page18.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
+    // Default Arabic
+    check('Manager language test: html dir=rtl (Arabic)', await page18.locator('html').getAttribute('dir') === 'rtl');
+    check('Manager language test: html lang=ar', await page18.locator('html').getAttribute('lang') === 'ar');
+    // Inventory KPI global-catalog explanation in Arabic
+    const invValueAr = await page18.locator('#kpi-manager_kpi_inventory').textContent();
+    check('Manager language test: inventory global-catalog value in Arabic', invValueAr.indexOf('الكتالوج العالمي') !== -1);
+    check('Manager language test: inventory label in Arabic', await page18.locator('.os-kpi-label[data-i18n="manager_kpi_inventory"]').textContent() === 'عناصر المخزون');
+    // No raw translation keys visible
+    check('Manager language test: no raw key visible in Arabic', !(await page18.locator('text=manager_kpi_inventory_global_catalog').isVisible()));
+    // Switch to English
+    await page18.click('.os-lang-btn[data-lang="en"]');
+    await page18.waitForTimeout(500);
+    check('Manager language test: html dir=ltr (English)', await page18.locator('html').getAttribute('dir') === 'ltr');
+    check('Manager language test: html lang=en', await page18.locator('html').getAttribute('lang') === 'en');
+    const invValueEn = await page18.locator('#kpi-manager_kpi_inventory').textContent();
+    check('Manager language test: inventory global-catalog value in English', invValueEn.indexOf('Global catalog') !== -1);
+    check('Manager language test: inventory label in English', await page18.locator('.os-kpi-label[data-i18n="manager_kpi_inventory"]').textContent() === 'Inventory items');
+    check('Manager language test: no raw key visible in English', !(await page18.locator('text=manager_kpi_inventory_global_catalog').isVisible()));
+    // Switch back to Arabic
+    await page18.click('.os-lang-btn[data-lang="ar"]');
+    await page18.waitForTimeout(500);
+    check('Manager language test: html dir=rtl (Arabic again)', await page18.locator('html').getAttribute('dir') === 'rtl');
+    check('Manager language test: html lang=ar again', await page18.locator('html').getAttribute('lang') === 'ar');
+    const invValueAr2 = await page18.locator('#kpi-manager_kpi_inventory').textContent();
+    check('Manager language test: inventory global-catalog value in Arabic again', invValueAr2.indexOf('الكتالوج العالمي') !== -1);
+    check('Manager language test: no raw key visible in Arabic again', !(await page18.locator('text=manager_kpi_inventory_global_catalog').isVisible()));
+    check('Manager language test: no console errors', unexpectedErrors(errors18, managerLangPlatformMe404s).length === 0, unexpectedErrors(errors18, managerLangPlatformMe404s).join('; '));
+    await page18.close();
+  }
+
+  // ── Test 17: BranchManager workspace language switching (Arabic ↔ English) ──
+  {
+    const page19 = await context.newPage();
+    const errors19 = [];
+    page19.on('pageerror', e => errors19.push('PAGEERROR: ' + e.message));
+    page19.on('console', m => { if (m.type() === 'error') errors19.push('CONSOLE: ' + m.text()); });
+    await context.clearCookies();
+    await preparePage(page19, 'digitronics');
+    await page19.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
+    var bmLangPlatformMe404s = [];
+    page19.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors19.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { bmLangPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
+    page19.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors19.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    await loginViaUi(page19, 'e2eBranchManager', '/branchmanager-workspace.html');
+    // Wait for KPI cards to load
+    await page19.waitForFunction(() => document.querySelectorAll('.os-kpi-card').length > 0, { timeout: 10000 });
+    await page19.waitForTimeout(500);
+    check('BranchManager language test: workspace shell rendered', await page19.locator('.os-shell').isVisible());
+    check('BranchManager language test: role displayed as BranchManager', await page19.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'BranchManager'));
+    // Default Arabic
+    check('BranchManager language test: html dir=rtl (Arabic)', await page19.locator('html').getAttribute('dir') === 'rtl');
+    check('BranchManager language test: html lang=ar', await page19.locator('html').getAttribute('lang') === 'ar');
+    // Inventory KPI global-catalog explanation in Arabic
+    const bmInvValueAr = await page19.locator('#kpi-branchmanager_kpi_inventory').textContent();
+    check('BranchManager language test: inventory global-catalog value in Arabic', bmInvValueAr.indexOf('الكتالوج العالمي') !== -1);
+    check('BranchManager language test: inventory label in Arabic', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_inventory"]').textContent() === 'عناصر المخزون');
+    // Serialized KPI global-catalog explanation in Arabic
+    const bmSerValueAr = await page19.locator('#kpi-branchmanager_kpi_serialized').textContent();
+    check('BranchManager language test: serialized global-catalog value in Arabic', bmSerValueAr.indexOf('الكتالوج العالمي') !== -1);
+    check('BranchManager language test: serialized label in Arabic', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_serialized"]').textContent() === 'عناصر مسلسلة');
+    // No raw translation keys visible
+    check('BranchManager language test: no raw key visible in Arabic', !(await page19.locator('text=branchmanager_kpi_inventory_global_catalog').isVisible()) && !(await page19.locator('text=branchmanager_kpi_serialized_global_catalog').isVisible()));
+    // Switch to English
+    await page19.click('.os-lang-btn[data-lang="en"]');
+    await page19.waitForTimeout(500);
+    check('BranchManager language test: html dir=ltr (English)', await page19.locator('html').getAttribute('dir') === 'ltr');
+    check('BranchManager language test: html lang=en', await page19.locator('html').getAttribute('lang') === 'en');
+    const bmInvValueEn = await page19.locator('#kpi-branchmanager_kpi_inventory').textContent();
+    check('BranchManager language test: inventory global-catalog value in English', bmInvValueEn.indexOf('Global catalog') !== -1);
+    check('BranchManager language test: inventory label in English', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_inventory"]').textContent() === 'Inventory items');
+    const bmSerValueEn = await page19.locator('#kpi-branchmanager_kpi_serialized').textContent();
+    check('BranchManager language test: serialized global-catalog value in English', bmSerValueEn.indexOf('Global catalog') !== -1);
+    check('BranchManager language test: serialized label in English', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_serialized"]').textContent() === 'Serialized items');
+    check('BranchManager language test: no raw key visible in English', !(await page19.locator('text=branchmanager_kpi_inventory_global_catalog').isVisible()) && !(await page19.locator('text=branchmanager_kpi_serialized_global_catalog').isVisible()));
+    // Switch back to Arabic
+    await page19.click('.os-lang-btn[data-lang="ar"]');
+    await page19.waitForTimeout(500);
+    check('BranchManager language test: html dir=rtl (Arabic again)', await page19.locator('html').getAttribute('dir') === 'rtl');
+    check('BranchManager language test: html lang=ar again', await page19.locator('html').getAttribute('lang') === 'ar');
+    const bmInvValueAr2 = await page19.locator('#kpi-branchmanager_kpi_inventory').textContent();
+    check('BranchManager language test: inventory global-catalog value in Arabic again', bmInvValueAr2.indexOf('الكتالوج العالمي') !== -1);
+    const bmSerValueAr2 = await page19.locator('#kpi-branchmanager_kpi_serialized').textContent();
+    check('BranchManager language test: serialized global-catalog value in Arabic again', bmSerValueAr2.indexOf('الكتالوج العالمي') !== -1);
+    check('BranchManager language test: no raw key visible in Arabic again', !(await page19.locator('text=branchmanager_kpi_inventory_global_catalog').isVisible()) && !(await page19.locator('text=branchmanager_kpi_serialized_global_catalog').isVisible()));
+    check('BranchManager language test: no console errors', unexpectedErrors(errors19, bmLangPlatformMe404s).length === 0, unexpectedErrors(errors19, bmLangPlatformMe404s).join('; '));
+    await page19.close();
+  }
+
   await browser.close();
   await new Promise((resolve) => httpServer.close(resolve));
   await new Promise((resolve) => staticServer.close(resolve));
