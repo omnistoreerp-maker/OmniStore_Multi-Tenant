@@ -111,6 +111,20 @@ class SuppliersService {
     return String(bid) !== String(scope);
   }
 
+  // Write-authorization guard for branch-scoped users.
+  // Legacy records (no branchId) remain READABLE to scoped users but are
+  // NOT updatable or deletable by them. Users without a branch scope are
+  // never blocked beyond existing policy.
+  _branchWriteBlocked(record) {
+    if (!config.branchIsolationEnabled) return false;
+    if (!record || typeof record !== 'object') return true;
+    const scope = branchStore.get();
+    if (!scope) return false;
+    const bid = record.branchId;
+    if (bid === undefined || bid === null || bid === '') return true;
+    return String(bid) !== String(scope);
+  }
+
   _branchVisibleSuppliers(suppliers) {
     if (!this._branchActive()) return suppliers;
     const scope = branchStore.get();
@@ -293,11 +307,22 @@ class SuppliersService {
       const repo = this._repoFor(tenantContext);
       const existing = await repo.findAsync('suppliers', this._normalizeId(id));
       if (!existing) return { error: 'Supplier not found' };
-      if (this._branchBlocked(existing)) return { error: 'Supplier not found' };
+      if (this._branchWriteBlocked(existing)) return { error: 'Supplier not found' };
       const tenantClaimError = this._rejectForeignTenantClaim(data, tenantContext);
       if (tenantClaimError) return { error: tenantClaimError };
-      const merged = await repo.updateAsync('suppliers', this._normalizeId(id), data);
-      if (!merged) return { error: 'Supplier not found' };
+      const errors = this._validateRequired(data, false);
+      if (errors.length) return { error: errors.join('; ') };
+
+      // Legacy records (no tenantId) are visible but read-only under isolation:
+      // reject before persistence so they surface as 404, not 500.
+      const existingTenantId = existing.tenantId;
+      if (existingTenantId === undefined || existingTenantId === null || existingTenantId === '') {
+        return { error: 'Supplier not found' };
+      }
+
+      const patch = { ...data, updatedAt: new Date().toISOString() };
+      const merged = await repo.updateAsync('suppliers', this._normalizeId(id), patch);
+      if (!merged) return { error: 'Failed to persist update' };
       return { supplier: merged };
     }
 
@@ -306,7 +331,7 @@ class SuppliersService {
     const idx = (db.suppliers || []).findIndex(s => this._matchesId(s, normalized));
     if (idx === -1) return { error: 'Supplier not found' };
     if (this._ownershipBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
-    if (this._branchBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
+    if (this._branchWriteBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
 
     const errors = this._validateRequired(data, false);
     if (errors.length) return { error: errors.join('; ') };
@@ -332,9 +357,17 @@ class SuppliersService {
       const repo = this._repoFor(tenantContext);
       const existing = await repo.findAsync('suppliers', this._normalizeId(id));
       if (!existing) return { error: 'Supplier not found' };
-      if (this._branchBlocked(existing)) return { error: 'Supplier not found' };
+      if (this._branchWriteBlocked(existing)) return { error: 'Supplier not found' };
+
+      // Legacy records (no tenantId) are visible but read-only under isolation:
+      // reject before persistence so they surface as 404, not 500.
+      const existingTenantId = existing.tenantId;
+      if (existingTenantId === undefined || existingTenantId === null || existingTenantId === '') {
+        return { error: 'Supplier not found' };
+      }
+
       const ok = await repo.deleteAsync('suppliers', this._normalizeId(id));
-      if (!ok) return { error: 'Supplier not found' };
+      if (!ok) return { error: 'Failed to persist deletion' };
       return { success: true };
     }
 
@@ -343,7 +376,7 @@ class SuppliersService {
     const idx = (db.suppliers || []).findIndex(s => this._matchesId(s, normalized));
     if (idx === -1) return { error: 'Supplier not found' };
     if (this._ownershipBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
-    if (this._branchBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
+    if (this._branchWriteBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
     db.suppliers.splice(idx, 1);
     if (await this._save(db)) return { success: true };
     return { error: 'Failed to persist deletion' };

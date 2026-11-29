@@ -67,20 +67,20 @@ describe('Suppliers persistence failure — tenant isolation path', () => {
     resetEnv();
   });
 
-  test('updateAsync returns null → service update does not report success', async () => {
+  test('updateAsync returns null → service update reports persistence failure', async () => {
     jest.spyOn(storageAdapter, 'writeAsync').mockResolvedValue(false);
     const result = await suppliersService.update('sup-a1', { phone: '0111111111' }, { tenantId: 'corp-a' });
-    expect(result.error).toBe('Supplier not found');
+    expect(result.error).toBe('Failed to persist update');
     expect(result.supplier).toBeUndefined();
     // On-disk data unchanged since write was not persisted
     const onDisk = readStore(dir, 'suppliers');
     expect(onDisk.suppliers.find(s => s.id === 'sup-a1').phone).toBe('0100000001');
   });
 
-  test('deleteAsync returns false → service delete does not report success', async () => {
+  test('deleteAsync returns false → service delete reports persistence failure', async () => {
     jest.spyOn(storageAdapter, 'writeAsync').mockResolvedValue(false);
     const result = await suppliersService.delete('sup-a1', { tenantId: 'corp-a' });
-    expect(result.error).toBe('Supplier not found');
+    expect(result.error).toBe('Failed to persist deletion');
     expect(result.success).toBeUndefined();
     // On-disk data unchanged
     const onDisk = readStore(dir, 'suppliers');
@@ -99,6 +99,33 @@ describe('Suppliers persistence failure — tenant isolation path', () => {
     await expect(
       suppliersService.delete('sup-a1', { tenantId: 'corp-a' })
     ).rejects.toThrow('disk full');
+  });
+
+  test('invalid field type rejected before persistence, data unchanged', async () => {
+    const before = JSON.stringify(readStore(dir, 'suppliers'));
+    const result = await suppliersService.update('sup-a1', { phone: 12345 }, { tenantId: 'corp-a' });
+    expect(result.error).toBe('phone must be a string');
+    expect(result.supplier).toBeUndefined();
+    expect(JSON.stringify(readStore(dir, 'suppliers'))).toBe(before);
+  });
+
+  test('successful update refreshes updatedAt to a fresh ISO timestamp', async () => {
+    const before = readStore(dir, 'suppliers');
+    const beforeSupplier = before.suppliers.find(s => s.id === 'sup-a1');
+    const beforeUpdatedAt = beforeSupplier.updatedAt;
+
+    const result = await suppliersService.update('sup-a1', { phone: '0111111111' }, { tenantId: 'corp-a' });
+    expect(result.error).toBeUndefined();
+    expect(result.supplier).toBeTruthy();
+    expect(result.supplier.updatedAt).toBeTruthy();
+    expect(result.supplier.updatedAt).not.toBe(beforeUpdatedAt);
+    // ISO format check
+    expect(new Date(result.supplier.updatedAt).toISOString()).toBe(result.supplier.updatedAt);
+
+    const onDisk = readStore(dir, 'suppliers');
+    const afterSupplier = onDisk.suppliers.find(s => s.id === 'sup-a1');
+    expect(afterSupplier.phone).toBe('0111111111');
+    expect(afterSupplier.updatedAt).toBe(result.supplier.updatedAt);
   });
 });
 
@@ -129,6 +156,14 @@ describe('Suppliers persistence failure — legacy path (isolation off)', () => 
     expect(result.supplier).toBeUndefined();
     const onDisk = readStore(dir, 'suppliers');
     expect(onDisk.suppliers.find(s => s.id === 'sup-a1').phone).toBe('0100000001');
+  });
+
+  test('invalid field type rejected before persistence, legacy data unchanged', async () => {
+    const before = JSON.stringify(readStore(dir, 'suppliers'));
+    const result = await suppliersService.update('sup-a1', { phone: 12345 }, { tenantId: 'corp-a' });
+    expect(result.error).toBe('phone must be a string');
+    expect(result.supplier).toBeUndefined();
+    expect(JSON.stringify(readStore(dir, 'suppliers'))).toBe(before);
   });
 
   test('writeAsync returns false → legacy delete returns persistence error, not success', async () => {

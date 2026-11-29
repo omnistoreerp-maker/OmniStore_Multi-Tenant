@@ -433,4 +433,36 @@ describe('Suppliers branch isolation', () => {
     expect(statsB.statusCode).toBe(200);
     expect(statsB.body.data.count).toBeGreaterThanOrEqual(1);
   });
+
+  // 9. Legacy supplier (no branchId) — Branch A can list/get but cannot update/delete.
+  test('branch A can list and get legacy supplier', async () => {
+    const list = await get(PATH, tokenA);
+    expect(list.statusCode).toBe(200);
+    const ids = list.body.data.suppliers.map(s => s.id);
+    expect(ids).toContain('sup-leg-b');
+
+    const own = await get(`${PATH}/sup-leg-b`, tokenA);
+    expect(own.statusCode).toBe(200);
+    expect(own.body.data.id).toBe('sup-leg-b');
+    expect(own.body.data.name).toBe('Legacy Branch Supplier');
+  });
+
+  test('branch A cannot update legacy supplier', async () => {
+    const before = JSON.stringify(readStore(dir, 'suppliers'));
+    const res = await put(`${PATH}/sup-leg-b`, { name: 'Hijacked Legacy', phone: '0999999999' }, tokenA);
+    expect(res.statusCode).toBe(404);
+    expect(JSON.stringify(readStore(dir, 'suppliers'))).toBe(before);
+    const onDisk = readStore(dir, 'suppliers');
+    expect(onDisk.suppliers.find(s => s.id === 'sup-leg-b').name).toBe('Legacy Branch Supplier');
+    expect(onDisk.suppliers.find(s => s.id === 'sup-leg-b').phone).toBe('0100000000');
+  });
+
+  test('branch A cannot delete legacy supplier', async () => {
+    const before = JSON.stringify(readStore(dir, 'suppliers'));
+    const res = await del(`${PATH}/sup-leg-b`, tokenA);
+    expect(res.statusCode).toBe(404);
+    expect(JSON.stringify(readStore(dir, 'suppliers'))).toBe(before);
+    const onDisk = readStore(dir, 'suppliers');
+    expect(onDisk.suppliers.find(s => s.id === 'sup-leg-b')).toBeTruthy();
+  });
 });

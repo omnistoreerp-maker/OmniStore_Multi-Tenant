@@ -48,6 +48,7 @@ async function update(req, res) {
   try {
     const result = await suppliersService.update(req.params.id, req.body, req.tenantContext);
     if (result.error === 'Supplier not found') return error(res, result.error, 404);
+    if (result.error === 'Failed to persist update') return error(res, result.error, 500);
     if (result.error) return error(res, result.error, 400);
     success(res, result.supplier, 'Supplier updated');
   } catch (err) {
