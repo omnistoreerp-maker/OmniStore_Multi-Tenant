@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/suppliers.controller');
+const asyncHandler = require('../utils/asyncHandler');
 const { requirePermission } = require('../middleware/authorize');
 
 /**
@@ -49,8 +50,8 @@ const { requirePermission } = require('../middleware/authorize');
  *       401:
  *         description: Authentication required
  */
-router.get('/', requirePermission('suppliers.view'), ctrl.list);
-router.post('/', requirePermission('suppliers.create'), ctrl.create);
+router.get('/', requirePermission('suppliers.view'), asyncHandler(ctrl.list));
+router.post('/', requirePermission('suppliers.create'), asyncHandler(ctrl.create));
 
 /**
  * @openapi
@@ -67,7 +68,7 @@ router.post('/', requirePermission('suppliers.create'), ctrl.create);
  *       401:
  *         description: Authentication required
  */
-router.get('/stats', requirePermission('suppliers.view'), ctrl.getStats);
+router.get('/stats', requirePermission('suppliers.view'), asyncHandler(ctrl.getStats));
 
 /**
  * @openapi
@@ -130,8 +131,8 @@ router.get('/stats', requirePermission('suppliers.view'), ctrl.getStats);
  *       404:
  *         description: Supplier not found
  */
-router.get('/:id', requirePermission('suppliers.view'), ctrl.getById);
-router.put('/:id', requirePermission('suppliers.edit'), ctrl.update);
-router.delete('/:id', requirePermission('suppliers.delete'), ctrl.remove);
+router.get('/:id', requirePermission('suppliers.view'), asyncHandler(ctrl.getById));
+router.put('/:id', requirePermission('suppliers.edit'), asyncHandler(ctrl.update));
+router.delete('/:id', requirePermission('suppliers.delete'), asyncHandler(ctrl.remove));
 
 module.exports = router;

@@ -107,7 +107,7 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'suppliers.view',
     destination: 'index.html#suppliers',
-    state: STATE_PARTIAL,
+    state: STATE_READY,
     source: 'services/modulePlatform/moduleRegistry.js:56-63'
   },
   {
@@ -135,7 +135,7 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'purchases.view',
     destination: 'index.html#purchases',
-    state: STATE_PARTIAL,
+    state: STATE_READY,
     source: 'services/modulePlatform/moduleRegistry.js:77-81'
   },
   {
