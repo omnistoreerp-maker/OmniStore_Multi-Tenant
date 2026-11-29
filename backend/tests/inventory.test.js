@@ -93,9 +93,10 @@ describe('Inventory CRUD', () => {
   test('stats returns count, categories and brands', async () => {
     const res = await request(server.app).get(`${INV}/stats`).set(authHeader(token));
     expect(res.statusCode).toBe(200);
-    expect(res.body.data.count).toBe(3);
-    expect(typeof res.body.data.categories).toBe('number');
-    expect(typeof res.body.data.brands).toBe('number');
+    expect(res.body.data.count).toBeNull();
+    expect(res.body.data.scope).toBe('global-catalog');
+    expect(res.body.data.categories).toBeNull();
+    expect(res.body.data.brands).toBeNull();
   });
 
   test('DELETE removes the product', async () => {

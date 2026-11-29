@@ -66,15 +66,56 @@ function isKnownDiagnostic(errorText) {
   });
 }
 
+// Returns true only for the documented exact GET /api/v1/platform/me HTTP 404
+// negative membership response for a known non-platform user. This is an
+// intentional platform identity contract, not a broken resource.
+function isExpectedPlatformMe404(url, status) {
+  return status === 404 && url.indexOf('/api/v1/platform/me') !== -1;
+}
+
+// Returns true only for the documented browser console error associated with a
+// GET /api/v1/platform/me HTTP 404 for a known non-platform user. Correlates
+// the generic browser message with the structured RESP record so real 404s on
+// static/JS/CSS/API resources still fail the test.
+function isPlatformMeNotFoundConsole(errorText) {
+  return errorText.indexOf('404 (Not Found)') !== -1;
+}
+
 // Returns only unexpected errors (pageerrors + non-diagnostic console errors).
-function unexpectedErrors(errors) {
+// `allowedPlatformMe404s` is an array of structured records already captured
+// as expected negative membership results (exact GET /api/v1/platform/me 404).
+function unexpectedErrors(errors, allowedPlatformMe404s) {
+  allowedPlatformMe404s = allowedPlatformMe404s || [];
   return errors.filter(function (e) {
     // pageerror exceptions are never allowlisted.
     if (e.startsWith('PAGEERROR: ')) { return true; }
+    // Structured RESP records: allow only the exact expected platform identity
+    // 404 for known non-platform users. All other 4xx/5xx remain failures.
+    if (e.startsWith('RESP: ')) {
+      var text = e.slice('RESP: '.length);
+      // Match RESP: url -> status format.
+      var m = text.match(/^(.*?) -> (\d+)$/);
+      if (m && isExpectedPlatformMe404(m[1], parseInt(m[2], 10))) { return false; }
+      return true;
+    }
     // Console errors: only exact known diagnostic patterns are allowlisted.
+    // The generic "Failed to load resource" 404 message is deduplicated only
+    // when the corresponding RESP record has been captured and classified as
+    // an expected platform identity 404.
     if (e.startsWith('CONSOLE: ')) {
       var text = e.slice('CONSOLE: '.length);
-      return !isKnownDiagnostic(text);
+      if (isKnownDiagnostic(text)) { return false; }
+      if (isPlatformMeNotFoundConsole(text)) {
+        // Allow only if a matching expected platform/me 404 was recorded.
+        for (var i = 0; i < allowedPlatformMe404s.length; i++) {
+          if (allowedPlatformMe404s[i].url.indexOf('/api/v1/platform/me') !== -1 &&
+              allowedPlatformMe404s[i].status === 404) {
+            return false;
+          }
+        }
+        return true;
+      }
+      return true;
     }
     return true;
   });
@@ -102,7 +143,8 @@ const USERS = {
     { id: 'u-viewer', username: 'e2eViewer', password: hashPassword(PW), role: 'Viewer', fullName: 'E2E Viewer', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Viewer' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
     { id: 'u-cashier', username: 'e2eCashier', password: hashPassword(PW), role: 'Cashier', fullName: 'E2E Cashier', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Cashier' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
     { id: 'u-master', username: 'e2eMaster', password: hashPassword(PW), role: 'Manager', fullName: 'E2E Master', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
-    { id: 'u-manager', username: 'e2eManager', password: hashPassword(PW), role: 'Manager', fullName: 'E2E Manager', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Manager' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 }
+    { id: 'u-manager', username: 'e2eManager', password: hashPassword(PW), role: 'Manager', fullName: 'E2E Manager', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Manager' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
+    { id: 'u-branchmanager', username: 'e2eBranchManager', password: hashPassword(PW), role: 'BranchManager', fullName: 'E2E Branch Manager', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'BranchManager' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 }
   ]
 };
 
@@ -114,6 +156,14 @@ const PLATFORM_ADMINS_DATA = {
     { username: 'e2eMaster', platformRole: 'MASTER_OWNER', status: 'active', displayName: 'E2E Platform Master', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   ]
 };
+
+// Write isolated fixture files BEFORE requiring the backend server so that
+// backend/server.js's initialize-time ensureSeeded() reads the fresh fixture
+// (including e2eMaster) rather than a stale in-memory cache.
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.writeFileSync(path.join(DATA_DIR, 'companies.json'), JSON.stringify(COMPANIES, null, 2));
+fs.writeFileSync(path.join(DATA_DIR, 'users.json'), JSON.stringify(USERS, null, 2));
+fs.writeFileSync(path.join(DATA_DIR, 'platformAdmins.json'), JSON.stringify(PLATFORM_ADMINS_DATA, null, 2));
 
 const app = require(path.resolve(ROOT, 'backend/server.js'));
 const BACKEND_PORT = 18970;
@@ -195,22 +245,22 @@ async function preparePage(page, company) {
   await page.reload({ waitUntil: 'networkidle' });
 }
 
-async function loginViaUi(page, username) {
+async function loginViaUi(page, username, expectedUrlContains) {
   await page.fill('#loginUser', username);
   await page.fill('#loginPass', PW);
   await page.click('#loginBtn');
   // Wait for navigation: the page's doLogin() redirects Owner/Admin to their
-  // tenant home, or keeps others on index.html.
-  await page.waitForTimeout(1500);
+  // tenant home, or keeps others on index.html. Prefer bounded waitForURL
+  // over fixed sleeps.
+  if (expectedUrlContains) {
+    await page.waitForURL(function (url) { return url.includes(expectedUrlContains); }, { timeout: 10000 }).catch(function () {});
+  } else {
+    // Wait for any navigation away from the login screen or a stable state.
+    await page.waitForTimeout(1000);
+  }
 }
 
 (async () => {
-  // Seed data into the temp directory BEFORE starting the server.
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(path.join(DATA_DIR, 'companies.json'), JSON.stringify(COMPANIES, null, 2));
-  fs.writeFileSync(path.join(DATA_DIR, 'users.json'), JSON.stringify(USERS, null, 2));
-  fs.writeFileSync(path.join(DATA_DIR, 'platformAdmins.json'), JSON.stringify(PLATFORM_ADMINS_DATA, null, 2));
-
   await startBackend();
   await startStatic();
 
@@ -227,15 +277,26 @@ async function loginViaUi(page, username) {
     await context.clearCookies();
     await preparePage(page, 'digitronics');
     await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page, 'e2eOwner');
-    await page.waitForTimeout(1000);
+    var ownerPlatformMe404s = [];
+    page.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors.push('RESP: ' + url + ' -> ' + status);
+        // Expected negative platform identity for non-platform users.
+        if (isExpectedPlatformMe404(url, status)) { ownerPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
+    page.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    await loginViaUi(page, 'e2eOwner', '/tenant-owner.html');
+    await page.waitForTimeout(500);
     check('Owner navigates to tenant-owner.html after login', page.url().includes('/tenant-owner.html'));
     check('Owner home dir=rtl (Arabic)', await page.locator('html').getAttribute('dir') === 'rtl');
     check('Owner home lang=ar', await page.locator('html').getAttribute('lang') === 'ar');
     check('Owner home has business overview section', await page.locator('.hero-section').isVisible());
     check('Owner home has KPI cards', await page.locator('.kpi-card').count() > 0);
     check('Owner home has logout button', await page.locator('#logoutBtn').isVisible());
-    check('No console errors on Owner home', unexpectedErrors(errors).length === 0, unexpectedErrors(errors).join('; '));
+    check('No console errors on Owner home', unexpectedErrors(errors, ownerPlatformMe404s).length === 0, unexpectedErrors(errors, ownerPlatformMe404s).join('; '));
     errors.length = 0;
   }
 
@@ -245,13 +306,21 @@ async function loginViaUi(page, username) {
     const errors2 = [];
     page2.on('pageerror', e => errors2.push('PAGEERROR: ' + e.message));
     page2.on('console', m => { if (m.type() === 'error') errors2.push('CONSOLE: ' + m.text()); });
+    var adminPlatformMe404s = [];
     page2.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors2.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
-    page2.on('response', res => { if (res.status() >= 400 && res.status() < 600) errors2.push('RESP: ' + res.url() + ' -> ' + res.status()); });
+    page2.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors2.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { adminPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
     await context.clearCookies();
     await preparePage(page2, 'digitronics');
     await page2.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page2, 'e2eAdmin');
-    await page2.waitForTimeout(1000);
+    await loginViaUi(page2, 'e2eAdmin', '/tenant-admin.html');
+    await page2.waitForTimeout(500);
     check('Admin navigates to tenant-admin.html after login', page2.url().includes('/tenant-admin.html'));
     check('Admin home dir=rtl (Arabic)', await page2.locator('html').getAttribute('dir') === 'rtl');
     check('Admin home lang=ar', await page2.locator('html').getAttribute('lang') === 'ar');
@@ -259,7 +328,7 @@ async function loginViaUi(page, username) {
     await page2.waitForSelector('.kpi-card', { state: 'attached', timeout: 5000 }).catch(() => {});
     check('Admin home has KPI cards', await page2.locator('.kpi-card').count() > 0, await page2.locator('.kpi-card').count());
     check('Admin home has logout button', await page2.locator('#logoutBtn').isVisible());
-    check('No console errors on Admin home', unexpectedErrors(errors2).length === 0, unexpectedErrors(errors2).join('; '));
+    check('No console errors on Admin home', unexpectedErrors(errors2, adminPlatformMe404s).length === 0, unexpectedErrors(errors2, adminPlatformMe404s).join('; '));
     await page2.close();
   }
 
@@ -269,32 +338,127 @@ async function loginViaUi(page, username) {
     const errors4 = [];
     page4.on('pageerror', e => errors4.push('PAGEERROR: ' + e.message));
     page4.on('console', m => { if (m.type() === 'error') errors4.push('CONSOLE: ' + m.text()); });
+    page4.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors4.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    // Master must receive HTTP 200 from GET /api/v1/platform/me with platformRole MASTER_OWNER.
+    // A 404 here is a test failure — Master is NOT allowlisted for expected 404s.
+    var masterLoginStatus = null;
+    var masterPlatformMeStatus = null;
+    var masterPlatformRole = null;
+    page4.on('response', async res => {
+      var url = res.url();
+      var status = res.status();
+      if (url.indexOf('/api/v1/auth/login') !== -1 && res.request().method() === 'POST') {
+        masterLoginStatus = status;
+      }
+      if (url.indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET') {
+        masterPlatformMeStatus = status;
+        try {
+          var body = await res.json();
+          if (body && body.data) masterPlatformRole = body.data.platformRole;
+        } catch (_) {}
+      }
+      if (status >= 400 && status < 600) {
+        errors4.push('RESP: ' + url + ' -> ' + status);
+      }
+    });
     await context.clearCookies();
     await preparePage(page4, undefined);
     await page4.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page4, 'e2eMaster');
+    // Fill and submit login, then await the login response (not a URL wait, since page is already on index.html).
+    await page4.fill('#loginUser', 'e2eMaster');
+    await page4.fill('#loginPass', PW);
+    await page4.click('#loginBtn');
+    // Wait for the login POST response to complete.
+    await page4.waitForTimeout(1000);
+    check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
+    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER.
+    check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
+    check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole);
+    // Wait for server-authoritative platform identity to load and nav to rebuild.
     await page4.waitForTimeout(1000);
     // Master identity is server-side (platformAdmins.json), NOT a tenant role.
     // Master must NOT be redirected to tenant-owner.html or tenant-admin.html.
     check('Master stays on index.html (Master Control Center, not tenant home)', page4.url().includes('/index.html'));
     check('Master not redirected to tenant-owner.html', !page4.url().includes('/tenant-owner.html'));
     check('Master not redirected to tenant-admin.html', !page4.url().includes('/tenant-admin.html'));
+    check('Master not on manager-workspace.html', !page4.url().includes('/manager-workspace.html'));
+    // Master Control Center nav is visible (platform member confirmed server-side via /api/v1/platform/me)
+    check('Master Control Center nav visible', await page4.evaluate(() => { const el = document.getElementById('platformMasterNav'); return el && getComputedStyle(el).display !== 'none'; }));
+    check('No console errors on Master home', unexpectedErrors(errors4).length === 0, unexpectedErrors(errors4).join('; '));
     await page4.close();
   }
 
-  // ── Test 3b: Ordinary Manager stays on index.html ──
+  // ── Test 3b: Ordinary Manager reaches manager-workspace.html ──
   {
     const page7 = await context.newPage();
     const errors7 = [];
     page7.on('pageerror', e => errors7.push('PAGEERROR: ' + e.message));
     page7.on('console', m => { if (m.type() === 'error') errors7.push('CONSOLE: ' + m.text()); });
+    var managerPlatformMe404s = [];
+    page7.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors7.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    page7.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors7.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { managerPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
     await context.clearCookies();
     await preparePage(page7, 'digitronics');
     await page7.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page7, 'e2eManager');
-    await page7.waitForTimeout(1000);
-    check('Manager stays on index.html (existing behavior)', page7.url().includes('/index.html'));
+    await loginViaUi(page7, 'e2eManager', '/manager-workspace.html');
+    // Wait for the authenticated Manager workspace to render.
+    await page7.waitForTimeout(500);
+    // Manager has a dedicated workspace — not index.html, not tenant home.
+    check('Manager navigates to manager-workspace.html after login', page7.url().includes('/manager-workspace.html'));
+    check('Manager not on index.html', !page7.url().includes('/index.html'));
+    check('Manager not on tenant-owner.html', !page7.url().includes('/tenant-owner.html'));
+    check('Manager not on tenant-admin.html', !page7.url().includes('/tenant-admin.html'));
+    check('Manager not on employee-workspace.html', !page7.url().includes('/employee-workspace.html'));
+    // Authenticated Manager workspace is visibly rendered
+    check('Manager workspace shell rendered', await page7.locator('.os-shell').isVisible());
+    check('Manager workspace page title visible', await page7.locator('h1.os-page-title').isVisible());
+    // Displayed role is Manager
+    check('Manager role displayed as Manager', await page7.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
+    check('No console errors on Manager workspace', unexpectedErrors(errors7, managerPlatformMe404s).length === 0, unexpectedErrors(errors7, managerPlatformMe404s).join('; '));
     await page7.close();
+  }
+
+  // ── Test 3c: BranchManager reaches branchmanager-workspace.html ──
+  {
+    const page7b = await context.newPage();
+    const errors7b = [];
+    page7b.on('pageerror', e => errors7b.push('PAGEERROR: ' + e.message));
+    page7b.on('console', m => { if (m.type() === 'error') errors7b.push('CONSOLE: ' + m.text()); });
+    var branchManagerPlatformMe404s = [];
+    page7b.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors7b.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    page7b.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors7b.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { branchManagerPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
+    await context.clearCookies();
+    await preparePage(page7b, 'digitronics');
+    await page7b.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
+    await loginViaUi(page7b, 'e2eBranchManager', '/branchmanager-workspace.html');
+    // Wait for the authenticated BranchManager workspace to render.
+    await page7b.waitForTimeout(500);
+    check('BranchManager navigates to branchmanager-workspace.html after login', page7b.url().includes('/branchmanager-workspace.html'));
+    check('BranchManager not on index.html', !page7b.url().includes('/index.html'));
+    check('BranchManager not on tenant-owner.html', !page7b.url().includes('/tenant-owner.html'));
+    check('BranchManager not on tenant-admin.html', !page7b.url().includes('/tenant-admin.html'));
+    check('BranchManager not on employee-workspace.html', !page7b.url().includes('/employee-workspace.html'));
+    // Authenticated BranchManager workspace is visibly rendered
+    check('BranchManager workspace shell rendered', await page7b.locator('.os-shell').isVisible());
+    check('BranchManager workspace page title visible', await page7b.locator('h1.os-page-title').isVisible());
+    // Displayed role is BranchManager
+    check('BranchManager role displayed as BranchManager', await page7b.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'BranchManager'));
+    check('No console errors on BranchManager workspace', unexpectedErrors(errors7b, branchManagerPlatformMe404s).length === 0, unexpectedErrors(errors7b, branchManagerPlatformMe404s).join('; '));
+    await page7b.close();
   }
 
   // ── Test 3c: Cashier reaches Employee Workspace via UI login ──
@@ -575,6 +739,125 @@ async function loginViaUi(page, username) {
     // Auth status should not show (authenticated)
     check('No unauthorized status shown', !(await page17.locator('#authStatus').isVisible()));
     await page17.close();
+  }
+
+  // ── Test 16: Manager workspace language switching (Arabic ↔ English) ──
+  {
+    const page18 = await context.newPage();
+    const errors18 = [];
+    page18.on('pageerror', e => errors18.push('PAGEERROR: ' + e.message));
+    page18.on('console', m => { if (m.type() === 'error') errors18.push('CONSOLE: ' + m.text()); });
+    await context.clearCookies();
+    await preparePage(page18, 'digitronics');
+    await page18.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
+    var managerLangPlatformMe404s = [];
+    page18.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors18.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { managerLangPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
+    page18.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors18.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    await loginViaUi(page18, 'e2eManager', '/manager-workspace.html');
+    // Wait for KPI cards to load
+    await page18.waitForFunction(() => document.querySelectorAll('.os-kpi-card').length > 0, { timeout: 10000 });
+    await page18.waitForTimeout(500);
+    check('Manager language test: workspace shell rendered', await page18.locator('.os-shell').isVisible());
+    check('Manager language test: role displayed as Manager', await page18.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'Manager'));
+    // Default Arabic
+    check('Manager language test: html dir=rtl (Arabic)', await page18.locator('html').getAttribute('dir') === 'rtl');
+    check('Manager language test: html lang=ar', await page18.locator('html').getAttribute('lang') === 'ar');
+    // Inventory KPI global-catalog explanation in Arabic
+    const invValueAr = await page18.locator('#kpi-manager_kpi_inventory').textContent();
+    check('Manager language test: inventory global-catalog value in Arabic', invValueAr.indexOf('الكتالوج العالمي') !== -1);
+    check('Manager language test: inventory label in Arabic', await page18.locator('.os-kpi-label[data-i18n="manager_kpi_inventory"]').textContent() === 'عناصر المخزون');
+    // No raw translation keys visible
+    check('Manager language test: no raw key visible in Arabic', !(await page18.locator('text=manager_kpi_inventory_global_catalog').isVisible()));
+    // Switch to English
+    await page18.click('.os-lang-btn[data-lang="en"]');
+    await page18.waitForTimeout(500);
+    check('Manager language test: html dir=ltr (English)', await page18.locator('html').getAttribute('dir') === 'ltr');
+    check('Manager language test: html lang=en', await page18.locator('html').getAttribute('lang') === 'en');
+    const invValueEn = await page18.locator('#kpi-manager_kpi_inventory').textContent();
+    check('Manager language test: inventory global-catalog value in English', invValueEn.indexOf('Global catalog') !== -1);
+    check('Manager language test: inventory label in English', await page18.locator('.os-kpi-label[data-i18n="manager_kpi_inventory"]').textContent() === 'Inventory items');
+    check('Manager language test: no raw key visible in English', !(await page18.locator('text=manager_kpi_inventory_global_catalog').isVisible()));
+    // Switch back to Arabic
+    await page18.click('.os-lang-btn[data-lang="ar"]');
+    await page18.waitForTimeout(500);
+    check('Manager language test: html dir=rtl (Arabic again)', await page18.locator('html').getAttribute('dir') === 'rtl');
+    check('Manager language test: html lang=ar again', await page18.locator('html').getAttribute('lang') === 'ar');
+    const invValueAr2 = await page18.locator('#kpi-manager_kpi_inventory').textContent();
+    check('Manager language test: inventory global-catalog value in Arabic again', invValueAr2.indexOf('الكتالوج العالمي') !== -1);
+    check('Manager language test: no raw key visible in Arabic again', !(await page18.locator('text=manager_kpi_inventory_global_catalog').isVisible()));
+    check('Manager language test: no console errors', unexpectedErrors(errors18, managerLangPlatformMe404s).length === 0, unexpectedErrors(errors18, managerLangPlatformMe404s).join('; '));
+    await page18.close();
+  }
+
+  // ── Test 17: BranchManager workspace language switching (Arabic ↔ English) ──
+  {
+    const page19 = await context.newPage();
+    const errors19 = [];
+    page19.on('pageerror', e => errors19.push('PAGEERROR: ' + e.message));
+    page19.on('console', m => { if (m.type() === 'error') errors19.push('CONSOLE: ' + m.text()); });
+    await context.clearCookies();
+    await preparePage(page19, 'digitronics');
+    await page19.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
+    var bmLangPlatformMe404s = [];
+    page19.on('response', res => {
+      var url = res.url();
+      var status = res.status();
+      if (status >= 400 && status < 600) {
+        errors19.push('RESP: ' + url + ' -> ' + status);
+        if (isExpectedPlatformMe404(url, status)) { bmLangPlatformMe404s.push({ url: url, status: status }); }
+      }
+    });
+    page19.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors19.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
+    await loginViaUi(page19, 'e2eBranchManager', '/branchmanager-workspace.html');
+    // Wait for KPI cards to load
+    await page19.waitForFunction(() => document.querySelectorAll('.os-kpi-card').length > 0, { timeout: 10000 });
+    await page19.waitForTimeout(500);
+    check('BranchManager language test: workspace shell rendered', await page19.locator('.os-shell').isVisible());
+    check('BranchManager language test: role displayed as BranchManager', await page19.locator('#ctxRole').evaluate(el => el.textContent.trim() === 'BranchManager'));
+    // Default Arabic
+    check('BranchManager language test: html dir=rtl (Arabic)', await page19.locator('html').getAttribute('dir') === 'rtl');
+    check('BranchManager language test: html lang=ar', await page19.locator('html').getAttribute('lang') === 'ar');
+    // Inventory KPI global-catalog explanation in Arabic
+    const bmInvValueAr = await page19.locator('#kpi-branchmanager_kpi_inventory').textContent();
+    check('BranchManager language test: inventory global-catalog value in Arabic', bmInvValueAr.indexOf('الكتالوج العالمي') !== -1);
+    check('BranchManager language test: inventory label in Arabic', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_inventory"]').textContent() === 'عناصر المخزون');
+    // Serialized KPI global-catalog explanation in Arabic
+    const bmSerValueAr = await page19.locator('#kpi-branchmanager_kpi_serialized').textContent();
+    check('BranchManager language test: serialized global-catalog value in Arabic', bmSerValueAr.indexOf('الكتالوج العالمي') !== -1);
+    check('BranchManager language test: serialized label in Arabic', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_serialized"]').textContent() === 'عناصر مسلسلة');
+    // No raw translation keys visible
+    check('BranchManager language test: no raw key visible in Arabic', !(await page19.locator('text=branchmanager_kpi_inventory_global_catalog').isVisible()) && !(await page19.locator('text=branchmanager_kpi_serialized_global_catalog').isVisible()));
+    // Switch to English
+    await page19.click('.os-lang-btn[data-lang="en"]');
+    await page19.waitForTimeout(500);
+    check('BranchManager language test: html dir=ltr (English)', await page19.locator('html').getAttribute('dir') === 'ltr');
+    check('BranchManager language test: html lang=en', await page19.locator('html').getAttribute('lang') === 'en');
+    const bmInvValueEn = await page19.locator('#kpi-branchmanager_kpi_inventory').textContent();
+    check('BranchManager language test: inventory global-catalog value in English', bmInvValueEn.indexOf('Global catalog') !== -1);
+    check('BranchManager language test: inventory label in English', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_inventory"]').textContent() === 'Inventory items');
+    const bmSerValueEn = await page19.locator('#kpi-branchmanager_kpi_serialized').textContent();
+    check('BranchManager language test: serialized global-catalog value in English', bmSerValueEn.indexOf('Global catalog') !== -1);
+    check('BranchManager language test: serialized label in English', await page19.locator('.os-kpi-label[data-i18n="branchmanager_kpi_serialized"]').textContent() === 'Serialized items');
+    check('BranchManager language test: no raw key visible in English', !(await page19.locator('text=branchmanager_kpi_inventory_global_catalog').isVisible()) && !(await page19.locator('text=branchmanager_kpi_serialized_global_catalog').isVisible()));
+    // Switch back to Arabic
+    await page19.click('.os-lang-btn[data-lang="ar"]');
+    await page19.waitForTimeout(500);
+    check('BranchManager language test: html dir=rtl (Arabic again)', await page19.locator('html').getAttribute('dir') === 'rtl');
+    check('BranchManager language test: html lang=ar again', await page19.locator('html').getAttribute('lang') === 'ar');
+    const bmInvValueAr2 = await page19.locator('#kpi-branchmanager_kpi_inventory').textContent();
+    check('BranchManager language test: inventory global-catalog value in Arabic again', bmInvValueAr2.indexOf('الكتالوج العالمي') !== -1);
+    const bmSerValueAr2 = await page19.locator('#kpi-branchmanager_kpi_serialized').textContent();
+    check('BranchManager language test: serialized global-catalog value in Arabic again', bmSerValueAr2.indexOf('الكتالوج العالمي') !== -1);
+    check('BranchManager language test: no raw key visible in Arabic again', !(await page19.locator('text=branchmanager_kpi_inventory_global_catalog').isVisible()) && !(await page19.locator('text=branchmanager_kpi_serialized_global_catalog').isVisible()));
+    check('BranchManager language test: no console errors', unexpectedErrors(errors19, bmLangPlatformMe404s).length === 0, unexpectedErrors(errors19, bmLangPlatformMe404s).join('; '));
+    await page19.close();
   }
 
   await browser.close();

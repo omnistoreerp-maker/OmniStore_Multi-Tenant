@@ -2,7 +2,7 @@
 // for Users, Customers, Suppliers, Treasury, Employees.
 const request = require('supertest');
 const { startServer } = require('./helpers/testServer');
-const { makeTempDataDir } = require('./helpers/testData');
+const { makeTempDataDir, seed } = require('./helpers/testData');
 const { registerCleanup } = require('./helpers/cleanup');
 const { createUser, login, authHeader } = require('./helpers/authHelper');
 
@@ -61,10 +61,13 @@ let token;
 registerCleanup(() => [server], () => [dataDir]);
 
 beforeAll(async () => {
+  process.env.ENABLE_MULTI_COMPANY_LOGIN = 'true';
+  process.env.ENABLE_TENANT_CARRY = 'true';
   dataDir = makeTempDataDir('crud');
   server = await startServer(dataDir);
-  await createUser(server.app, { username: 'crud-tester', password: 'Crud#1234', role: 'Owner' });
-  const session = await login(server.app, 'crud-tester', 'Crud#1234');
+  seed(dataDir, 'companies', { companies: [{ id: 'corp-a', name: 'Corp A', code: 'CA', active: true }] });
+  await createUser(server.app, { username: 'crud-tester', password: 'Crud#1234', role: 'Owner', tenantIds: ['corp-a'] });
+  const session = await login(server.app, 'crud-tester', 'Crud#1234', 'corp-a');
   token = session.accessToken;
 });
 

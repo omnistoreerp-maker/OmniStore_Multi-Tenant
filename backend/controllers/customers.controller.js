@@ -25,7 +25,14 @@ async function getById(req, res) {
 
 async function getStats(req, res) {
   try {
-    const result = await customersService.stats();
+    // Objective 2: fail closed — require a validated req.tenantContext, not
+    // the JWT fallback trustedTenantId(). Multi-tenant users without a
+    // selected/resolved tenant must not receive unscoped aggregates.
+    const tenantContext = req.tenantContext;
+    if (!tenantContext || !tenantContext.tenantId) {
+      return error(res, 'Tenant context required', 403);
+    }
+    const result = await customersService.stats(tenantContext.tenantId);
     success(res, result, 'Customer stats retrieved');
   } catch (err) {
     logger.error('customers.stats error:', err.message);

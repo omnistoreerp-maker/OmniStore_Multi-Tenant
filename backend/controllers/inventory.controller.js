@@ -26,7 +26,19 @@ async function getById(req, res) {
 async function getStats(req, res) {
   try {
     const result = await inventoryService.stats();
-    success(res, result, 'Product stats retrieved');
+    // Phase 5: products is a GLOBAL store (BaseRepository.GLOBAL_STORES) — not
+    // tenant-owned stock. Do not present the global catalog count as tenant
+    // inventory. Return null KPI values so workspaces render the fallback '—',
+    // with a scope/message explaining the limitation. The global catalog is
+    // unchanged; no second inventory database is introduced.
+    success(res, {
+      count: null,
+      serialized: null,
+      categories: null,
+      brands: null,
+      scope: 'global-catalog',
+      message: 'Product catalog count is global — not tenant-owned inventory stock'
+    }, 'Product stats retrieved');
   } catch (err) {
     logger.error('inventory.stats error:', err.message);
     error(res, 'Failed to retrieve product stats', 500);
