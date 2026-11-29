@@ -142,6 +142,7 @@ module.exports = {
   tenantEntityIsolationEnabled: process.env.ENABLE_TENANT_ENTITY_ISOLATION === 'true',
   tenantSalesIsolationEnabled: process.env.ENABLE_TENANT_SALES_ISOLATION === 'true',
   tenantPurchasesIsolationEnabled: process.env.ENABLE_TENANT_PURCHASES_ISOLATION === 'true',
+  tenantSuppliersIsolationEnabled: process.env.ENABLE_TENANT_SUPPLIERS_ISOLATION === 'true',
   defaultTenantId: process.env.DEFAULT_TENANT_ID || 'default',
   webhookTimeout: parseInt(process.env.WEBHOOK_TIMEOUT, 10) || 10000,
   webhookMaxRetries: parseInt(process.env.WEBHOOK_MAX_RETRIES, 10) || 3,

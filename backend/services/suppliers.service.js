@@ -1,23 +1,26 @@
 const { v4: uuidv4 } = require('uuid');
 const logger = require('../utils/logger');
+const { eventBus } = require('./eventBus');
+const config = require('../config');
+const BaseRepository = require('../repositories/BaseRepository');
 const repository = require('../repositories').suppliers;
+const branchStore = require('../middleware/branchStore');
 
 class SuppliersService {
-  _load() {
-    const db = repository.read();
-    if (!db || typeof db !== 'object') return { suppliers: [] };
-    if (!Array.isArray(db.suppliers)) db.suppliers = [];
-    return db;
+  async _load(tenantContext) {
+    const repo = this._repoFor(tenantContext);
+    return repo.readAsync();
   }
-  _save(db) { return repository.write(db); }
+  async _save(db) { return repository.writeAsync(db); }
 
-  // FULL, unfiltered store document for WRITES. Persisting must never be
-  // derived from the tenant-filtered view (BaseRepository._rawStore rule):
-  // otherwise one tenant's create/update/delete would write back only its
-  // own records and silently DROP every other tenant's records from the
-  // shared document. Ownership is gated explicitly in the write methods.
-  _loadRaw() {
-    const db = repository._rawStore();
+  // FULL, unfiltered store document for WRITES (BaseRepository._rawStore
+  // rule): a write must never persist a tenant-filtered snapshot that could
+  // drop other tenants' records from the shared document. Ownership is gated
+  // explicitly below. Used by the legacy (isolation-off) read-modify-write
+  // path; the Phase 25 isolation path uses the async entity API instead.
+  async _loadRaw(tenantContext) {
+    const repo = this._repoFor(tenantContext);
+    const db = await repo._rawStoreAsync();
     if (!db || typeof db !== 'object') return { suppliers: [] };
     if (!Array.isArray(db.suppliers)) db.suppliers = [];
     return db;
@@ -57,9 +60,114 @@ class SuppliersService {
     return this._normalizeId(supplier.id) === normalized || this._normalizeId(supplier._backendId || '') === normalized;
   }
 
-  list(query = {}) {
-    const db = this._load();
-    let suppliers = db.suppliers || [];
+  // Phase 25 — Suppliers tenant isolation. OPT-IN via
+  // ENABLE_TENANT_SUPPLIERS_ISOLATION and active only when a TRUSTED tenant
+  // context is present. The tenant id is taken exclusively from
+  // `req.tenantContext` (reconstructed from the signed JWT by tenantCarry) —
+  // never from body/query/headers. Mirrors the proven Phase 24 Sales / Phase 25
+  // Purchases pattern.
+  _isIsolationActive(tenantContext) {
+    return config.tenantSuppliersIsolationEnabled && !!(tenantContext && tenantContext.tenantId != null);
+  }
+
+  _repoFor(tenantContext) {
+    if (!this._isIsolationActive(tenantContext)) return repository;
+    const tenantId = String(tenantContext.tenantId);
+    return new BaseRepository('suppliers', { getCurrentTenant: () => ({ tenantId }) });
+  }
+
+  // Phase 25 — READ-scope the loaded supplier list to the trusted tenant using
+  // the exact Phase 13/22 rule:
+  //   - record with NO tenantId  -> legacy -> ALWAYS visible (read-only)
+  //   - record tenantId == current -> visible
+  //   - record tenantId != current -> hidden (never leaks)
+  _visibleSuppliers(suppliers, tenantContext) {
+    if (!this._isIsolationActive(tenantContext)) return suppliers;
+    const tenantId = String(tenantContext.tenantId);
+    return suppliers.filter(s => {
+      if (!s || typeof s !== 'object') return true;
+      if (s.tenantId === undefined || s.tenantId === null || s.tenantId === '') return true;
+      return String(s.tenantId) === tenantId;
+    });
+  }
+
+  // Phase F — Branch isolation. OPT-IN via ENABLE_BRANCH_ISOLATION. Mirrors the
+  // Phase 25 tenant-read-scope rules and the Phase F sales/purchases branch rules:
+  //   - record with NO branchId -> legacy -> always visible (read-only)
+  //   - record branchId == branch scope -> visible / writable
+  //   - record branchId != branch scope -> hidden (never leaks), not found
+  // User without a branch scope (Owner/Admin/Manager/…) is never restricted.
+  _branchActive() {
+    return config.branchIsolationEnabled && !!branchStore.get();
+  }
+
+  _branchBlocked(record) {
+    if (!config.branchIsolationEnabled) return false;
+    if (!record || typeof record !== 'object') return true;
+    const bid = record.branchId;
+    if (bid === undefined || bid === null || bid === '') return false;
+    const scope = branchStore.get();
+    if (!scope) return false;
+    return String(bid) !== String(scope);
+  }
+
+  // Write-authorization guard for branch-scoped users.
+  // Legacy records (no branchId) remain READABLE to scoped users but are
+  // NOT updatable or deletable by them. Users without a branch scope are
+  // never blocked beyond existing policy.
+  _branchWriteBlocked(record) {
+    if (!config.branchIsolationEnabled) return false;
+    if (!record || typeof record !== 'object') return true;
+    const scope = branchStore.get();
+    if (!scope) return false;
+    const bid = record.branchId;
+    if (bid === undefined || bid === null || bid === '') return true;
+    return String(bid) !== String(scope);
+  }
+
+  _branchVisibleSuppliers(suppliers) {
+    if (!this._branchActive()) return suppliers;
+    const scope = branchStore.get();
+    return suppliers.filter(s => {
+      if (!s || typeof s !== 'object') return true;
+      if (s.branchId === undefined || s.branchId === null || s.branchId === '') return true;
+      return String(s.branchId) === scope;
+    });
+  }
+
+  // Server-authoritative branch stamping for creates + rejection of a create
+  // that claims a branch the user does not own (defence-in-depth behind the
+  // branchScope middleware).
+  _applyBranchToCreate(data) {
+    if (!config.branchIsolationEnabled) return null;
+    const scope = branchStore.get();
+    if (!scope) return null;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      if (data.branchId != null && data.branchId !== '' && String(data.branchId) !== String(scope)) {
+        return 'Branch scope denied';
+      }
+      if (data.branchId === undefined || data.branchId === null || data.branchId === '') {
+        data.branchId = scope;
+      }
+    }
+    return null;
+  }
+
+  // Reject a client-supplied tenantId that does not match the trusted context.
+  // Preserves original tenant ownership; never allows transfer to another tenant.
+  _rejectForeignTenantClaim(data, tenantContext) {
+    if (!this._isIsolationActive(tenantContext)) return null;
+    const claimed = data && typeof data === 'object' ? data.tenantId : undefined;
+    if (claimed === undefined || claimed === null || claimed === '') return null;
+    const tenantId = String(tenantContext.tenantId);
+    if (String(claimed) !== String(tenantId)) return 'Invalid tenant claim';
+    return null;
+  }
+
+  async list(query = {}, tenantContext) {
+    const db = await this._load(tenantContext);
+    let suppliers = this._visibleSuppliers(db.suppliers || [], tenantContext);
+    suppliers = this._branchVisibleSuppliers(suppliers);
 
     if (query.search) {
       const q = String(query.search).toLowerCase();
@@ -115,15 +223,10 @@ class SuppliersService {
     return { suppliers: paginated, total, page, limit, totalPages };
   }
 
-  getById(id) {
-    const db = this._load();
-    const normalized = this._normalizeId(id);
-    return (db.suppliers || []).find(s => this._matchesId(s, normalized)) || null;
-  }
-
-  stats() {
-    const db = this._load();
-    const suppliers = db.suppliers || [];
+  async stats(tenantContext) {
+    const db = await this._load(tenantContext);
+    let suppliers = this._visibleSuppliers(db.suppliers || [], tenantContext);
+    suppliers = this._branchVisibleSuppliers(suppliers);
     let withPhone = 0, withEmail = 0, withBalance = 0;
     suppliers.forEach(s => {
       if (String(s.phone || '').trim() !== '') withPhone++;
@@ -133,11 +236,43 @@ class SuppliersService {
     return { count: suppliers.length, withPhone, withEmail, withBalance };
   }
 
-  create(data) {
+  async getById(id, tenantContext) {
+    if (this._isIsolationActive(tenantContext)) {
+      const repo = this._repoFor(tenantContext);
+      const found = await repo.findAsync('suppliers', this._normalizeId(id));
+      if (found && this._branchBlocked(found)) return null;
+      return found;
+    }
+    const db = await this._load(tenantContext);
+    const normalized = this._normalizeId(id);
+    const found = (db.suppliers || []).find(s => this._matchesId(s, normalized)) || null;
+    if (found && this._branchBlocked(found)) return null;
+    return found;
+  }
+
+  async create(data, tenantContext) {
+    const branchError = this._applyBranchToCreate(data);
+    if (branchError) return { error: branchError };
     const errors = this._validateRequired(data, true);
     if (errors.length) return { error: errors.join('; ') };
 
-    const db = this._loadRaw();
+    if (this._isIsolationActive(tenantContext)) {
+      const repo = this._repoFor(tenantContext);
+      const supplier = {
+        id: data.id !== undefined && data.id !== null ? data.id : uuidv4(),
+        ...data,
+        createdAt: data.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      const tenantClaimError = this._rejectForeignTenantClaim(supplier, tenantContext);
+      if (tenantClaimError) return { error: tenantClaimError };
+      const created = await repo.createAsync('suppliers', supplier);
+      if (!created) return { error: 'Failed to persist supplier' };
+      try { eventBus.publish('supplier.created', created); } catch (_) {}
+      return { supplier: created };
+    }
+
+    const db = await this._loadRaw(tenantContext);
     const supplier = {
       id: data.id !== undefined && data.id !== null ? data.id : uuidv4(),
       ...data,
@@ -163,33 +298,87 @@ class SuppliersService {
 
     if (!Array.isArray(db.suppliers)) db.suppliers = [];
     db.suppliers.push(supplier);
-    if (this._save(db)) return { supplier };
+    if (await this._save(db)) return { supplier };
     return { error: 'Failed to persist supplier' };
   }
 
-  update(id, data) {
-    const db = this._loadRaw();
+  async update(id, data, tenantContext) {
+    if (this._isIsolationActive(tenantContext)) {
+      const repo = this._repoFor(tenantContext);
+      const existing = await repo.findAsync('suppliers', this._normalizeId(id));
+      if (!existing) return { error: 'Supplier not found' };
+      if (this._branchWriteBlocked(existing)) return { error: 'Supplier not found' };
+      const tenantClaimError = this._rejectForeignTenantClaim(data, tenantContext);
+      if (tenantClaimError) return { error: tenantClaimError };
+      const errors = this._validateRequired(data, false);
+      if (errors.length) return { error: errors.join('; ') };
+
+      // Legacy records (no tenantId) are visible but read-only under isolation:
+      // reject before persistence so they surface as 404, not 500.
+      const existingTenantId = existing.tenantId;
+      if (existingTenantId === undefined || existingTenantId === null || existingTenantId === '') {
+        return { error: 'Supplier not found' };
+      }
+
+      const patch = { ...data, updatedAt: new Date().toISOString() };
+      const merged = await repo.updateAsync('suppliers', this._normalizeId(id), patch);
+      if (!merged) return { error: 'Failed to persist update' };
+      return { supplier: merged };
+    }
+
+    const db = await this._loadRaw(tenantContext);
     const normalized = this._normalizeId(id);
     const idx = (db.suppliers || []).findIndex(s => this._matchesId(s, normalized));
     if (idx === -1) return { error: 'Supplier not found' };
     if (this._ownershipBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
+    if (this._branchWriteBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
 
     const errors = this._validateRequired(data, false);
     if (errors.length) return { error: errors.join('; ') };
 
+    // Reject a client-supplied tenantId that would transfer ownership.
+    if (data.tenantId !== undefined && data.tenantId !== null && data.tenantId !== '' && repository.hasTenant()) {
+      const current = repository.getCurrentTenant();
+      const currentId = current && (current.tenantId != null ? current.tenantId : current.id);
+      if (currentId != null && String(data.tenantId) !== String(currentId)) {
+        return { error: 'Invalid tenant claim' };
+      }
+      // Preserve original tenant ownership.
+      data.tenantId = db.suppliers[idx].tenantId;
+    }
+
     db.suppliers[idx] = { ...db.suppliers[idx], ...data, id: db.suppliers[idx].id, updatedAt: new Date().toISOString() };
-    if (this._save(db)) return { supplier: db.suppliers[idx] };
+    if (await this._save(db)) return { supplier: db.suppliers[idx] };
     return { error: 'Failed to persist update' };
   }
 
-  delete(id) {
-    const db = this._loadRaw();
+  async delete(id, tenantContext) {
+    if (this._isIsolationActive(tenantContext)) {
+      const repo = this._repoFor(tenantContext);
+      const existing = await repo.findAsync('suppliers', this._normalizeId(id));
+      if (!existing) return { error: 'Supplier not found' };
+      if (this._branchWriteBlocked(existing)) return { error: 'Supplier not found' };
+
+      // Legacy records (no tenantId) are visible but read-only under isolation:
+      // reject before persistence so they surface as 404, not 500.
+      const existingTenantId = existing.tenantId;
+      if (existingTenantId === undefined || existingTenantId === null || existingTenantId === '') {
+        return { error: 'Supplier not found' };
+      }
+
+      const ok = await repo.deleteAsync('suppliers', this._normalizeId(id));
+      if (!ok) return { error: 'Failed to persist deletion' };
+      return { success: true };
+    }
+
+    const db = await this._loadRaw(tenantContext);
     const normalized = this._normalizeId(id);
     const idx = (db.suppliers || []).findIndex(s => this._matchesId(s, normalized));
     if (idx === -1) return { error: 'Supplier not found' };
     if (this._ownershipBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
+    if (this._branchWriteBlocked(db.suppliers[idx])) return { error: 'Supplier not found' };
     db.suppliers.splice(idx, 1);
-    if (this._save(db)) return { success: true };
+    if (await this._save(db)) return { success: true };
     return { error: 'Failed to persist deletion' };
   }
 }
