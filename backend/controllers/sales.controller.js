@@ -21,7 +21,8 @@ async function getStats(req, res) {
     const tenantId = trustedTenantId(req);
     if (!tenantId) return error(res, 'Tenant context required', 403);
     const tenantContext = req.tenantContext || { tenantId };
-    const result = await salesService.stats(tenantContext);
+    const role = req.user.effectiveRole || req.user.role;
+    const result = await salesService.stats(tenantContext, role);
     success(res, result, 'Sales stats retrieved');
   } catch (err) {
     logger.error('sales.stats error:', err.message);

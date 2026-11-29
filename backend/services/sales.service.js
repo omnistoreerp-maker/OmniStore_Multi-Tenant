@@ -218,7 +218,7 @@ class SalesService {
     return { invoices: paginated, total, page, limit, totalPages };
   }
 
-  async stats(tenantContext) {
+  async stats(tenantContext, role) {
     const db = await this._load(tenantContext);
     let invoices = this._visibleInvoices(db.invoices || [], tenantContext);
     // Always scope KPI stats to the trusted tenant context when one is carried,
@@ -237,12 +237,12 @@ class SalesService {
         return String(itid) === tid;
       });
     }
-    // Phase 2: when a trusted tenant context exists, BranchManager KPI
-    // aggregates ALL branches in the tenant — stored branchId must not narrow
-    // tenant-wide KPI reads. Branch filtering stays opt-in via
-    // ENABLE_BRANCH_ISOLATION for ordinary sales list/detail/write operations,
-    // which keep _branchVisibleInvoices() unchanged. Only KPI stats skip it.
-    if (!(tenantContext && tenantContext.tenantId)) {
+    // Phase 2: BranchManager KPI aggregates ALL branches in the tenant —
+    // stored branchId must not narrow tenant-wide KPI reads. Branch-scoped
+    // roles (Cashier, etc.) respect branch isolation when active and skip
+    // _branchVisibleInvoices() only for BranchManager with tenant context.
+    const isBranchManager = role === 'BranchManager';
+    if (!(tenantContext && tenantContext.tenantId) || !isBranchManager) {
       invoices = this._branchVisibleInvoices(invoices);
     }
     const count = invoices.length;

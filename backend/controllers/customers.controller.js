@@ -1,7 +1,6 @@
 const customersService = require('../services/customers.service');
 const { success, error } = require('../utils/apiResponse');
 const logger = require('../utils/logger');
-const { trustedTenantId } = require('../middleware/authorize');
 
 async function list(req, res) {
   try {
@@ -26,12 +25,14 @@ async function getById(req, res) {
 
 async function getStats(req, res) {
   try {
-    // Phase 4: fail closed — tenant-scoped KPI requests require a trusted
-    // tenant context. Multi-tenant users without a selected/resolved tenant
-    // must not receive unscoped aggregates.
-    const tenantId = trustedTenantId(req);
-    if (!tenantId) return error(res, 'Tenant context required', 403);
-    const result = await customersService.stats();
+    // Objective 2: fail closed — require a validated req.tenantContext, not
+    // the JWT fallback trustedTenantId(). Multi-tenant users without a
+    // selected/resolved tenant must not receive unscoped aggregates.
+    const tenantContext = req.tenantContext;
+    if (!tenantContext || !tenantContext.tenantId) {
+      return error(res, 'Tenant context required', 403);
+    }
+    const result = await customersService.stats(tenantContext.tenantId);
     success(res, result, 'Customer stats retrieved');
   } catch (err) {
     logger.error('customers.stats error:', err.message);

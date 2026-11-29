@@ -277,7 +277,13 @@
             });
             if (!res.ok) continue;
             const data = await res.json().catch(function () { return null; });
-            const value = data && data.data ? data.data[ep.valueKey] : null;
+            const payload = data && data.data ? data.data : null;
+            let value = payload ? payload[ep.valueKey] : null;
+            // Objective 3: global-catalog scope → show localized explanation
+            // instead of the fallback '—' for inventory KPI.
+            if (payload && payload.scope === 'global-catalog') {
+              value = omniWorkspace.t(ep.labelKey + '_global_catalog') || (payload.message || ep.fallback);
+            }
             const displayValue = value !== null && value !== undefined ? value : ep.fallback;
             addKpiCard(ep.labelKey, displayValue);
           } catch (e) {

@@ -120,27 +120,22 @@ class CustomersService {
     return (db.customers || []).find(c => this._matchesId(c, normalized)) || null;
   }
 
-  async stats() {
+  async stats(tenantId) {
     const db = await this._load();
     let customers = db.customers || [];
-    // Always scope KPI stats to the trusted tenant when one is carried,
-    // independent of ENABLE_TENANT_FILTERING. Tenant context comes from
-    // tenantCarry (signed JWT) — never from client query/body/headers — so a
-    // BranchManager (or any role) never sees another tenant's customers in its
-    // KPI counts. Legacy records (no tenantId) stay visible per Phase 13.
-    if (repository.hasTenant()) {
-      const current = repository.getCurrentTenant();
-      const currentId = current && (current.tenantId != null ? current.tenantId : current.id);
-      if (currentId != null) {
-        customers = customers.filter(c => {
-          const tid = c.tenantId;
-          // Phase 3: exclude unowned legacy records (no tenantId) from
-          // tenant-specific KPI aggregation when a trusted tenant context exists.
-          if (tid === undefined || tid === null || tid === '') return false; // legacy — excluded
-          return String(tid) === String(currentId);
-        });
-      }
+    // Objective 2: explicit tenantId required. Fail closed — when no tenantId
+    // is supplied, return zeroed stats rather than unscoped aggregates. When
+    // supplied, filter unconditionally to the tenant. Legacy records (no
+    // tenantId) stay excluded per Phase 3.
+    if (tenantId == null) {
+      return { count: 0, withPhone: 0, withBalance: 0 };
     }
+    const tid = String(tenantId);
+    customers = customers.filter(c => {
+      const ctid = c.tenantId;
+      if (ctid === undefined || ctid === null || ctid === '') return false; // legacy — excluded
+      return String(ctid) === tid;
+    });
     let withPhone = 0, withBalance = 0;
     customers.forEach(c => {
       if (String(c.phone || '').trim() !== '') withPhone++;
