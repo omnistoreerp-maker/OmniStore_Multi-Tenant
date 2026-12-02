@@ -130,7 +130,8 @@
         const res = await fetch(API_URL, { method: 'GET', headers: { Accept: 'application/json' } });
         if(!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        allServices = Array.isArray(data.services) ? data.services : [];
+        if(!data.success || !Array.isArray(data.data?.services)) throw new Error('Invalid catalog response');
+        allServices = data.data.services;
         renderFilters();
         renderServices();
       }catch(err){

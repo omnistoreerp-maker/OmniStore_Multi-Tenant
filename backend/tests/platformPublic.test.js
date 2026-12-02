@@ -382,4 +382,109 @@ describe('GET /api/v1/platform-public', () => {
       .send({ addonKey: 'starter' });
     expect(res.status).toBe(400);
   });
+
+  // ---------- public services catalog ----------
+  describe('GET /api/v1/platform-public/services-catalog', () => {
+    test('36: anonymous can GET /services-catalog', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data.services)).toBe(true);
+      expect(res.body.data.total).toBeGreaterThanOrEqual(0);
+    });
+
+    test('37: services-catalog contains only public services, no tenant/master/internal', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const ids = res.body.data.services.map(s => s.id);
+      // Public services should be present
+      expect(ids).toContain('online-games');
+      expect(ids).toContain('media-reels');
+      expect(ids).toContain('store');
+      expect(ids).toContain('marketplace');
+      // No tenant services
+      expect(ids).not.toContain('dashboard');
+      expect(ids).not.toContain('products');
+      expect(ids).not.toContain('customers');
+      expect(ids).not.toContain('sales');
+      expect(ids).not.toContain('inventory');
+      // No master services
+      expect(ids).not.toContain('platform_dashboard');
+      expect(ids).not.toContain('platform_companies');
+      expect(ids).not.toContain('platform_users');
+      // No internal services
+      expect(ids).not.toContain('internal_go_live');
+      expect(ids).not.toContain('internal_uat');
+      expect(ids).not.toContain('internal_auth_center');
+    });
+
+    test('38: services-catalog response has no permission/source/tenant/user/internal data', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const raw = JSON.stringify(res.body);
+      expect(raw).not.toContain('permission');
+      expect(raw).not.toContain('tenantId');
+      expect(raw).not.toContain('username');
+      expect(raw).not.toContain('requiresAuth');
+      expect(raw).not.toContain('requiresCompany');
+      // Each service should have public-safe fields only, no source field
+      for (const svc of res.body.data.services) {
+        expect(svc.id).toBeDefined();
+        expect(svc.title).toBeDefined();
+        expect(svc.description).toBeDefined();
+        expect(svc.category).toBeDefined();
+        expect(svc.scope).toBe('public');
+        expect(svc.status).toBeDefined();
+        expect(svc.cta).toBeDefined();
+        expect(svc.icon).toBeDefined();
+        expect(svc.permission).toBeUndefined();
+        expect(svc.requiresAuth).toBeUndefined();
+        expect(svc.requiresCompany).toBeUndefined();
+        expect(svc.source).toBeUndefined();
+      }
+    });
+
+    test('39: READY services in public catalog have url and actionable cta', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const readySvcs = res.body.data.services.filter(s => s.status === 'READY');
+      for (const svc of readySvcs) {
+        expect(svc.url).toBeTruthy();
+        expect(svc.cta).toBe('افتح الخدمة');
+      }
+    });
+
+    test('40: PARTIAL/BACKEND_ONLY services have no actionable subscription/activation cta', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const nonReady = res.body.data.services.filter(s => s.status !== 'READY');
+      for (const svc of nonReady) {
+        // No "Request subscription" or "Request activation" — honest status labels only
+        expect(svc.cta).not.toBe('اطلب الاشتراك');
+        expect(svc.cta).not.toBe('اطلب التفعيل');
+        // Non-READY services have no launch URL
+        expect(svc.url).toBeNull();
+      }
+    });
+
+    test('41: POST /services-catalog returns 404', async () => {
+      const res = await request(server).post('/api/v1/platform-public/services-catalog').send({});
+      expect(res.status).toBe(404);
+    });
+
+    test('42: PUT /services-catalog returns 404', async () => {
+      const res = await request(server).put('/api/v1/platform-public/services-catalog').send({});
+      expect(res.status).toBe(404);
+    });
+
+    test('43: PATCH /services-catalog returns 404', async () => {
+      const res = await request(server).patch('/api/v1/platform-public/services-catalog').send({});
+      expect(res.status).toBe(404);
+    });
+
+    test('44: DELETE /services-catalog returns 404', async () => {
+      const res = await request(server).delete('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(404);
+    });
+  });
 });

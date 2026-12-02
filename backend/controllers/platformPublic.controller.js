@@ -82,8 +82,8 @@ function getPricing(req, res) {
 function ctaForStatus(status) {
   switch (status) {
     case catalogMetadata.STATE_READY: return 'افتح الخدمة';
-    case catalogMetadata.STATE_PARTIAL: return 'اطلب الاشتراك';
-    case catalogMetadata.STATE_BACKEND_ONLY: return 'اطلب التفعيل';
+    case catalogMetadata.STATE_PARTIAL: return 'قيد الاستكمال';
+    case catalogMetadata.STATE_BACKEND_ONLY: return 'خلفي فقط';
     case catalogMetadata.STATE_NOT_VERIFIED: return 'قريبًا';
     default: return 'قريبًا';
   }
@@ -103,23 +103,19 @@ function toPublicService(svc) {
     status: status,
     url: (status === catalogMetadata.STATE_BACKEND_ONLY || status === catalogMetadata.STATE_NOT_VERIFIED) ? null : url,
     cta: ctaForStatus(status),
-    icon: svc.icon || '',
-    requiresAuth: svc.requiresAuth !== undefined ? svc.requiresAuth : svc.scope === catalogMetadata.SCOPE_TENANT,
-    requiresCompany: svc.requiresCompany !== undefined ? svc.requiresCompany : svc.scope === catalogMetadata.SCOPE_TENANT
+    icon: svc.icon || ''
   };
 }
 
 function getServicesCatalog(req, res) {
   try {
-    const tenantServices = catalogMetadata.getTenantServices().map(toPublicService);
     const publicServices = catalogMetadata.getPublicServices().map(toPublicService);
-    const all = [...tenantServices, ...publicServices];
-    all.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+    publicServices.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
     success(res, {
-      services: all,
-      total: all.length,
+      services: publicServices,
+      total: publicServices.length,
       byScope: {
-        tenant: tenantServices.length,
+        tenant: 0,
         public: publicServices.length
       }
     }, 'Public services catalog retrieved');
