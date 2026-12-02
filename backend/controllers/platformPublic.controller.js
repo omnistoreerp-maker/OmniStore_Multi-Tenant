@@ -6,6 +6,7 @@ const platformActivity = require('../services/platformActivity.service');
 const CompanyProvisionService = require('../services/companyProvision.service');
 const pricingPlans = require('../config/pricingPlans');
 const paymentService = require('../services/tenantPayments.service');
+const catalogMetadata = require('../services/catalogMetadata.service');
 const logger = require('../utils/logger');
 
 function notFound(req, res) {
@@ -78,6 +79,56 @@ function getPricing(req, res) {
   }
 }
 
+function ctaForStatus(status) {
+  switch (status) {
+    case catalogMetadata.STATE_READY: return 'افتح الخدمة';
+    case catalogMetadata.STATE_PARTIAL: return 'اطلب الاشتراك';
+    case catalogMetadata.STATE_BACKEND_ONLY: return 'اطلب التفعيل';
+    case catalogMetadata.STATE_NOT_VERIFIED: return 'قريبًا';
+    default: return 'قريبًا';
+  }
+}
+
+function toPublicService(svc) {
+  const langName = (svc.name && svc.name.en) || svc.title || svc.id;
+  const langDesc = (svc.description && svc.description.en) || svc.description || '';
+  const status = svc.state || svc.status || catalogMetadata.STATE_NOT_VERIFIED;
+  const url = svc.url || svc.destination || null;
+  return {
+    id: svc.id,
+    title: langName,
+    description: langDesc,
+    category: svc.category || 'general',
+    scope: svc.scope,
+    status: status,
+    url: (status === catalogMetadata.STATE_BACKEND_ONLY || status === catalogMetadata.STATE_NOT_VERIFIED) ? null : url,
+    cta: ctaForStatus(status),
+    icon: svc.icon || '',
+    requiresAuth: svc.requiresAuth !== undefined ? svc.requiresAuth : svc.scope === catalogMetadata.SCOPE_TENANT,
+    requiresCompany: svc.requiresCompany !== undefined ? svc.requiresCompany : svc.scope === catalogMetadata.SCOPE_TENANT
+  };
+}
+
+function getServicesCatalog(req, res) {
+  try {
+    const tenantServices = catalogMetadata.getTenantServices().map(toPublicService);
+    const publicServices = catalogMetadata.getPublicServices().map(toPublicService);
+    const all = [...tenantServices, ...publicServices];
+    all.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+    success(res, {
+      services: all,
+      total: all.length,
+      byScope: {
+        tenant: tenantServices.length,
+        public: publicServices.length
+      }
+    }, 'Public services catalog retrieved');
+  } catch (err) {
+    logger.error('platformPublic.getServicesCatalog error:', err.message);
+    error(res, 'Failed to retrieve services catalog', 500);
+  }
+}
+
 function activityHeartbeat(req, res) {
   try {
     const visitorId = req.body && req.body.visitorId;
@@ -133,6 +184,7 @@ module.exports = {
   getHighlights,
   getSections,
   getPricing,
+  getServicesCatalog,
   activityHeartbeat,
   provisionCompany,
   createPublicPaymentIntent,

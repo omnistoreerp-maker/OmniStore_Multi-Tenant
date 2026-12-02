@@ -48,6 +48,7 @@ router.get('/stats', ctrl.getStats);
 router.get('/highlights', ctrl.getHighlights);
 router.get('/sections', ctrl.getSections);
 router.get('/pricing', ctrl.getPricing);
+router.get('/services-catalog', ctrl.getServicesCatalog);
 router.get('/social-feed/tiktok', tiktokCtrl.getTikTokFeed);
 
 router.post('/', ctrl.notFound);
@@ -79,6 +80,11 @@ router.post('/sections', ctrl.notFound);
 router.put('/sections', ctrl.notFound);
 router.patch('/sections', ctrl.notFound);
 router.delete('/sections', ctrl.notFound);
+
+router.post('/services-catalog', ctrl.notFound);
+router.put('/services-catalog', ctrl.notFound);
+router.patch('/services-catalog', ctrl.notFound);
+router.delete('/services-catalog', ctrl.notFound);
 
 // Public payment intents for unauthenticated checkout / pricing page.
 const paymentLimiter = rateLimit({

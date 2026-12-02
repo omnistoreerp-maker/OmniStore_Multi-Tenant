@@ -14904,9 +14904,10 @@ function consumePostLoginRedirect() {
     pending = sessionStorage.getItem('__omniPostLoginPage');
     sessionStorage.removeItem('__omniPostLoginPage');
   } catch (e) { return; }
-  if (pending === 'platform-master' && typeof canAccessPage === 'function'
-      && canAccessPage(pending) && typeof showPage === 'function') {
-    showPage(pending);
+  if ((pending === 'platform-master' || pending === 'master-control-center')
+      && typeof canAccessPage === 'function'
+      && canAccessPage(pending)) {
+    window.location.href = '/master-control-center.html';
   }
 }
 
@@ -17191,11 +17192,14 @@ function doLogin() {
         throw new Error('Platform identity lookup failed');
       }).then(function () {
         if (isPlatformMember) {
-          // Platform member — stay on index.html (Master Control Center)
+          // Platform member — go directly to Master Control Center, never show
+          // the ERP even momentarily. Platform membership comes from
+          // /api/v1/platform/me, never from a local role value.
           if (d.effectiveRole !== undefined) currentUser.effectiveRole = d.effectiveRole;
           refreshEffectivePermissions();
-          refreshPlatformRole().then(function () { rebuildNavigation(); consumePostLoginRedirect(); });
+          refreshPlatformRole().then(function () { rebuildNavigation(); });
           startPlatformHeartbeat();
+          window.location.href = '/master-control-center.html';
           if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '🔐 تسجيل الدخول'; }
           return;
         }
@@ -17335,7 +17339,16 @@ function restoreSessionOnLoad() {
         applyPermissions();
         initApp();
         // Phase 33 — platform identity + presence heartbeat on session restore too.
-        refreshPlatformRole().then(() => { rebuildNavigation(); consumePostLoginRedirect(); });
+        refreshPlatformRole().then(() => {
+          rebuildNavigation();
+          // Platform member restored from session → go directly to Master
+          // Control Center, never show the ERP.
+          if (platformRole && USE_BACKEND) {
+            window.location.href = '/master-control-center.html';
+            return;
+          }
+          consumePostLoginRedirect();
+        });
         startPlatformHeartbeat();
         scheduleSupabaseDiagnosticAutoTest('session-restore');
         showPage(getDefaultPageForCurrentRole());
