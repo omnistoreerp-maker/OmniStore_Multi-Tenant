@@ -99,7 +99,7 @@
     'use strict';
     const API_URL = '/api/v1/platform-public/services-catalog';
     let allServices = [];
-    let currentLang = 'ar';
+    let currentLang = getLang();
     let currentFilters = { search: '', category: '', scope: '', status: '' };
 
     const el = {
@@ -138,7 +138,7 @@
         myServicesLink: 'خدماتي (تسجيل الدخول)',
         status: { READY: 'جاهز', PARTIAL: 'جزئي', BACKEND_ONLY: 'خلفي فقط', NOT_VERIFIED: 'غير مؤكد' },
         scope: { tenant: 'شركة', public: 'عام' },
-        category: { overview: 'نظرة عامة', inventory: 'المخزون', sales: 'المبيعات', finance: 'المالية', admin: 'إدارة', maintenance: 'الصيانة', reports: 'التقارير', general: 'عام' },
+        category: { overview: 'نظرة عامة', inventory: 'المخزون', sales: 'المبيعات', finance: 'المالية', admin: 'إدارة', maintenance: 'الصيانة', reports: 'التقارير', general: 'عام', hr: 'الموارد البشرية', education: 'التعليم' },
         ctaReady: 'افتح الخدمة',
         ctaPartial: 'قيد الاستكمال',
         ctaBackend: 'خلفي فقط',
@@ -162,7 +162,7 @@
         myServicesLink: 'My Services (Login)',
         status: { READY: 'Ready', PARTIAL: 'Partial', BACKEND_ONLY: 'Backend Only', NOT_VERIFIED: 'Not Verified' },
         scope: { tenant: 'Tenant', public: 'Public' },
-        category: { overview: 'Overview', inventory: 'Inventory', sales: 'Sales', finance: 'Finance', admin: 'Administration', maintenance: 'Maintenance', reports: 'Reports', general: 'General' },
+        category: { overview: 'Overview', inventory: 'Inventory', sales: 'Sales', finance: 'Finance', admin: 'Administration', maintenance: 'Maintenance', reports: 'Reports', general: 'General', hr: 'HR', education: 'Education' },
         ctaReady: 'Open Service',
         ctaPartial: 'In Progress',
         ctaBackend: 'Backend Only',
@@ -314,8 +314,24 @@
       return true;
     }
 
+    function canActivateButton(svc){
+      return svc.status === 'READY';
+    }
+
+    function canOpenDirectLink(svc){
+      return svc.scope === 'public' && svc.status === 'READY' && !!svc.url;
+    }
+
     function ctaText(svc){
-      if (svc.scope === 'tenant') return T('ctaTenant');
+      if (svc.scope === 'tenant'){
+        switch (svc.status){
+          case 'READY': return T('ctaTenant');
+          case 'PARTIAL': return T('ctaPartial');
+          case 'BACKEND_ONLY': return T('ctaBackend');
+          case 'NOT_VERIFIED': return T('ctaSoon');
+          default: return T('ctaSoon');
+        }
+      }
       switch (svc.status){
         case 'READY': return T('ctaReady');
         case 'PARTIAL': return T('ctaPartial');
@@ -326,7 +342,12 @@
     }
 
     function ctaClass(svc){
-      if (svc.scope === 'tenant') return 'cta-tenant';
+      if (svc.scope === 'tenant'){
+        if (svc.status === 'READY') return 'cta-ready';
+        if (svc.status === 'PARTIAL') return 'cta-partial';
+        if (svc.status === 'BACKEND_ONLY') return 'cta-backend';
+        return 'cta-soon';
+      }
       switch (svc.status){
         case 'READY': return 'cta-ready';
         case 'PARTIAL': return 'cta-partial';
@@ -334,10 +355,6 @@
         case 'NOT_VERIFIED': return 'cta-soon';
         default: return 'cta-soon';
       }
-    }
-
-    function canLaunch(svc){
-      return svc.scope !== 'tenant' && svc.url && svc.status === 'READY';
     }
 
     function renderServices(){
@@ -376,10 +393,10 @@
               '<span class="scope-chip" style="font-size:0.7rem;padding:3px 8px;">' + categoryLabel(svc.category) + '</span>' +
             '</div>' +
             '<button class="cta-btn ' + ctaClass(svc) + '" onclick="launchService(\'' + escapeJs(svc.id) + '\', \'' + escapeJs(svc.url || '') + '\', \'' + escapeJs(svc.status || '') + '\', \'' + escapeJs(svc.scope || '') + '\')" ' +
-            (canLaunch(svc) ? '' : 'disabled') + '>' +
+            (canActivateButton(svc) ? '' : 'disabled') + '>' +
               escapeHtml(ctaText(svc)) +
             '</button>' +
-            (canLaunch(svc) ? '<a href="' + escapeHtml(svc.url) + '" style="font-size:0.75rem;color:var(--accent);text-decoration:none;margin-top:6px;display:inline-block;">' + T('openInNew') + '</a>' : '') +
+            (canOpenDirectLink(svc) ? '<a href="' + escapeHtml(svc.url) + '" target="_blank" style="font-size:0.75rem;color:var(--accent);text-decoration:none;margin-top:6px;display:inline-block;">' + T('openInNew') + '</a>' : '') +
             '';
 
           el.grid.appendChild(card);
@@ -389,7 +406,11 @@
 
     window.launchService = function(id, url, status, scope){
       if (scope === 'tenant'){
-        window.location.href = 'services.html';
+        if (status === 'READY'){
+          window.location.href = 'services.html';
+        } else {
+          alert(currentLang === 'ar' ? 'هذه الخدمة قيد الاستكمال أو غير متاحة بعد.' : 'This service is not ready for use yet.');
+        }
         return;
       }
       if(status === 'BACKEND_ONLY' || status === 'NOT_VERIFIED'){
@@ -427,6 +448,7 @@
       }
     });
 
+    applyLangUI();
     loadCatalog();
   })();
   </script>

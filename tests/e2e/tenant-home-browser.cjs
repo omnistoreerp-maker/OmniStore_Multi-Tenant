@@ -332,7 +332,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page2.close();
   }
 
-  // ── Test 3: Platform Master (MASTER_OWNER) stays on index.html ──
+  // ── Test 3: Platform Master (MASTER_OWNER) routes to master-control-center.html ──
   {
     const page4 = await context.newPage();
     const errors4 = [];
@@ -368,6 +368,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
     await page4.click('#loginBtn');
+    // Wait for Master to be routed to master-control-center.html by doLogin().
+    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
     // Wait for the login POST response to complete.
     await page4.waitForTimeout(1000);
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
@@ -378,12 +380,12 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page4.waitForTimeout(1000);
     // Master identity is server-side (platformAdmins.json), NOT a tenant role.
     // Master must NOT be redirected to tenant-owner.html or tenant-admin.html.
-    check('Master stays on index.html (Master Control Center, not tenant home)', page4.url().includes('/index.html'));
+    check('Master routes to master-control-center.html (Master Control Center, not tenant home)', page4.url().includes('/master-control-center.html'));
     check('Master not redirected to tenant-owner.html', !page4.url().includes('/tenant-owner.html'));
     check('Master not redirected to tenant-admin.html', !page4.url().includes('/tenant-admin.html'));
     check('Master not on manager-workspace.html', !page4.url().includes('/manager-workspace.html'));
     // Master Control Center nav is visible (platform member confirmed server-side via /api/v1/platform/me)
-    check('Master Control Center nav visible', await page4.evaluate(() => { const el = document.getElementById('platformMasterNav'); return el && getComputedStyle(el).display !== 'none'; }));
+    check('Master Control Center nav visible', await page4.evaluate(() => { const el = document.getElementById('ccNav'); return el && getComputedStyle(el).display !== 'none'; }));
     check('No console errors on Master home', unexpectedErrors(errors4).length === 0, unexpectedErrors(errors4).join('; '));
     await page4.close();
   }
