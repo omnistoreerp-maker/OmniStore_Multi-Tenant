@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>كتالوج خدمات OmniStore العام</title>
+<title>OmniStore Public Services Catalog</title>
 <link rel="stylesheet" href="platform/omni-design.css">
 <link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
 <style>
@@ -19,6 +19,8 @@
   .cta-backend:hover{background:#6d28d9;}
   .cta-soon{background:var(--surface2);color:var(--text2);border:1px solid var(--border);cursor:not-allowed;}
   .cta-soon:hover{background:var(--surface2);}
+  .cta-tenant{background:var(--surface2);color:var(--text2);border:1px solid var(--border);cursor:pointer;}
+  .cta-tenant:hover{background:var(--surface2);}
   .status-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:0.75rem;font-weight:700;text-transform:uppercase;}
   .status-ready{background:rgba(22,163,74,.1);color:var(--green);}
   .status-partial{background:rgba(245,158,11,.1);color:#b45309;}
@@ -54,8 +56,8 @@
   </header>
 
   <div class="public-catalog-header">
-    <h1>كتالوج خدمات OmniStore</h1>
-    <p>استكشف جميع خدمات OmniStore التجارية الموجهة للعملاء والشركات قبل التسجيل أو تسجيل الدخول.</p>
+    <h1 id="pageTitle">OmniStore Public Services Catalog</h1>
+    <p id="pageSubtitle">Explore OmniStore commercial services for customers and businesses before signing up or logging in.</p>
   </div>
 
   <div class="context-bar" id="contextBar" style="display:none">
@@ -64,31 +66,31 @@
 
   <section class="filters-section" id="filtersSection">
     <div class="filter-group">
-      <label class="filter-label" for="publicSearchInput">ابحث باسم الخدمة أو وصفها…</label>
-      <input type="search" id="publicSearchInput" placeholder="ابحث عن خدمة…" aria-label="البحث في الكتالوج العام">
+      <label class="filter-label" id="labelSearch" for="publicSearchInput">Search by service name or description…</label>
+      <input type="search" id="publicSearchInput" placeholder="Search services…" aria-label="البحث في الكتالوج العام">
     </div>
     <div class="filter-group">
-      <label class="filter-label">التصنيف</label>
+      <label class="filter-label" id="labelCategory">Category</label>
       <div class="chip-group" id="publicCategoryChips" role="group" aria-label="تصنيف الخدمات"></div>
     </div>
     <div class="filter-group">
-      <label class="filter-label">نطاق الخدمة</label>
+      <label class="filter-label" id="labelScope">Service Scope</label>
       <div class="chip-group" id="publicScopeChips" role="group" aria-label="نطاق الخدمة"></div>
     </div>
     <div class="filter-group">
-      <label class="filter-label">الحالة</label>
+      <label class="filter-label" id="labelStatus">Status</label>
       <div class="chip-group" id="publicStatusChips" role="group" aria-label="حالة الخدمة"></div>
     </div>
-    <button class="btn-clear" id="publicClearFilters">مسح كل الفلاتر</button>
-    <div class="service-count" id="publicServiceCount">0 خدمة</div>
+    <button class="btn-clear" id="publicClearFilters">Clear All Filters</button>
+    <div class="service-count" id="publicServiceCount">0 services</div>
   </section>
 
   <section class="services-section">
     <div id="publicServiceGrid" class="service-grid" role="grid" aria-label="قائمة الخدمات العامة"></div>
     <div id="publicEmptyState" class="empty-state hidden" role="status" aria-live="polite">
       <div class="empty-icon">🔍</div>
-      <h2 id="publicEmptyTitle">لا توجد نتائج</h2>
-      <p id="publicEmptyDesc">جرب تعديل كلمات البحث أو الفلاتر.</p>
+      <h2 id="publicEmptyTitle">No results</h2>
+      <p id="publicEmptyDesc">Try adjusting search or filters.</p>
     </div>
   </section>
 
@@ -97,6 +99,7 @@
     'use strict';
     const API_URL = '/api/v1/platform-public/services-catalog';
     let allServices = [];
+    let currentLang = 'ar';
     let currentFilters = { search: '', category: '', scope: '', status: '' };
 
     const el = {
@@ -109,21 +112,106 @@
       clearFilters: document.getElementById('publicClearFilters'),
       emptyState: document.getElementById('publicEmptyState'),
       emptyTitle: document.getElementById('publicEmptyTitle'),
-      emptyDesc: document.getElementById('publicEmptyDesc')
+      emptyDesc: document.getElementById('publicEmptyDesc'),
+      pageTitle: document.getElementById('pageTitle'),
+      pageSubtitle: document.getElementById('pageSubtitle'),
+      labelSearch: document.getElementById('labelSearch'),
+      labelCategory: document.getElementById('labelCategory'),
+      labelScope: document.getElementById('labelScope'),
+      labelStatus: document.getElementById('labelStatus')
     };
 
-    const STATUS_LABELS = {
-      ar: { READY: 'جاهز', PARTIAL: 'جزئي', BACKEND_ONLY: 'خلفي فقط', NOT_VERIFIED: 'غير مؤكد' },
-      en: { READY: 'Ready', PARTIAL: 'Partial', BACKEND_ONLY: 'Backend Only', NOT_VERIFIED: 'Not Verified' }
+    const UI = {
+      ar: {
+        pageTitle: 'كتالوج خدمات OmniStore العام',
+        pageSubtitle: 'استكشف جميع خدمات OmniStore التجارية الموجهة للعملاء والشركات قبل التسجيل أو تسجيل الدخول.',
+        labelSearch: 'ابحث باسم الخدمة أو وصفها…',
+        labelCategory: 'التصنيف',
+        labelScope: 'نطاق الخدمة',
+        labelStatus: 'الحالة',
+        clearFilters: 'مسح كل الفلاتر',
+        countSuffix: ' خدمة',
+        emptyTitle: 'لا توجد نتائج',
+        emptyDesc: 'جرب تعديل كلمات البحث أو الفلاتر.',
+        langAr: 'العربية',
+        langEn: 'English',
+        myServicesLink: 'خدماتي (تسجيل الدخول)',
+        status: { READY: 'جاهز', PARTIAL: 'جزئي', BACKEND_ONLY: 'خلفي فقط', NOT_VERIFIED: 'غير مؤكد' },
+        scope: { tenant: 'شركة', public: 'عام' },
+        category: { overview: 'نظرة عامة', inventory: 'المخزون', sales: 'المبيعات', finance: 'المالية', admin: 'إدارة', maintenance: 'الصيانة', reports: 'التقارير', general: 'عام' },
+        ctaReady: 'افتح الخدمة',
+        ctaPartial: 'قيد الاستكمال',
+        ctaBackend: 'خلفي فقط',
+        ctaSoon: 'قريبًا',
+        ctaTenant: 'تسجيل الدخول للاستخدام',
+        openInNew: 'افتح في نافذة جديدة →'
+      },
+      en: {
+        pageTitle: 'OmniStore Public Services Catalog',
+        pageSubtitle: 'Explore OmniStore commercial services for customers and businesses before signing up or logging in.',
+        labelSearch: 'Search by service name or description…',
+        labelCategory: 'Category',
+        labelScope: 'Service Scope',
+        labelStatus: 'Status',
+        clearFilters: 'Clear All Filters',
+        countSuffix: ' services',
+        emptyTitle: 'No results',
+        emptyDesc: 'Try adjusting search or filters.',
+        langAr: 'العربية',
+        langEn: 'English',
+        myServicesLink: 'My Services (Login)',
+        status: { READY: 'Ready', PARTIAL: 'Partial', BACKEND_ONLY: 'Backend Only', NOT_VERIFIED: 'Not Verified' },
+        scope: { tenant: 'Tenant', public: 'Public' },
+        category: { overview: 'Overview', inventory: 'Inventory', sales: 'Sales', finance: 'Finance', admin: 'Administration', maintenance: 'Maintenance', reports: 'Reports', general: 'General' },
+        ctaReady: 'Open Service',
+        ctaPartial: 'In Progress',
+        ctaBackend: 'Backend Only',
+        ctaSoon: 'Coming Soon',
+        ctaTenant: 'Login to Use',
+        openInNew: 'Open in New Window →'
+      }
     };
-    const SCOPE_LABELS = { ar: { tenant: 'شركة', public: 'عام' }, en: { tenant: 'Tenant', public: 'Public' } };
-    const CATEGORY_LABELS = {
-      ar: { overview: 'نظرة عامة', inventory: 'المخزون', sales: 'المبيعات', finance: 'المالية', admin: 'إدارة', maintenance: 'الصيانة', reports: 'التقارير', general: 'عام' },
-      en: { overview: 'Overview', inventory: 'Inventory', sales: 'Sales', finance: 'Finance', admin: 'Administration', maintenance: 'Maintenance', reports: 'Reports', general: 'General' }
+
+    // Arabic translations for service names and descriptions (keyed by service id).
+    // English values come from the API response.
+    const SERVICE_I18N = {
+      'dashboard': { ar: { title: 'لوحة القيادة', description: 'نظرة عامة على مؤشرات الأداء الرئيسية والتقارير اليومية للعمل.' } },
+      'products': { ar: { title: 'المنتجات', description: 'أصناف المخزون، التصنيفات والماركات، والبحث بالسيريال.' } },
+      'customers': { ar: { title: 'العملاء', description: 'بيانات العملاء، حسابات العملاء، كشف الحساب، CRM، والرسائل الجماعية.' } },
+      'suppliers': { ar: { title: 'الموردون', description: 'بيانات الموردين وحسابات الموردين.' } },
+      'inventory': { ar: { title: 'المخزون', description: 'المخازن، الجرد الكامل، تحويل المخزن، وحركة المخزون.' } },
+      'purchases': { ar: { title: 'المشتريات', description: 'فواتير المشتريات.' } },
+      'sales': { ar: { title: 'نقطة البيع (POS)', description: 'نقطة البيع، أرشيف الفواتير، المرتجعات، وعروض الأسعار.' } },
+      'treasury': { ar: { title: 'الخزنة', description: 'رصيد الخزنة، سندات القبض والصرف، المصروفات، وتحويلات الخزينة.' } },
+      'hr': { ar: { title: 'إدارة HR', description: 'إدارة الموارد البشرية، قائمة الموظفين، تقرير الأداء، والشركاء.' } },
+      'identity': { ar: { title: 'المستخدمون والصلاحيات', description: 'إدارة المستخدمين والصلاحيات.' } },
+      'governance': { ar: { title: 'التدقيق وسير العمل', description: 'سجل العمليات، مسار التدقيق، ومركز سير العمل.' } },
+      'settings': { ar: { title: 'الإعدادات', description: 'إعدادات OmniStore وتطبيق OmniStore ERP (PWA).' } },
+      'education': { ar: { title: 'حزمة التعليم', description: 'المراكز التعليمية، المعلمون، الطلاب، والتسجيلات.' } },
+      'student_services': { ar: { title: 'حزمة خدمات الطلاب', description: 'الأسعار، الطلبات، الكارتات، والإعدادات.' } },
+      'online-games': { ar: { title: 'ألعاب أونلاين', description: 'ألعاب HTML5 مفتوحة المصدر يمكن لعبها فورًا في المتصفح.' } },
+      'media-reels': { ar: { title: 'ريلز الوسائط', description: 'محتوى الوسائط ومشاركة الريلز.' } },
+      'store': { ar: { title: 'المتجر', description: 'متجر إلكتروني لاستعراض المنتجات والخدمات.' } },
+      'marketplace': { ar: { title: 'السوق', description: 'سوق موجه للزوار للمنتجات والخدمات.' } }
     };
 
     function getLang(){ try{ return localStorage.getItem('omnistore_language') || 'ar'; }catch(_){ return 'ar'; } }
-    function t(key, fallback){ const lang = getLang(); const map = STATUS_LABELS[lang] || STATUS_LABELS.ar; return map[key] !== undefined ? map[key] : (fallback || key); }
+    function setLang(lang){ currentLang = lang; try{ localStorage.setItem('omnistore_language', lang); }catch(_){} }
+    function T(key){ return (UI[currentLang] && UI[currentLang][key]) !== undefined ? UI[currentLang][key] : key; }
+    function statusLabel(status){ return T('status')[status] || status; }
+    function scopeLabel(scope){ return T('scope')[scope] || scope; }
+    function categoryLabel(cat){ return T('category')[cat] || cat; }
+
+    function svcTitle(svc){
+      const trans = SERVICE_I18N[svc.id];
+      if (trans && trans[currentLang]) return trans[currentLang].title;
+      return svc.title || svc.id;
+    }
+    function svcDesc(svc){
+      const trans = SERVICE_I18N[svc.id];
+      if (trans && trans[currentLang]) return trans[currentLang].description;
+      return svc.description || '';
+    }
 
     async function loadCatalog(){
       try{
@@ -132,19 +220,43 @@
         const data = await res.json();
         if(!data.success || !Array.isArray(data.data?.services)) throw new Error('Invalid catalog response');
         allServices = data.data.services;
+        applyLangUI();
         renderFilters();
         renderServices();
       }catch(err){
         console.error('Public catalog load error:', err);
-        el.grid.innerHTML = '<p style="color:var(--red);text-align:center;padding:40px;">تعذر تحميل الكتالوج. حاول مجددًا لاحقًا.</p>';
+        el.grid.innerHTML = '<p style="color:var(--red);text-align:center;padding:40px;">' + (currentLang === 'ar' ? 'تعذر تحميل الكتالوج. حاول مجددًا لاحقًا.' : 'Failed to load catalog. Try again later.') + '</p>';
       }
+    }
+
+    function applyLangUI(){
+      const lang = currentLang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      if (el.pageTitle) el.pageTitle.textContent = T('pageTitle');
+      if (el.pageSubtitle) el.pageSubtitle.textContent = T('pageSubtitle');
+      if (el.labelSearch) el.labelSearch.textContent = T('labelSearch');
+      if (el.labelCategory) el.labelCategory.textContent = T('labelCategory');
+      if (el.labelScope) el.labelScope.textContent = T('labelScope');
+      if (el.labelStatus) el.labelStatus.textContent = T('labelStatus');
+      if (el.clearFilters) el.clearFilters.textContent = T('clearFilters');
+      const searchInput = document.getElementById('publicSearchInput');
+      if (searchInput) searchInput.placeholder = currentLang === 'ar' ? 'ابحث عن خدمة…' : 'Search services…';
+
+      // Update language buttons active state
+      document.querySelectorAll('#langSwitch .omni-lang-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) btn.classList.add('is-active');
+        else btn.classList.remove('is-active');
+      });
+
+      const myServicesLink = document.querySelector('a[href="services.html"]');
+      if (myServicesLink) myServicesLink.textContent = T('myServicesLink');
     }
 
     function renderFilters(){
       const categories = [...new Set(allServices.map(s => s.category).filter(Boolean))];
       const scopes = [...new Set(allServices.map(s => s.scope).filter(Boolean))];
       const statuses = [...new Set(allServices.map(s => s.status).filter(Boolean))];
-      const lang = getLang();
 
       el.categoryChips.innerHTML = '';
       el.scopeChips.innerHTML = '';
@@ -164,9 +276,9 @@
         container.appendChild(btn);
       };
 
-      categories.forEach(c => addChip(el.categoryChips, c, (CATEGORY_LABELS[lang] && CATEGORY_LABELS[lang][c]) || c, 'category'));
-      scopes.forEach(s => addChip(el.scopeChips, s, (SCOPE_LABELS[lang] && SCOPE_LABELS[lang][s]) || s, 'scope'));
-      statuses.forEach(s => addChip(el.statusChips, s, t(s, s), 'status'));
+      categories.forEach(c => addChip(el.categoryChips, c, categoryLabel(c), 'category'));
+      scopes.forEach(s => addChip(el.scopeChips, s, scopeLabel(s), 'scope'));
+      statuses.forEach(s => addChip(el.statusChips, s, statusLabel(s), 'status'));
     }
 
     function updateFilter(type, id, active){
@@ -184,7 +296,7 @@
     function matchesFilters(svc){
       if(currentFilters.search){
         const q = currentFilters.search.toLowerCase();
-        const haystack = ((svc.title || '') + ' ' + (svc.description || '') + ' ' + (svc.category || '')).toLowerCase();
+        const haystack = ((svcTitle(svc) || '') + ' ' + (svcDesc(svc) || '') + ' ' + (svc.category || '')).toLowerCase();
         if(!haystack.includes(q)) return false;
       }
       if(currentFilters.category){
@@ -202,60 +314,86 @@
       return true;
     }
 
-    function renderServices(){
-      const lang = getLang();
-      const filtered = allServices.filter(matchesFilters);
-      el.count.textContent = filtered.length + ' خدمة';
-
-      el.grid.innerHTML = '';
-      if(filtered.length === 0){
-        el.emptyState.classList.remove('hidden');
-        el.emptyTitle.textContent = lang === 'ar' ? 'لا توجد نتائج' : 'No results';
-        el.emptyDesc.textContent = lang === 'ar' ? 'جرب تعديل كلمات البحث أو الفلاتر.' : 'Try adjusting search or filters.';
-        return;
-      }
-      el.emptyState.classList.add('hidden');
-
-      for(const svc of filtered){
-        const card = document.createElement('div');
-        card.className = 'service-card ' + svc.scope;
-        card.style.border = '1px solid var(--glass-border)';
-        card.style.borderRadius = '16px';
-        card.style.padding = '16px';
-        card.style.background = 'var(--glass-bg)';
-        card.style.backdropFilter = 'blur(var(--glass-blur))';
-
-        const statusClass = 'status-' + (svc.status || 'soon').toLowerCase();
-        const ctaClass = 'cta-' + (svc.status === 'READY' ? 'ready' : svc.status === 'PARTIAL' ? 'partial' : svc.status === 'BACKEND_ONLY' ? 'backend' : 'soon');
-
-        const scopeLabel = (SCOPE_LABELS[lang] && SCOPE_LABELS[lang][svc.scope]) || svc.scope;
-        const statusLabel = t(svc.status || 'NOT_VERIFIED', svc.status || '');
-        const categoryLabel = (CATEGORY_LABELS[lang] && CATEGORY_LABELS[lang][svc.category]) || svc.category;
-
-        card.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">' +
-            '<h3 style="margin:0;font-size:1.1rem;color:var(--text);">' + escapeHtml(svc.title || svc.id) + '</h3>' +
-            '<span class="scope-chip scope-' + svc.scope + '">' + scopeLabel + '</span>' +
-          '</div>' +
-          '<p style="font-size:0.85rem;color:var(--text2);margin:0 0 12px;line-height:1.5;">' + escapeHtml(svc.description || '') + '</p>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
-            '<span class="status-badge ' + statusClass + '">' + statusLabel + '</span>' +
-            '<span class="scope-chip" style="font-size:0.7rem;padding:3px 8px;">' + categoryLabel + '</span>' +
-          '</div>' +
-          '<button class="cta-btn ' + ctaClass + '" onclick="launchService(\'' + escapeJs(svc.id) + '\', \'' + escapeJs(svc.url || '') + '\', \'' + escapeJs(svc.status || '') + '\')" ' +
-          (svc.url ? '' : 'disabled') + '>' +
-            (svc.cta || t('قريبًا','Coming Soon')) +
-          '</button>' +
-          (svc.url ? '<a href="' + escapeHtml(svc.url) + '" style="font-size:0.75rem;color:var(--accent);text-decoration:none;margin-top:6px;display:inline-block;">افتح في نافذة جديدة →</a>' : '') +
-          '';
-
-        el.grid.appendChild(card);
+    function ctaText(svc){
+      if (svc.scope === 'tenant') return T('ctaTenant');
+      switch (svc.status){
+        case 'READY': return T('ctaReady');
+        case 'PARTIAL': return T('ctaPartial');
+        case 'BACKEND_ONLY': return T('ctaBackend');
+        case 'NOT_VERIFIED': return T('ctaSoon');
+        default: return T('ctaSoon');
       }
     }
 
-    window.launchService = function(id, url, status){
+    function ctaClass(svc){
+      if (svc.scope === 'tenant') return 'cta-tenant';
+      switch (svc.status){
+        case 'READY': return 'cta-ready';
+        case 'PARTIAL': return 'cta-partial';
+        case 'BACKEND_ONLY': return 'cta-backend';
+        case 'NOT_VERIFIED': return 'cta-soon';
+        default: return 'cta-soon';
+      }
+    }
+
+    function canLaunch(svc){
+      return svc.scope !== 'tenant' && svc.url && svc.status === 'READY';
+    }
+
+    function renderServices(){
+      const filtered = allServices.filter(matchesFilters);
+      if (el.count) el.count.textContent = filtered.length + T('countSuffix');
+
+      if (el.grid){
+        el.grid.innerHTML = '';
+        if(filtered.length === 0){
+          if (el.emptyState) el.emptyState.classList.remove('hidden');
+          if (el.emptyTitle) el.emptyTitle.textContent = T('emptyTitle');
+          if (el.emptyDesc) el.emptyDesc.textContent = T('emptyDesc');
+          return;
+        }
+        if (el.emptyState) el.emptyState.classList.add('hidden');
+
+        for(const svc of filtered){
+          const card = document.createElement('div');
+          card.className = 'service-card ' + svc.scope;
+          card.style.border = '1px solid var(--glass-border)';
+          card.style.borderRadius = '16px';
+          card.style.padding = '16px';
+          card.style.background = 'var(--glass-bg)';
+          card.style.backdropFilter = 'blur(var(--glass-blur))';
+
+          const statusClass = 'status-' + (svc.status || 'soon').toLowerCase();
+
+          card.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">' +
+              '<h3 style="margin:0;font-size:1.1rem;color:var(--text);">' + escapeHtml(svcTitle(svc)) + '</h3>' +
+              '<span class="scope-chip scope-' + svc.scope + '">' + scopeLabel(svc.scope) + '</span>' +
+            '</div>' +
+            '<p style="font-size:0.85rem;color:var(--text2);margin:0 0 12px;line-height:1.5;">' + escapeHtml(svcDesc(svc)) + '</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+              '<span class="status-badge ' + statusClass + '">' + statusLabel(svc.status) + '</span>' +
+              '<span class="scope-chip" style="font-size:0.7rem;padding:3px 8px;">' + categoryLabel(svc.category) + '</span>' +
+            '</div>' +
+            '<button class="cta-btn ' + ctaClass(svc) + '" onclick="launchService(\'' + escapeJs(svc.id) + '\', \'' + escapeJs(svc.url || '') + '\', \'' + escapeJs(svc.status || '') + '\', \'' + escapeJs(svc.scope || '') + '\')" ' +
+            (canLaunch(svc) ? '' : 'disabled') + '>' +
+              escapeHtml(ctaText(svc)) +
+            '</button>' +
+            (canLaunch(svc) ? '<a href="' + escapeHtml(svc.url) + '" style="font-size:0.75rem;color:var(--accent);text-decoration:none;margin-top:6px;display:inline-block;">' + T('openInNew') + '</a>' : '') +
+            '';
+
+          el.grid.appendChild(card);
+        }
+      }
+    }
+
+    window.launchService = function(id, url, status, scope){
+      if (scope === 'tenant'){
+        window.location.href = 'services.html';
+        return;
+      }
       if(status === 'BACKEND_ONLY' || status === 'NOT_VERIFIED'){
-        alert('هذه الخدمة غير متاحة للاستخدام المباشر بعد. يرجى التواصل مع مدير النظام لطلب التفعيل.');
+        alert(currentLang === 'ar' ? 'هذه الخدمة غير متاحة للاستخدام المباشر بعد. يرجى التواصل مع مدير النظام لطلب التفعيل.' : 'This service is not available for direct use yet. Please contact the system administrator to request activation.');
         return;
       }
       if(url){
@@ -275,6 +413,18 @@
       el.search.value = '';
       document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
       renderServices();
+    });
+
+    document.getElementById('langSwitch').addEventListener('click', function(e){
+      const btn = e.target.closest('.omni-lang-btn');
+      if (!btn) return;
+      const lang = btn.dataset.lang;
+      if (lang && lang !== currentLang){
+        setLang(lang);
+        applyLangUI();
+        renderFilters();
+        renderServices();
+      }
     });
 
     loadCatalog();
