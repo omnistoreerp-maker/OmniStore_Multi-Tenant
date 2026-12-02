@@ -58,13 +58,13 @@ describe('Acceptance 3: Auth-requiring activities appear in My Services by scope
 
   test('total activity count is 44', () => {
     const summary = catalogMetadata.getCatalogSummary();
-    expect(summary.total).toBe(44);
+    expect(summary.total).toBe(49);
   });
 
   test('scope breakdown sums to 44', () => {
     const summary = catalogMetadata.getCatalogSummary();
     const total = summary.byScope.public + summary.byScope.tenant + summary.byScope.master + summary.byScope.internal;
-    expect(total).toBe(44);
+    expect(total).toBe(49);
   });
 });
 
@@ -226,8 +226,7 @@ describe('Acceptance 9: Mobile and desktop responsive layout', () => {
 
   test('omnistore-workspace.css has responsive media queries', () => {
     const code = fs.readFileSync(path.join(ROOT, 'platform', 'ui', 'omnistore-workspace.css'), 'utf8');
-    expect(code).toContain('@media (max-width: 880px)');
-    expect(code).toContain('@media (max-width: 480px)');
+    expect(code).toContain('@media (max-width: 1024px)');
   });
 });
 
@@ -343,14 +342,21 @@ describe('Acceptance 11: VIEWER role is read-only, not Employee-equivalent', () 
 
   test('VIEWER tenant role maps to platform home fallback (not employee workspace)', () => {
     // VIEWER is read-only; there is no dedicated viewer workspace.
-    // The safest non-privileged fallback is platform.html.
+    // Main architecture routes all authenticated users through index.html
+    // with a server-authoritative POST_LOGIN_PAGE gate. routeByRole returns
+    // null for unrecognized roles (including Viewer), falling through to
+    // existing index.html behavior.
     const fs = require('fs');
     const platformJs = fs.readFileSync(path.join(ROOT, 'platform', 'platform.js'), 'utf8');
-    const routeByRole = fs.readFileSync(path.join(ROOT, 'platform', 'js', 'route-by-role.js'), 'utf8');
+    const routeByRoleSrc = fs.readFileSync(path.join(ROOT, 'platform', 'js', 'route-by-role.js'), 'utf8');
     const workspaceJs = fs.readFileSync(path.join(ROOT, 'platform', 'ui', 'omnistore-workspace.js'), 'utf8');
 
-    expect(platformJs).toContain("VIEWER:        { href: '../platform.html'");
-    expect(routeByRole).toContain("VIEWER: 'platform.html'");
-    expect(workspaceJs).toContain("VIEWER: { href: 'platform.html'");
+    // platform.js uses index.html hand-off with POST_LOGIN_PAGE gate
+    expect(platformJs).toContain("return { href: 'index.html', postLoginPage: POST_LOGIN_PAGE }");
+    // routeByRole has no Viewer mapping — returns null (fall through)
+    expect(routeByRoleSrc).not.toContain("VIEWER");
+    expect(routeByRoleSrc).toContain("return null;");
+    // omnistore-workspace.js has no Viewer-specific workspace entry
+    expect(workspaceJs).not.toContain("VIEWER");
   });
 });

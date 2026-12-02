@@ -377,7 +377,7 @@
       'games': '/online-games/index.html',
       'reels': '/media-reels.html',
       'store': '/store.html',
-      'my-services': 'services.html'
+      'my-services': '/services.html'
     },
     lockedIds: ['game-hosting']
   };

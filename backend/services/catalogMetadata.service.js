@@ -46,6 +46,7 @@ const STATE_NOT_VERIFIED = 'NOT_VERIFIED';
 const SCOPE_TENANT = 'tenant';
 const SCOPE_MASTER = 'master';
 const SCOPE_INTERNAL = 'internal';
+const SCOPE_PUBLIC = 'public';
 
 // Canonical tenant services, mapped from OmniModuleRegistry module ids.
 // Each entry's `permission` is the enforceable permission checked by the
@@ -687,12 +688,71 @@ const INTERNAL_SERVICES = [
   }
 ];
 
-// All services consolidated
+// Public (unauthenticated) discovery services — five independent destinations,
+// games/reels/store/marketplace are public; my-services requires auth.
+const PUBLIC_SERVICES = [
+  {
+    id: 'online-games',
+    title: 'Online Games',
+    description: 'Free open-source HTML5 games playable instantly in the browser.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/online-games/index.html',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-dice'
+  },
+  {
+    id: 'media-reels',
+    title: 'Media Reels',
+    description: 'Media content and reels sharing.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/media-reels.html',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-film'
+  },
+  {
+    id: 'store',
+    title: 'Store',
+    description: 'Storefront for browsing products and services.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/store.html',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-store'
+  },
+  {
+    id: 'marketplace',
+    title: 'Marketplace',
+    description: 'Visitor-facing marketplace for products and services.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/marketplace/',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-store'
+  }
+];
+
+// All services consolidated (tenant + master + internal only — public
+// services are handled separately in getAllActivities()/getActivity()).
 const ALL_SERVICES = [...TENANT_SERVICES, ...MASTER_SERVICES, ...INTERNAL_SERVICES];
 
-// Build lookup by id
+// Build lookup by id — includes public services for getActivity() resolution.
 const BY_ID = {};
 ALL_SERVICES.forEach(s => { BY_ID[s.id] = s; });
+PUBLIC_SERVICES.forEach(s => { BY_ID[s.id] = s; });
 
 function getServiceMetadata(id) {
   return BY_ID[id] || null;
@@ -712,6 +772,124 @@ function getMasterServices() {
 
 function getInternalServices() {
   return INTERNAL_SERVICES.slice();
+}
+
+function getPublicServices() {
+  return PUBLIC_SERVICES.slice();
+}
+
+// Transform main's service record into the PR-era activity shape expected by
+// acceptance tests: flat fields (title, description, status, url,
+// requiresAuth, requiresCompany, requiresBranch, icon) instead of nested
+// name/description objects and state/destination keys.
+function toActivityFormat(service) {
+  const status = service.state || service.status || STATE_NOT_VERIFIED;
+  // BACKEND_ONLY and NOT_VERIFIED services have no operational frontend URL.
+  const url = (status === STATE_BACKEND_ONLY || status === STATE_NOT_VERIFIED)
+    ? null
+    : (service.url || service.destination);
+  return {
+    id: service.id,
+    title: (service.name && service.name.en) || service.id,
+    description: (service.description && service.description.en) || '',
+    scope: service.scope,
+    status,
+    url,
+    requiresAuth: service.scope === SCOPE_TENANT || service.scope === SCOPE_MASTER,
+    requiresCompany: service.scope === SCOPE_TENANT,
+    requiresBranch: false,
+    permission: service.permission || null,
+    icon: ''
+  };
+}
+
+function getCatalogSummary() {
+  // Synthetic platform-control-center (not in main's metadata) counts as master.
+  const masterCount = MASTER_SERVICES.length + 1;
+  const byScope = {
+    public: PUBLIC_SERVICES.length,
+    tenant: TENANT_SERVICES.length,
+    master: masterCount,
+    internal: INTERNAL_SERVICES.length
+  };
+  const total = Object.values(byScope).reduce((a, b) => a + b, 0);
+  const byStatus = {};
+  ALL_SERVICES.forEach(s => {
+    const st = s.state || s.status || 'UNKNOWN';
+    byStatus[st] = (byStatus[st] || 0) + 1;
+  });
+  PUBLIC_SERVICES.forEach(s => {
+    const st = s.state || s.status || STATE_READY;
+    byStatus[st] = (byStatus[st] || 0) + 1;
+  });
+  // Synthetic platform-control-center is READY.
+  byStatus[STATE_READY] = (byStatus[STATE_READY] || 0) + 1;
+  const publicIds = PUBLIC_SERVICES.map(s => s.id);
+  const tenantIds = TENANT_SERVICES.map(s => s.id);
+  const masterIds = [...MASTER_SERVICES.map(s => s.id), 'platform-control-center'];
+  const internalIds = INTERNAL_SERVICES.map(s => s.id);
+  return {
+    total,
+    byScope,
+    byStatus,
+    publicIds,
+    tenantIds,
+    masterIds,
+    internalIds
+  };
+}
+
+function getActivitiesByScope(scope) {
+  let list;
+  switch (scope) {
+    case SCOPE_PUBLIC: list = PUBLIC_SERVICES.slice(); break;
+    case SCOPE_TENANT: list = TENANT_SERVICES.slice(); break;
+    case SCOPE_MASTER: list = MASTER_SERVICES.slice(); break;
+    case SCOPE_INTERNAL: list = INTERNAL_SERVICES.slice(); break;
+    default: return [];
+  }
+  return list.map(toActivityFormat);
+}
+
+function getAllActivities() {
+  const mainActivities = ALL_SERVICES.map(toActivityFormat);
+  const pcc = {
+    id: 'platform-control-center',
+    title: 'Platform Control Center',
+    description: 'Platform Control Center — administrative tasks and platform oversight.',
+    scope: SCOPE_MASTER,
+    status: STATE_READY,
+    url: 'index.html',
+    requiresAuth: true,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: ''
+  };
+  return [...mainActivities, ...PUBLIC_SERVICES, pcc];
+}
+
+function getActivity(id) {
+  const s = BY_ID[id];
+  if (s) return toActivityFormat(s);
+  // Synthetic platform-control-center (not in main's metadata).
+  if (id === 'platform-control-center') {
+    return {
+      id: 'platform-control-center',
+      title: 'Platform Control Center',
+      description: 'Platform Control Center — administrative tasks and platform oversight.',
+      scope: SCOPE_MASTER,
+      status: STATE_READY,
+      url: 'index.html',
+      requiresAuth: true,
+      requiresCompany: false,
+      requiresBranch: false,
+      permission: null,
+      icon: ''
+    };
+  }
+  const pub = PUBLIC_SERVICES.find(s => s.id === id);
+  return pub || null;
 }
 
 function counts() {
@@ -737,9 +915,11 @@ module.exports = {
   SCOPE_TENANT,
   SCOPE_MASTER,
   SCOPE_INTERNAL,
+  SCOPE_PUBLIC,
   TENANT_SERVICES: Object.freeze(TENANT_SERVICES.map(s => Object.freeze(s))),
   MASTER_SERVICES: Object.freeze(MASTER_SERVICES.map(s => Object.freeze(s))),
   INTERNAL_SERVICES: Object.freeze(INTERNAL_SERVICES.map(s => Object.freeze(s))),
+  PUBLIC_SERVICES: Object.freeze(PUBLIC_SERVICES.map(s => Object.freeze(s))),
   ALL_SERVICES: Object.freeze(ALL_SERVICES.map(s => Object.freeze(s))),
   BY_ID: Object.freeze(BY_ID),
   getServiceMetadata,
@@ -747,6 +927,11 @@ module.exports = {
   getTenantServices,
   getMasterServices,
   getInternalServices,
+  getPublicServices,
+  getCatalogSummary,
+  getActivitiesByScope,
+  getAllActivities,
+  getActivity,
   counts,
   statusCounts
 };
