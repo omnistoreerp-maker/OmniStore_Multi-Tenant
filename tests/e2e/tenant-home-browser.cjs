@@ -344,6 +344,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterLoginStatus = null;
     var masterPlatformMeStatus = null;
     var masterPlatformRole = null;
+    var loginPosted = false;
     // Register response listener BEFORE submitting login so no response is missed.
     page4.on('response', res => {
       var url = res.url();
@@ -361,11 +362,15 @@ async function loginViaUi(page, username, expectedUrlContains) {
     // Fill and submit login.
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
-    // Register response promise for the authenticated GET /api/v1/platform/me BEFORE clicking.
+    // Register response promise for the authenticated GET /api/v1/platform/me AFTER login is posted.
     const platformMeResponsePromise = page4.waitForResponse(
-      res => res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET',
+      res => {
+        if (!loginPosted) return false;
+        return res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET';
+      },
       { timeout: 15000 }
     );
+    loginPosted = true;
     await page4.click('#loginBtn');
     // Wait for Master to be routed to master-control-center.html by doLogin().
     await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
@@ -377,6 +382,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
       masterPlatformMeStatus = platformMeResponse.status();
       try {
         var body = await platformMeResponse.json();
+        check('Master platform/me response envelope success', body.success === true, 'success=' + String(body.success));
+        check('Master platform/me response data keys', body.data && Object.keys(body.data).length > 0, String(body.data ? Object.keys(body.data).join(',') : '(no data)'));
         if (body && body.data) masterPlatformRole = body.data.platformRole;
       } catch (_) {}
     }
