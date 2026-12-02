@@ -132,6 +132,10 @@ jobs:
         working-directory: .
         run: node tests/e2e/landing-browser-verify.cjs
 
+      - name: Playwright — Public services catalog acceptance (fail on failure)
+        working-directory: .
+        run: node tests/e2e/verify-public-catalog.cjs
+
       # verify-education-assignments.js boots the real Express app from
       # backend/server.js, so the backend runtime dependencies must exist.
       # The suite seeds a throwaway temp directory and never reads or writes

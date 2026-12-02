@@ -332,7 +332,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page2.close();
   }
 
-  // ── Test 3: Platform Master (MASTER_OWNER) stays on index.html ──
+  // ── Test 3: Platform Master (MASTER_OWNER) routes to master-control-center.html ──
   {
     const page4 = await context.newPage();
     const errors4 = [];
@@ -344,18 +344,13 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterLoginStatus = null;
     var masterPlatformMeStatus = null;
     var masterPlatformRole = null;
-    page4.on('response', async res => {
+    var loginPosted = false;
+    // Register response listener BEFORE submitting login so no response is missed.
+    page4.on('response', res => {
       var url = res.url();
       var status = res.status();
       if (url.indexOf('/api/v1/auth/login') !== -1 && res.request().method() === 'POST') {
         masterLoginStatus = status;
-      }
-      if (url.indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET') {
-        masterPlatformMeStatus = status;
-        try {
-          var body = await res.json();
-          if (body && body.data) masterPlatformRole = body.data.platformRole;
-        } catch (_) {}
       }
       if (status >= 400 && status < 600) {
         errors4.push('RESP: ' + url + ' -> ' + status);
@@ -364,26 +359,48 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await context.clearCookies();
     await preparePage(page4, undefined);
     await page4.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    // Fill and submit login, then await the login response (not a URL wait, since page is already on index.html).
+    // Fill and submit login.
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
+    // Register response promise for the authenticated GET /api/v1/platform/me AFTER login is posted.
+    const platformMeResponsePromise = page4.waitForResponse(
+      res => {
+        if (!loginPosted) return false;
+        return res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET';
+      },
+      { timeout: 15000 }
+    );
+    loginPosted = true;
     await page4.click('#loginBtn');
-    // Wait for the login POST response to complete.
-    await page4.waitForTimeout(1000);
+    // Wait for Master to be routed to master-control-center.html by doLogin().
+    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
+    // Await the authenticated platform/me response associated with the submitted Master session.
+    const platformMeResponse = await platformMeResponsePromise.catch(() => null);
+    masterPlatformMeStatus = null;
+    masterPlatformRole = null;
+    if (platformMeResponse) {
+      masterPlatformMeStatus = platformMeResponse.status();
+      try {
+        var body = await platformMeResponse.json();
+        check('Master platform/me response envelope success', body.success === true, 'success=' + String(body.success));
+        check('Master platform/me response data keys', body.data && Object.keys(body.data).length > 0, String(body.data ? Object.keys(body.data).join(',') : '(no data)'));
+        if (body && body.data) masterPlatformRole = body.data.platformRole;
+      } catch (_) {}
+    }
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
-    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER.
+    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER, from the actual response body.
     check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
     check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole);
     // Wait for server-authoritative platform identity to load and nav to rebuild.
     await page4.waitForTimeout(1000);
     // Master identity is server-side (platformAdmins.json), NOT a tenant role.
     // Master must NOT be redirected to tenant-owner.html or tenant-admin.html.
-    check('Master stays on index.html (Master Control Center, not tenant home)', page4.url().includes('/index.html'));
+    check('Master routes to master-control-center.html (Master Control Center, not tenant home)', page4.url().includes('/master-control-center.html'));
     check('Master not redirected to tenant-owner.html', !page4.url().includes('/tenant-owner.html'));
     check('Master not redirected to tenant-admin.html', !page4.url().includes('/tenant-admin.html'));
     check('Master not on manager-workspace.html', !page4.url().includes('/manager-workspace.html'));
     // Master Control Center nav is visible (platform member confirmed server-side via /api/v1/platform/me)
-    check('Master Control Center nav visible', await page4.evaluate(() => { const el = document.getElementById('platformMasterNav'); return el && getComputedStyle(el).display !== 'none'; }));
+    check('Master Control Center nav visible', await page4.evaluate(() => { const el = document.getElementById('ccNav'); return el && getComputedStyle(el).display !== 'none'; }));
     check('No console errors on Master home', unexpectedErrors(errors4).length === 0, unexpectedErrors(errors4).join('; '));
     await page4.close();
   }

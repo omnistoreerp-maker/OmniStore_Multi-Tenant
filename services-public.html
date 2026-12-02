@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniStore Public Services Catalog</title>
+<link rel="stylesheet" href="platform/omni-design.css">
+<link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
+<style>
+  .public-catalog-header{background:linear-gradient(135deg,#f8fbff 0%,#edf5ff 100%);border-bottom:1px solid var(--border);padding:24px 0;margin-bottom:24px;}
+  .public-catalog-header h1{margin:0;font-size:1.75rem;color:var(--text);}
+  .public-catalog-header p{margin:4px 0 0;color:var(--text2);}
+  .cta-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:0.85rem;font-weight:700;cursor:pointer;transition:all .2s;border:none;}
+  .cta-ready{background:var(--green);color:#fff;}
+  .cta-ready:hover{background:#008844;}
+  .cta-partial{background:var(--yellow);color:#000;}
+  .cta-partial:hover{background:#e69a00;}
+  .cta-backend{background:var(--accent);color:#fff;}
+  .cta-backend:hover{background:#6d28d9;}
+  .cta-soon{background:var(--surface2);color:var(--text2);border:1px solid var(--border);cursor:not-allowed;}
+  .cta-soon:hover{background:var(--surface2);}
+  .cta-tenant{background:var(--surface2);color:var(--text2);border:1px solid var(--border);cursor:pointer;}
+  .cta-tenant:hover{background:var(--surface2);}
+  .status-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:0.75rem;font-weight:700;text-transform:uppercase;}
+  .status-ready{background:rgba(22,163,74,.1);color:var(--green);}
+  .status-partial{background:rgba(245,158,11,.1);color:#b45309;}
+  .status-backend{background:rgba(124,58,237,.1);color:var(--accent);}
+  .status-soon{background:rgba(107,114,128,.1);color:var(--muted);}
+  .scope-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:0.75rem;font-weight:600;border:1px solid var(--border);background:var(--surface2);}
+  .scope-tenant{border-color:rgba(59,130,246,.3);color:#2563eb;background:rgba(59,130,246,.05);}
+  .scope-public{border-color:rgba(16,185,129,.3);color:#059669;background:rgba(16,185,129,.05);}
+  .service-card{cursor:pointer;transition:transform .2s,box-shadow .2s;}
+  .service-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(15,23,42,.10);}
+  .service-card.public{border-left:3px solid #10b981;}
+  .service-card.tenant{border-left:3px solid #3b82f6;}
+  .service-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+  @media(max-width:640px){.service-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+  <a href="#service-grid" class="skip-link">انتقال إلى المحتوى الرئيسي</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">📦</span>
+      <span class="name">OmniStore — كتالوج الخدمات العام</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="header-actions">
+      <div class="omni-lang" id="langSwitch" role="group" aria-label="تحديد اللغة">
+        <button class="omni-lang-btn is-active" data-lang="ar" data-i18n="lang_ar">العربية</button>
+        <button class="omni-lang-btn" data-lang="en" data-i18n="lang_en">English</button>
+      </div>
+      <a href="services.html" class="btn-ghost" style="margin-right:12px;">خدماتي (تسجيل الدخول)</a>
+    </div>
+  </header>
+
+  <div class="public-catalog-header">
+    <h1 id="pageTitle">OmniStore Public Services Catalog</h1>
+    <p id="pageSubtitle">Explore OmniStore commercial services for customers and businesses before signing up or logging in.</p>
+  </div>
+
+  <div class="context-bar" id="contextBar" style="display:none">
+    <span class="ctx-item"><strong id="ctxScopeLabel">النطاق:</strong> <span id="ctxScope">عام (بدون تسجيل دخول)</span></span>
+  </div>
+
+  <section class="filters-section" id="filtersSection">
+    <div class="filter-group">
+      <label class="filter-label" id="labelSearch" for="publicSearchInput">Search by service name or description…</label>
+      <input type="search" id="publicSearchInput" placeholder="Search services…" aria-label="البحث في الكتالوج العام">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" id="labelCategory">Category</label>
+      <div class="chip-group" id="publicCategoryChips" role="group" aria-label="تصنيف الخدمات"></div>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" id="labelScope">Service Scope</label>
+      <div class="chip-group" id="publicScopeChips" role="group" aria-label="نطاق الخدمة"></div>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" id="labelStatus">Status</label>
+      <div class="chip-group" id="publicStatusChips" role="group" aria-label="حالة الخدمة"></div>
+    </div>
+    <button class="btn-clear" id="publicClearFilters">Clear All Filters</button>
+    <div class="service-count" id="publicServiceCount">0 services</div>
+  </section>
+
+  <section class="services-section">
+    <div id="publicServiceGrid" class="service-grid" role="grid" aria-label="قائمة الخدمات العامة"></div>
+    <div id="publicEmptyState" class="empty-state hidden" role="status" aria-live="polite">
+      <div class="empty-icon">🔍</div>
+      <h2 id="publicEmptyTitle">No results</h2>
+      <p id="publicEmptyDesc">Try adjusting search or filters.</p>
+    </div>
+  </section>
+
+  <script>
+  (function(){
+    'use strict';
+    const API_URL = '/api/v1/platform-public/services-catalog';
+    let allServices = [];
+    let currentLang = getLang();
+    let currentFilters = { search: '', category: '', scope: '', status: '' };
+
+    const el = {
+      grid: document.getElementById('publicServiceGrid'),
+      count: document.getElementById('publicServiceCount'),
+      search: document.getElementById('publicSearchInput'),
+      categoryChips: document.getElementById('publicCategoryChips'),
+      scopeChips: document.getElementById('publicScopeChips'),
+      statusChips: document.getElementById('publicStatusChips'),
+      clearFilters: document.getElementById('publicClearFilters'),
+      emptyState: document.getElementById('publicEmptyState'),
+      emptyTitle: document.getElementById('publicEmptyTitle'),
+      emptyDesc: document.getElementById('publicEmptyDesc'),
+      pageTitle: document.getElementById('pageTitle'),
+      pageSubtitle: document.getElementById('pageSubtitle'),
+      labelSearch: document.getElementById('labelSearch'),
+      labelCategory: document.getElementById('labelCategory'),
+      labelScope: document.getElementById('labelScope'),
+      labelStatus: document.getElementById('labelStatus')
+    };
+
+    const UI = {
+      ar: {
+        pageTitle: 'كتالوج خدمات OmniStore العام',
+        pageSubtitle: 'استكشف جميع خدمات OmniStore التجارية الموجهة للعملاء والشركات قبل التسجيل أو تسجيل الدخول.',
+        labelSearch: 'ابحث باسم الخدمة أو وصفها…',
+        labelCategory: 'التصنيف',
+        labelScope: 'نطاق الخدمة',
+        labelStatus: 'الحالة',
+        clearFilters: 'مسح كل الفلاتر',
+        countSuffix: ' خدمة',
+        emptyTitle: 'لا توجد نتائج',
+        emptyDesc: 'جرب تعديل كلمات البحث أو الفلاتر.',
+        langAr: 'العربية',
+        langEn: 'English',
+        myServicesLink: 'خدماتي (تسجيل الدخول)',
+        status: { READY: 'جاهز', PARTIAL: 'جزئي', BACKEND_ONLY: 'خلفي فقط', NOT_VERIFIED: 'غير مؤكد' },
+        scope: { tenant: 'شركة', public: 'عام' },
+        category: { overview: 'نظرة عامة', inventory: 'المخزون', sales: 'المبيعات', finance: 'المالية', admin: 'إدارة', maintenance: 'الصيانة', reports: 'التقارير', general: 'عام', hr: 'الموارد البشرية', education: 'التعليم' },
+        ctaReady: 'افتح الخدمة',
+        ctaPartial: 'قيد الاستكمال',
+        ctaBackend: 'خلفي فقط',
+        ctaSoon: 'قريبًا',
+        ctaTenant: 'تسجيل الدخول للاستخدام',
+        openInNew: 'افتح في نافذة جديدة →'
+      },
+      en: {
+        pageTitle: 'OmniStore Public Services Catalog',
+        pageSubtitle: 'Explore OmniStore commercial services for customers and businesses before signing up or logging in.',
+        labelSearch: 'Search by service name or description…',
+        labelCategory: 'Category',
+        labelScope: 'Service Scope',
+        labelStatus: 'Status',
+        clearFilters: 'Clear All Filters',
+        countSuffix: ' services',
+        emptyTitle: 'No results',
+        emptyDesc: 'Try adjusting search or filters.',
+        langAr: 'العربية',
+        langEn: 'English',
+        myServicesLink: 'My Services (Login)',
+        status: { READY: 'Ready', PARTIAL: 'Partial', BACKEND_ONLY: 'Backend Only', NOT_VERIFIED: 'Not Verified' },
+        scope: { tenant: 'Tenant', public: 'Public' },
+        category: { overview: 'Overview', inventory: 'Inventory', sales: 'Sales', finance: 'Finance', admin: 'Administration', maintenance: 'Maintenance', reports: 'Reports', general: 'General', hr: 'HR', education: 'Education' },
+        ctaReady: 'Open Service',
+        ctaPartial: 'In Progress',
+        ctaBackend: 'Backend Only',
+        ctaSoon: 'Coming Soon',
+        ctaTenant: 'Login to Use',
+        openInNew: 'Open in New Window →'
+      }
+    };
+
+    // Arabic translations for service names and descriptions (keyed by service id).
+    // English values come from the API response.
+    const SERVICE_I18N = {
+      'dashboard': { ar: { title: 'لوحة القيادة', description: 'نظرة عامة على مؤشرات الأداء الرئيسية والتقارير اليومية للعمل.' } },
+      'products': { ar: { title: 'المنتجات', description: 'أصناف المخزون، التصنيفات والماركات، والبحث بالسيريال.' } },
+      'customers': { ar: { title: 'العملاء', description: 'بيانات العملاء، حسابات العملاء، كشف الحساب، CRM، والرسائل الجماعية.' } },
+      'suppliers': { ar: { title: 'الموردون', description: 'بيانات الموردين وحسابات الموردين.' } },
+      'inventory': { ar: { title: 'المخزون', description: 'المخازن، الجرد الكامل، تحويل المخزن، وحركة المخزون.' } },
+      'purchases': { ar: { title: 'المشتريات', description: 'فواتير المشتريات.' } },
+      'sales': { ar: { title: 'نقطة البيع (POS)', description: 'نقطة البيع، أرشيف الفواتير، المرتجعات، وعروض الأسعار.' } },
+      'treasury': { ar: { title: 'الخزنة', description: 'رصيد الخزنة، سندات القبض والصرف، المصروفات، وتحويلات الخزينة.' } },
+      'hr': { ar: { title: 'إدارة HR', description: 'إدارة الموارد البشرية، قائمة الموظفين، تقرير الأداء، والشركاء.' } },
+      'identity': { ar: { title: 'المستخدمون والصلاحيات', description: 'إدارة المستخدمين والصلاحيات.' } },
+      'governance': { ar: { title: 'التدقيق وسير العمل', description: 'سجل العمليات، مسار التدقيق، ومركز سير العمل.' } },
+      'settings': { ar: { title: 'الإعدادات', description: 'إعدادات OmniStore وتطبيق OmniStore ERP (PWA).' } },
+      'education': { ar: { title: 'حزمة التعليم', description: 'المراكز التعليمية، المعلمون، الطلاب، والتسجيلات.' } },
+      'student_services': { ar: { title: 'حزمة خدمات الطلاب', description: 'الأسعار، الطلبات، الكارتات، والإعدادات.' } },
+      'online-games': { ar: { title: 'ألعاب أونلاين', description: 'ألعاب HTML5 مفتوحة المصدر يمكن لعبها فورًا في المتصفح.' } },
+      'media-reels': { ar: { title: 'ريلز الوسائط', description: 'محتوى الوسائط ومشاركة الريلز.' } },
+      'store': { ar: { title: 'المتجر', description: 'متجر إلكتروني لاستعراض المنتجات والخدمات.' } },
+      'marketplace': { ar: { title: 'السوق', description: 'سوق موجه للزوار للمنتجات والخدمات.' } }
+    };
+
+    function getLang(){ try{ return localStorage.getItem('omnistore_language') || 'ar'; }catch(_){ return 'ar'; } }
+    function setLang(lang){ currentLang = lang; try{ localStorage.setItem('omnistore_language', lang); }catch(_){} }
+    function T(key){ return (UI[currentLang] && UI[currentLang][key]) !== undefined ? UI[currentLang][key] : key; }
+    function statusLabel(status){ return T('status')[status] || status; }
+    function scopeLabel(scope){ return T('scope')[scope] || scope; }
+    function categoryLabel(cat){ return T('category')[cat] || cat; }
+
+    function svcTitle(svc){
+      const trans = SERVICE_I18N[svc.id];
+      if (trans && trans[currentLang]) return trans[currentLang].title;
+      return svc.title || svc.id;
+    }
+    function svcDesc(svc){
+      const trans = SERVICE_I18N[svc.id];
+      if (trans && trans[currentLang]) return trans[currentLang].description;
+      return svc.description || '';
+    }
+
+    async function loadCatalog(){
+      try{
+        const res = await fetch(API_URL, { method: 'GET', headers: { Accept: 'application/json' } });
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if(!data.success || !Array.isArray(data.data?.services)) throw new Error('Invalid catalog response');
+        allServices = data.data.services;
+        applyLangUI();
+        renderFilters();
+        renderServices();
+      }catch(err){
+        console.error('Public catalog load error:', err);
+        el.grid.innerHTML = '<p style="color:var(--red);text-align:center;padding:40px;">' + (currentLang === 'ar' ? 'تعذر تحميل الكتالوج. حاول مجددًا لاحقًا.' : 'Failed to load catalog. Try again later.') + '</p>';
+      }
+    }
+
+    function applyLangUI(){
+      const lang = currentLang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      if (el.pageTitle) el.pageTitle.textContent = T('pageTitle');
+      if (el.pageSubtitle) el.pageSubtitle.textContent = T('pageSubtitle');
+      if (el.labelSearch) el.labelSearch.textContent = T('labelSearch');
+      if (el.labelCategory) el.labelCategory.textContent = T('labelCategory');
+      if (el.labelScope) el.labelScope.textContent = T('labelScope');
+      if (el.labelStatus) el.labelStatus.textContent = T('labelStatus');
+      if (el.clearFilters) el.clearFilters.textContent = T('clearFilters');
+      const searchInput = document.getElementById('publicSearchInput');
+      if (searchInput) searchInput.placeholder = currentLang === 'ar' ? 'ابحث عن خدمة…' : 'Search services…';
+
+      // Update language buttons active state
+      document.querySelectorAll('#langSwitch .omni-lang-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) btn.classList.add('is-active');
+        else btn.classList.remove('is-active');
+      });
+
+      const myServicesLink = document.querySelector('a[href="services.html"]');
+      if (myServicesLink) myServicesLink.textContent = T('myServicesLink');
+    }
+
+    function renderFilters(){
+      const categories = [...new Set(allServices.map(s => s.category).filter(Boolean))];
+      const scopes = [...new Set(allServices.map(s => s.scope).filter(Boolean))];
+      const statuses = [...new Set(allServices.map(s => s.status).filter(Boolean))];
+
+      el.categoryChips.innerHTML = '';
+      el.scopeChips.innerHTML = '';
+      el.statusChips.innerHTML = '';
+
+      const addChip = (container, id, label, type) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-chip';
+        btn.textContent = label;
+        btn.dataset.filterId = id;
+        btn.dataset.filterType = type;
+        btn.addEventListener('click', function(){
+          btn.classList.toggle('active');
+          updateFilter(type, id, btn.classList.contains('active'));
+        });
+        container.appendChild(btn);
+      };
+
+      categories.forEach(c => addChip(el.categoryChips, c, categoryLabel(c), 'category'));
+      scopes.forEach(s => addChip(el.scopeChips, s, scopeLabel(s), 'scope'));
+      statuses.forEach(s => addChip(el.statusChips, s, statusLabel(s), 'status'));
+    }
+
+    function updateFilter(type, id, active){
+      if(active){
+        currentFilters[type] = currentFilters[type] ? currentFilters[type] + ',' + id : id;
+      } else {
+        if(currentFilters[type]){
+          const vals = currentFilters[type].split(',').filter(v => v !== id);
+          currentFilters[type] = vals.length ? vals.join(',') : '';
+        }
+      }
+      renderServices();
+    }
+
+    function matchesFilters(svc){
+      if(currentFilters.search){
+        const q = currentFilters.search.toLowerCase();
+        const haystack = ((svcTitle(svc) || '') + ' ' + (svcDesc(svc) || '') + ' ' + (svc.category || '')).toLowerCase();
+        if(!haystack.includes(q)) return false;
+      }
+      if(currentFilters.category){
+        const cats = currentFilters.category.split(',');
+        if(!cats.includes(svc.category || '')) return false;
+      }
+      if(currentFilters.scope){
+        const scopes = currentFilters.scope.split(',');
+        if(!scopes.includes(svc.scope || '')) return false;
+      }
+      if(currentFilters.status){
+        const statuses = currentFilters.status.split(',');
+        if(!statuses.includes(svc.status || '')) return false;
+      }
+      return true;
+    }
+
+    function canActivateButton(svc){
+      return svc.status === 'READY';
+    }
+
+    function canOpenDirectLink(svc){
+      return svc.scope === 'public' && svc.status === 'READY' && !!svc.url;
+    }
+
+    function ctaText(svc){
+      if (svc.scope === 'tenant'){
+        switch (svc.status){
+          case 'READY': return T('ctaTenant');
+          case 'PARTIAL': return T('ctaPartial');
+          case 'BACKEND_ONLY': return T('ctaBackend');
+          case 'NOT_VERIFIED': return T('ctaSoon');
+          default: return T('ctaSoon');
+        }
+      }
+      switch (svc.status){
+        case 'READY': return T('ctaReady');
+        case 'PARTIAL': return T('ctaPartial');
+        case 'BACKEND_ONLY': return T('ctaBackend');
+        case 'NOT_VERIFIED': return T('ctaSoon');
+        default: return T('ctaSoon');
+      }
+    }
+
+    function ctaClass(svc){
+      if (svc.scope === 'tenant'){
+        if (svc.status === 'READY') return 'cta-ready';
+        if (svc.status === 'PARTIAL') return 'cta-partial';
+        if (svc.status === 'BACKEND_ONLY') return 'cta-backend';
+        return 'cta-soon';
+      }
+      switch (svc.status){
+        case 'READY': return 'cta-ready';
+        case 'PARTIAL': return 'cta-partial';
+        case 'BACKEND_ONLY': return 'cta-backend';
+        case 'NOT_VERIFIED': return 'cta-soon';
+        default: return 'cta-soon';
+      }
+    }
+
+    function renderServices(){
+      const filtered = allServices.filter(matchesFilters);
+      if (el.count) el.count.textContent = filtered.length + T('countSuffix');
+
+      if (el.grid){
+        el.grid.innerHTML = '';
+        if(filtered.length === 0){
+          if (el.emptyState) el.emptyState.classList.remove('hidden');
+          if (el.emptyTitle) el.emptyTitle.textContent = T('emptyTitle');
+          if (el.emptyDesc) el.emptyDesc.textContent = T('emptyDesc');
+          return;
+        }
+        if (el.emptyState) el.emptyState.classList.add('hidden');
+
+        for(const svc of filtered){
+          const card = document.createElement('div');
+          card.className = 'service-card ' + svc.scope;
+          card.style.border = '1px solid var(--glass-border)';
+          card.style.borderRadius = '16px';
+          card.style.padding = '16px';
+          card.style.background = 'var(--glass-bg)';
+          card.style.backdropFilter = 'blur(var(--glass-blur))';
+
+          const statusClass = 'status-' + (svc.status || 'soon').toLowerCase();
+
+          card.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">' +
+              '<h3 style="margin:0;font-size:1.1rem;color:var(--text);">' + escapeHtml(svcTitle(svc)) + '</h3>' +
+              '<span class="scope-chip scope-' + svc.scope + '">' + scopeLabel(svc.scope) + '</span>' +
+            '</div>' +
+            '<p style="font-size:0.85rem;color:var(--text2);margin:0 0 12px;line-height:1.5;">' + escapeHtml(svcDesc(svc)) + '</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+              '<span class="status-badge ' + statusClass + '">' + statusLabel(svc.status) + '</span>' +
+              '<span class="scope-chip" style="font-size:0.7rem;padding:3px 8px;">' + categoryLabel(svc.category) + '</span>' +
+            '</div>' +
+            '<button class="cta-btn ' + ctaClass(svc) + '" onclick="launchService(\'' + escapeJs(svc.id) + '\', \'' + escapeJs(svc.url || '') + '\', \'' + escapeJs(svc.status || '') + '\', \'' + escapeJs(svc.scope || '') + '\')" ' +
+            (canActivateButton(svc) ? '' : 'disabled') + '>' +
+              escapeHtml(ctaText(svc)) +
+            '</button>' +
+            (canOpenDirectLink(svc) ? '<a href="' + escapeHtml(svc.url) + '" target="_blank" style="font-size:0.75rem;color:var(--accent);text-decoration:none;margin-top:6px;display:inline-block;">' + T('openInNew') + '</a>' : '') +
+            '';
+
+          el.grid.appendChild(card);
+        }
+      }
+    }
+
+    window.launchService = function(id, url, status, scope){
+      // Fail closed: only known scopes are allowed.
+      if (scope !== 'tenant' && scope !== 'public') return;
+
+      if (scope === 'tenant'){
+        // Tenant services: only READY may be activated; navigates to services.html.
+        if (status === 'READY'){
+          window.location.href = 'services.html';
+        } else {
+          alert(currentLang === 'ar' ? 'هذه الخدمة قيد الاستكمال أو غير متاحة بعد.' : 'This service is not ready for use yet.');
+        }
+        return;
+      }
+
+      // scope === 'public'
+      // Only READY public services with a valid URL may open a destination.
+      if (status !== 'READY' || !url){
+        alert(currentLang === 'ar' ? 'هذه الخدمة غير متاحة للاستخدام المباشر بعد. يرجى التواصل مع مدير النظام لطلب التفعيل.' : 'This service is not available for direct use yet. Please contact the system administrator to request activation.');
+        return;
+      }
+
+      window.open(url, '_blank');
+    };
+
+    function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m])); }
+    function escapeJs(s){ return String(s||'').replace(/'/g, "\\'"); }
+
+    el.search.addEventListener('input', function(){
+      currentFilters.search = this.value.trim();
+      renderServices();
+    });
+    el.clearFilters.addEventListener('click', function(){
+      currentFilters = { search: '', category: '', scope: '', status: '' };
+      el.search.value = '';
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      renderServices();
+    });
+
+    document.getElementById('langSwitch').addEventListener('click', function(e){
+      const btn = e.target.closest('.omni-lang-btn');
+      if (!btn) return;
+      const lang = btn.dataset.lang;
+      if (lang && lang !== currentLang){
+        setLang(lang);
+        applyLangUI();
+        renderFilters();
+        renderServices();
+      }
+    });
+
+    applyLangUI();
+    loadCatalog();
+  })();
+  </script>
+</body>
+</html>

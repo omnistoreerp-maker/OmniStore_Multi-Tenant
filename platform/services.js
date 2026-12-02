@@ -377,12 +377,12 @@
       const data = await res.json();
 
       // Show user context
-      if (data.user) {
+      if (data.data?.user) {
         contextBar.style.display = 'flex';
-        if (ctxRoleEl) ctxRoleEl.textContent = data.user.role || '—';
+        if (ctxRoleEl) ctxRoleEl.textContent = data.data.user.role || '—';
       }
 
-      state.services = data.services || [];
+      state.services = data.data?.services || [];
       renderChips();
       renderServices();
       hideStatus();

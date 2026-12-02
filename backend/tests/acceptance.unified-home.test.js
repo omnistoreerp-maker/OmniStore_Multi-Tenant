@@ -351,8 +351,9 @@ describe('Acceptance 11: VIEWER role is read-only, not Employee-equivalent', () 
     const routeByRoleSrc = fs.readFileSync(path.join(ROOT, 'platform', 'js', 'route-by-role.js'), 'utf8');
     const workspaceJs = fs.readFileSync(path.join(ROOT, 'platform', 'ui', 'omnistore-workspace.js'), 'utf8');
 
-    // platform.js uses index.html hand-off with POST_LOGIN_PAGE gate
-    expect(platformJs).toContain("return { href: 'index.html', postLoginPage: POST_LOGIN_PAGE }");
+    // platform.js routes platform members to master-control-center, non-platform falls to index.html
+    expect(platformJs).toContain("return { href: '/master-control-center.html', postLoginPage: POST_LOGIN_PAGE }");
+    expect(platformJs).toContain("return { href: 'index.html', postLoginPage: null }");
     // routeByRole has no Viewer mapping — returns null (fall through)
     expect(routeByRoleSrc).not.toContain("VIEWER");
     expect(routeByRoleSrc).toContain("return null;");

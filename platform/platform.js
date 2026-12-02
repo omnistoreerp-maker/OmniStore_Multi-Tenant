@@ -763,7 +763,7 @@
   // restore a session. Reusing it — never a parallel mechanism — is what lets
   // a drawer login hand off to the app entry without a second login screen.
   const SESSION_USER_KEY = 'cairo_session_user';
-  const POST_LOGIN_PAGE = 'platform-master';
+  const POST_LOGIN_PAGE = 'master-control-center';
   const POST_LOGIN_KEY = '__omniPostLoginPage';
 
   function authText(key) {
@@ -1109,12 +1109,9 @@
 
   function resolvePostLoginTarget(platformRole) {
     // Decision only — no navigation here so the rule stays unit-testable.
-    // The destination is always the in-app entry; a confirmed platform role
-    // additionally carries a one-shot INTERNAL page request that index.html
-    // consumes behind its own canAccessPage gate. No caller input, URL
-    // parameter, or stored value can change either half, so open redirect to
-    // an external origin is impossible by construction.
-    if (platformRole) return { href: 'index.html', postLoginPage: POST_LOGIN_PAGE };
+    // A confirmed platform member goes directly to the standalone Master
+    // Control Center page; everyone else lands on the app entry.
+    if (platformRole) return { href: '/master-control-center.html', postLoginPage: POST_LOGIN_PAGE };
     return { href: 'index.html', postLoginPage: null };
   }
 
@@ -1350,17 +1347,14 @@
         try { sessionStorage.setItem(POST_LOGIN_KEY, target.postLoginPage); } catch (_) {}
       }
       refreshAuthDrawer();
-      // Platform Master: STAY in the homepage drawer so the session-gated
-      // Google LINK section and its step-up are reachable right here —
-      // opening /index.html manually must never be a prerequisite for
-      // linking. The one-shot key recorded above still lands the Master on
-      // the Master Control Center through the existing «فتح البرنامج»
-      // entry, behind index.html's own canAccessPage gate. Everyone else
-      // keeps the exact hand-off to the app entry, and the server
-      // re-verifies the role on every protected surface regardless of
-      // what is shown here.
+      // Platform Master: go directly to the standalone Master Control Center
+      // page — never show the ERP even momentarily. Everyone else keeps the
+      // exact hand-off to the app entry, and the server re-verifies the role
+      // on every protected surface regardless of what is shown here.
       if (platformRole) {
-        authError('تم تسجيل الدخول — يمكنك ربط حساب Google الآن أو فتح البرنامج من القائمة');
+        try { sessionStorage.setItem(POST_LOGIN_KEY, '/master-control-center.html'); } catch (_) {}
+        authError('تم تسجيل الدخول — التوجيه إلى مركز تحكم المنصة');
+        window.location.href = '/master-control-center.html';
         return;
       }
       window.location.href = target.href;

@@ -6,16 +6,15 @@
 <title>OmniStore — مركز التحكم الرئيسي</title>
 
 <!-- OmniStore core (existing) -->
-<link rel="stylesheet" href="../platform.css">
-<link rel="stylesheet" href="../omni-design.css">
-<script src="../omni-i18n.js"></script>
-<script src="../i18n/platform.dict.js"></script>
-<script src="../ui/omnistore-workspace.js"></script>
+<link rel="stylesheet" href="platform/platform.css">
+<link rel="stylesheet" href="platform/omni-design.css">
+<script src="platform/omni-i18n.js"></script>
+<script src="platform/i18n/platform.dict.js"></script>
+<script src="platform/ui/omnistore-workspace.js"></script>
 
 <!-- Tabler v1.8.0 (MIT) — isolated to this pilot page only -->
-<link rel="stylesheet" href="tabler.rtl.min.css">
-<script defer src="tabler-icons.min.js"></script>
-<script defer src="tabler.min.js"></script>
+<link rel="stylesheet" href="platform/master/tabler.rtl.min.css">
+<script defer src="platform/master/tabler.min.js"></script>
 
 <!-- Pilot page-specific styles (scoped, no global impact) -->
 <style>
@@ -519,7 +518,7 @@
   async function renderServices() {
     try {
       const data = await apiGet('/services/catalog');
-      const activities = data.data && data.data.activities ? data.data.activities : [];
+      const activities = data.data && data.data.services ? data.data.services : [];
       const masterServices = activities.filter(a => a.scope === 'master' || a.scope === 'internal');
       const tenantServices = activities.filter(a => a.scope === 'tenant');
       const publicServices = activities.filter(a => a.scope === 'public');
@@ -546,7 +545,7 @@
           html += '<div class="cc-card">' +
             '<div class="cc-card-title">' + escapeHtml(svc.name || svc.title || 'وجهة عامة') + '</div>' +
             '<div style="font-size:12px; color:#a79dc9;">عام</div>' +
-            '<div style="font-size:11px; color:#a79dc9; margin-top:6px;">' + (svc.destinationUrl || t('master_cc_public_destination', 'وجهة عامة للمنصة')) + '</div>' +
+            '<div style="font-size:11px; color:#a79dc9; margin-top:6px;">' + (svc.destination || t('master_cc_public_destination', 'وجهة عامة للمنصة')) + '</div>' +
             '</div>';
         });
       }
