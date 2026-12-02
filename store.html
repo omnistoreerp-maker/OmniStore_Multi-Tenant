@@ -89,7 +89,7 @@
 
       async function loadStore() {
         try {
-          const data = await api('/store/public/' + encodeURIComponent(storeSlug));
+          const data = await api('/tenant/online-store/store/public/' + encodeURIComponent(storeSlug));
           if (!data || !data.storeConfig) throw new Error('Store not found');
           storeConfig = data.storeConfig;
           renderStore();
@@ -303,6 +303,7 @@
 
         try {
           const data = {
+            storeSlug,
             customerName: name,
             customerPhone: phone,
             customerAddress: address,
@@ -313,7 +314,7 @@
               price: item.price
             }))
           };
-          await api('/store/orders', { method: 'POST', body: JSON.stringify(data) });
+          await api('/tenant/online-store/store/orders', { method: 'POST', body: JSON.stringify(data) });
           cart = [];
           updateCartBar();
           window.closeCart();

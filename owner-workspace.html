@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="owner-workspace">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniStore — مساحة عمل المالك</title>
+
+<!-- OmniStore core (existing) -->
+<link rel="stylesheet" href="platform/platform.css">
+<link rel="stylesheet" href="platform/omni-design.css">
+<script src="platform/omni-i18n.js"></script>
+<script src="platform/i18n/platform.dict.js"></script>
+<script src="platform/ui/omnistore-workspace.js"></script>
+
+<!-- Tabler v1.8.0 (MIT) — reused from Master pilot, isolated to this page -->
+<link rel="stylesheet" href="platform/master/tabler.rtl.min.css">
+<script defer src="platform/master/tabler.min.js"></script>
+<script defer src="platform/master/tabler-icons.min.js"></script>
+
+<!-- Owner workspace scoped styles — no global impact -->
+<style>
+  html[data-omni-section="owner-workspace"] {
+    --omni-bg: #f3f4f6;
+    --omni-surface: #ffffff;
+    --omni-text: #1f2937;
+    --omni-primary: #2563eb;
+    --omni-accent: #059669;
+  }
+
+  html[data-omni-section="owner-workspace"] body {
+    background: var(--omni-bg);
+    color: var(--omni-text);
+    font-family: "IBM Plex Sans Arabic", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  /* Sidebar — RTL */
+  html[data-omni-section="owner-workspace"] .ow-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 250px;
+    background: var(--omni-surface);
+    border-left: 1px solid #e5e7eb;
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.28s ease;
+  }
+  html[data-omni-section="owner-workspace"] .ow-sidebar.open {
+    transform: translateX(0);
+  }
+
+  html[data-omni-section="owner-workspace"] .ow-main {
+    margin-right: 250px;
+    padding: 24px;
+  }
+
+  @media (max-width: 992px) {
+    html[data-omni-section="owner-workspace"] .ow-main {
+      margin-right: 0;
+    }
+    html[data-omni-section="owner-workspace"] .ow-sidebar {
+      width: 100%;
+    }
+  }
+
+  /* Brand */
+  html[data-omni-section="owner-workspace"] .ow-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  html[data-omni-section="owner-workspace"] .ow-brand .ti {
+    font-size: 24px;
+    color: var(--omni-primary);
+  }
+  html[data-omni-section="owner-workspace"] .ow-brand-text {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+
+  /* Nav */
+  html[data-omni-section="owner-workspace"] .ow-nav {
+    padding: 12px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-nav-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #6b7280;
+    padding: 8px 20px 4px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    color: #6b7280;
+    text-decoration: none;
+    transition: all 0.16s ease;
+    font-size: 14px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-nav-item:hover {
+    background: #eff6ff;
+    color: var(--omni-primary);
+  }
+  html[data-omni-section="owner-workspace"] .ow-nav-item.active {
+    background: var(--omni-primary);
+    color: #fff;
+  }
+  html[data-omni-section="owner-workspace"] .ow-nav-item .ti {
+    width: 20px;
+  }
+
+  /* Topbar */
+  html[data-omni-section="owner-workspace"] .ow-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px 20px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(to right, var(--omni-primary), #60a5fa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+  }
+
+  /* Stats cards */
+  html[data-omni-section="owner-workspace"] .ow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-card {
+    background: var(--omni-surface);
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  html[data-omni-section="owner-workspace"] .ow-card:hover {
+    border-color: var(--omni-primary);
+    transform: translateY(-2px);
+  }
+  html[data-omni-section="owner-workspace"] .ow-card-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #6b7280;
+    margin-bottom: 8px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-card-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #111827;
+  }
+  html[data-omni-section="owner-workspace"] .ow-card-subtitle {
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 6px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-card-unavailable {
+    color: #9ca3af;
+    font-style: italic;
+  }
+
+  /* Sections */
+  html[data-omni-section="owner-workspace"] .ow-section {
+    margin-bottom: 28px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-section-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Workflow cards */
+  html[data-omni-section="owner-workspace"] .ow-workflow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-workflow-card {
+    background: var(--omni-surface);
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 16px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.16s ease;
+  }
+  html[data-omni-section="owner-workspace"] .ow-workflow-card:hover {
+    border-color: var(--omni-primary);
+    background: #f9fafb;
+  }
+  html[data-omni-section="owner-workspace"] .ow-workflow-card .ti {
+    font-size: 28px;
+    color: var(--omni-primary);
+  }
+  html[data-omni-section="owner-workspace"] .ow-workflow-card-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* Buttons */
+  html[data-omni-section="owner-workspace"] .ow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    background: var(--omni-surface);
+    color: #111827;
+    text-decoration: none;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  html[data-omni-section="owner-workspace"] .ow-btn:hover {
+    border-color: var(--omni-primary);
+    color: var(--omni-primary);
+  }
+  html[data-omni-section="owner-workspace"] .ow-btn.primary {
+    background: var(--omni-primary);
+    border-color: var(--omni-primary);
+    color: #fff;
+  }
+  html[data-omni-section="owner-workspace"] .ow-btn.primary:hover {
+    background: #1d4ed8;
+  }
+
+  /* Mobile menu toggle */
+  html[data-omni-section="owner-workspace"] .ow-menu-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: #111827;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  @media (max-width: 992px) {
+    html[data-omni-section="owner-workspace"] .ow-menu-toggle {
+      display: block;
+    }
+  }
+
+  /* Unauthorized state */
+  html[data-omni-section="owner-workspace"] .ow-unauthorized {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+    padding: 40px 20px;
+  }
+  html[data-omni-section="owner-workspace"] .ow-unauthorized .ti {
+    font-size: 64px;
+    color: #9ca3af;
+    margin-bottom: 16px;
+  }
+
+  /* Loading / empty states */
+  html[data-omni-section="owner-workspace"] .ow-loading,
+  html[data-omni-section="owner-workspace"] .ow-empty {
+    color: #6b7280;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar (offcanvas on mobile) -->
+<aside class="ow-sidebar" id="owSidebar">
+  <div class="ow-brand">
+    <i class="ti ti-building-2"></i>
+    <span class="ow-brand-text">مساحة عمل المالك</span>
+  </div>
+  <nav class="ow-nav" id="owNav"></nav>
+</aside>
+
+<!-- Main content -->
+<main class="ow-main">
+  <header class="ow-topbar">
+    <button class="ow-menu-toggle" id="owMenuToggle" aria-label="فتح القائمة">
+      <i class="ti ti-menu-burger"></i>
+    </button>
+    <div class="ow-user" id="owUser"></div>
+  </header>
+
+  <!-- Unauthorized state -->
+  <div class="ow-unauthorized" id="owUnauthorized" style="display:none;">
+    <i class="ti ti-shield-off"></i>
+    <h2 data-i18n="owner_cc_unauthorized_title">غير مصرح لك بالدخول</h2>
+    <p data-i18n="owner_cc_unauthorized_sub">مساحة عمل مخصصة لأصحاب الأعمال فقط.</p>
+  </div>
+
+  <!-- Content (hidden until auth verified) -->
+  <div id="owContent" style="display:none;">
+    <section class="ow-section">
+      <h2 class="ow-section-title" data-i18n="owner_cc_company">الشركة والفرع</h2>
+      <div class="ow-grid" id="owCompanyGrid"></div>
+    </section>
+
+    <section class="ow-section">
+      <h2 class="ow-section-title" data-i18n="owner_cc_overview">نظرة عامة على الأعمال</h2>
+      <div class="ow-grid" id="owStatsGrid"></div>
+    </section>
+
+    <section class="ow-section">
+      <h2 class="ow-section-title" data-i18n="owner_cc_workflows">سير العمل</h2>
+      <div class="ow-workflow-grid" id="owWorkflowGrid"></div>
+    </section>
+
+    <section class="ow-section">
+      <h2 class="ow-section-title" data-i18n="owner_cc_services">خدمات المنصة (خدماتي)</h2>
+      <div class="ow-grid" id="owServicesGrid"></div>
+    </section>
+
+    <section class="ow-section">
+      <h2 class="ow-section-title" data-i18n="owner_cc_platform">المنصة</h2>
+      <div class="ow-grid" id="owPlatformGrid"></div>
+    </section>
+  </div>
+
+  <footer style="padding: 40px 20px; text-align: center; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">
+    OmniStore Platform — مساحة عمل المالك (نسخة أولية)<br>
+    Tabler v1.8.0 (MIT) — تم إعادة استخدام المكونات من مركز التحكم الرئيسي
+  </footer>
+</main>
+
+<script>
+/* OmniStore Owner Workspace — Pilot Page Logic
+ *
+ * Reuses:
+ *   - platform/ui/omnistore-workspace.js (role resolution hints)
+ *   - platform/omni-i18n.js + platform/i18n/platform.dict.js (translations)
+ *   - /api/v1/auth/me (user profile + tenant context, server-authorized)
+ *   - /api/v1/dashboard/stats (tenant-scoped dashboard statistics)
+ *   - /api/v1/sales/stats (tenant-scoped sales statistics)
+ *   - /api/v1/purchases/stats (tenant-scoped purchase statistics)
+ *   - /api/v1/inventory/stats (tenant-scoped inventory statistics)
+ *   - /api/v1/customers/stats (tenant-scoped customer statistics)
+ *   - /api/v1/employees/stats (tenant-scoped employee statistics)
+ *   - /api/v1/services/catalog (44 classified service activities)
+ *
+ * Auth: reuses existing cookie-based JWT session. No new auth mechanism.
+ * Tenant identity: exclusively from server — never from query string or client storage.
+ */
+
+(function () {
+  'use strict';
+
+  const API_BASE = '/api/v1';
+  let currentActor = null;
+  let tenantContext = null;
+  let isOwner = false;
+
+  // ---- i18n helper ----
+  function t(key, fallback) {
+    if (window.OmniLang && window.OmniLang.t) {
+      return window.OmniLang.t(key) || fallback || key;
+    }
+    return fallback || key;
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]));
+  }
+
+  // ---- Fetch with auth (reuses existing cookie session) ----
+  async function apiGet(path) {
+    const res = await fetch(API_BASE + path, {
+      credentials: 'include',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  // ---- Check platform access (tenant Owner only) ----
+  async function checkAccess() {
+    try {
+      const data = await apiGet('/auth/me');
+      const userData = data.data || {};
+      const userObj = userData.user || {};
+      currentActor = userObj;
+
+      // Tenant Owner role check — distinct from Master roles
+      const userRole = userObj.role || currentActor.role;
+      isOwner = userRole === 'OWNER';
+
+      if (!isOwner) {
+        showUnauthorized();
+        return false;
+      }
+
+      // Tenant context comes exclusively from server — never from client
+      tenantContext = userData.effectiveRole ? null : null;
+      // Tenant ID is carried in the JWT via tenantCarry middleware; auth/me
+      // exposes effectiveRole/effectivePermissions but not tenantId directly.
+      // The tenant context is available server-side for all API calls.
+      renderUser(userObj);
+      renderNav();
+      return true;
+    } catch (err) {
+      console.warn('Owner Workspace: access check failed', err.message);
+      showUnauthorized();
+      return false;
+    }
+  }
+
+  function showUnauthorized() {
+    document.getElementById('owUnauthorized').style.display = 'flex';
+    document.getElementById('owContent').style.display = 'none';
+  }
+
+  function renderUser(actor) {
+    const el = document.getElementById('owUser');
+    const initials = (actor.username || 'U').charAt(0).toUpperCase();
+    el.innerHTML =
+      '<div class="ow-user-avatar">' + initials + '</div>' +
+      '<div style="text-align:right;">' +
+      '<div style="font-size:13px; font-weight:600;">' + escapeHtml(actor.username) + '</div>' +
+      '<div style="font-size:11px; color:#6b7280;">مالك — مستأجر آمن (من الخادم)</div>' +
+      '</div>';
+  }
+
+  // ---- Render role-based navigation (tenant workflows only) ----
+  function renderNav() {
+    const nav = document.getElementById('owNav');
+    const items = [
+      { id: 'overview', label: t('owner_cc_overview', 'نظرة عامة'), icon: 'ti-layout-2', href: '#' },
+      { id: 'sales', label: t('owner_cc_sales', 'المبيعات'), icon: 'ti-shopping-cart', href: '#' },
+      { id: 'purchases', label: t('owner_cc_purchases', 'المشتريات'), icon: 'ti-truck', href: '#' },
+      { id: 'inventory', label: t('owner_cc_inventory', 'المخزون'), icon: 'ti-box', href: '#' },
+      { id: 'customers', label: t('owner_cc_customers', 'العملاء'), icon: 'ti-users', href: '#' },
+      { id: 'suppliers', label: t('owner_cc_suppliers', 'الموردون'), icon: 'ti-building', href: '#' },
+      { id: 'employees', label: t('owner_cc_employees', 'الموظفون'), icon: 'ti-user-check', href: '#' },
+      { id: 'reports', label: t('owner_cc_reports', 'التقارير'), icon: 'ti-file-text', href: '#' },
+      { id: 'settings', label: t('owner_cc_settings', 'إعدادات العمل'), icon: 'ti-settings', href: '#' }
+    ];
+
+    let html = '<div class="ow-nav-section-title" data-i18n="owner_cc_nav_workflows">سير العمل</div>';
+    items.forEach(item => {
+      html += '<a class="ow-nav-item" href="' + escapeHtml(item.href) + '" data-i18n="' + item.label.replace(/[^a-z0-9_]/gi,'_') + '">' +
+        '<i class="ti ' + escapeHtml(item.icon) + '"></i>' +
+        '<span>' + escapeHtml(item.label) + '</span>' +
+        '</a>';
+    });
+    nav.innerHTML = html;
+  }
+
+  // ---- Render company/branch context ----
+  async function renderCompany() {
+    const grid = document.getElementById('owCompanyGrid');
+    const actor = currentActor || {};
+    let html = '';
+
+    html += '<div class="ow-card">' +
+      '<div class="ow-card-title" data-i18n="owner_cc_company_name">اسم الشركة</div>' +
+      '<div class="ow-card-value">' + escapeHtml(actor.companyName || 'المستأجر الحالي') + '</div>' +
+      '<div style="font-size:11px; color:#6b7280; margin-top:6px;">المستأجر من جلسة الدخول (غير قابل للتغيير من المتصفح)</div>' +
+      '</div>';
+
+    html += '<div class="ow-card">' +
+      '<div class="ow-card-title" data-i18n="owner_cc_role">دور المستخدم</div>' +
+      '<div class="ow-card-value">' + escapeHtml(actor.role || 'OWNER') + '</div>' +
+      '<div style="font-size:11px; color:#6b7280; margin-top:6px;">دور مستأجر — منفصل عن أدوار المنصة الرئيسية</div>' +
+      '</div>';
+
+    grid.innerHTML = html;
+  }
+
+  // ---- Render business overview stats ----
+  async function renderOverview() {
+    const statsPromises = [
+      apiGet('/dashboard/stats').catch(() => null),
+      apiGet('/sales/stats').catch(() => null),
+      apiGet('/purchases/stats').catch(() => null),
+      apiGet('/inventory/stats').catch(() => null),
+      apiGet('/customers/stats').catch(() => null),
+      apiGet('/employees/stats').catch(() => null)
+    ];
+
+    const [dashboardStats, salesStats, purchaseStats, inventoryStats, customersStats, employeesStats] = await Promise.all(statsPromises);
+
+    const grid = document.getElementById('owStatsGrid');
+    const cards = [];
+
+    // Dashboard entries
+    if (dashboardStats && dashboardStats.data) {
+      cards.push({
+        title: t('owner_cc_dashboard_entries', 'مدخلات اللوحة'),
+        value: dashboardStats.data.count !== null && dashboardStats.data.count !== undefined ? dashboardStats.data.count : null,
+        subtitle: t('owner_cc_dashboard_entries_sub', 'من لوحة التحكم'),
+        icon: 'ti-layout-2'
+      });
+    }
+
+    // Sales
+    if (salesStats && salesStats.data) {
+      cards.push({
+        title: t('owner_cc_sales_total', 'إجمالي المبيعات'),
+        value: salesStats.data.totalSales !== null && salesStats.data.totalSales !== undefined ? salesStats.data.totalSales : null,
+        subtitle: t('owner_cc_sales_total_sub', 'مبيعات المنصة'),
+        icon: 'ti-shopping-cart'
+      });
+    }
+
+    // Purchases
+    if (purchaseStats && purchaseStats.data) {
+      cards.push({
+        title: t('owner_cc_purchases_total', 'إجمالي المشتريات'),
+        value: purchaseStats.data.totalPurchases !== null && purchaseStats.data.totalPurchases !== undefined ? purchaseStats.data.totalPurchases : null,
+        subtitle: t('owner_cc_purchases_total_sub', 'من كتالوج المشتريات'),
+        icon: 'ti-truck'
+      });
+    }
+
+    // Inventory
+    if (inventoryStats && inventoryStats.data) {
+      cards.push({
+        title: t('owner_cc_inventory_total', 'أصناف المخزون'),
+        value: inventoryStats.data.totalItems !== null && inventoryStats.data.totalItems !== undefined ? inventoryStats.data.totalItems : null,
+        subtitle: t('owner_cc_inventory_total_sub', 'أصناف في المخزون'),
+        icon: 'ti-box'
+      });
+    }
+
+    // Customers
+    if (customersStats && customersStats.data) {
+      cards.push({
+        title: t('owner_cc_customers_total', 'إجمالي العملاء'),
+        value: customersStats.data.totalCustomers !== null && customersStats.data.totalCustomers !== undefined ? customersStats.data.totalCustomers : null,
+        subtitle: t('owner_cc_customers_total_sub', 'عملاء مسجلون'),
+        icon: 'ti-users'
+      });
+    }
+
+    // Employees
+    if (employeesStats && employeesStats.data) {
+      cards.push({
+        title: t('owner_cc_employees_total', 'إجمالي الموظفين'),
+        value: employeesStats.data.totalEmployees !== null && employeesStats.data.totalEmployees !== undefined ? employeesStats.data.totalEmployees : null,
+        subtitle: t('owner_cc_employees_total_sub', 'موظفون مسجلون'),
+        icon: 'ti-user-check'
+      });
+    }
+
+    let html = '';
+    cards.forEach(card => {
+      const showValue = card.value !== null && card.value !== undefined;
+      html += '<div class="ow-card">' +
+        '<div class="ow-card-title" data-i18n="' + card.title.replace(/[^a-z0-9_]/gi,'_') + '">' + card.title + '</div>' +
+        (showValue
+          ? '<div class="ow-card-value">' + card.value + '</div>'
+          : '<div class="ow-card-value ow-card-unavailable">—</div>') +
+        '<div style="font-size:12px; color:#6b7280; margin-top:6px;" data-i18n="' + card.subtitle.replace(/[^a-z0-9_]/gi,'_') + '">' + card.subtitle + '</div>' +
+        '<div style="margin-top:12px;"><i class="ti ' + card.icon + '" style="opacity:0.3;"></i></div>' +
+        '</div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  // ---- Render service catalog (My Services) ----
+  async function renderServices() {
+    try {
+      const data = await apiGet('/services/catalog');
+      const activities = data.data && data.data.activities ? data.data.activities : [];
+      // Owner sees tenant-scoped services only (not master/internal unless catalog metadata permits)
+      const tenantServices = activities.filter(a => a.scope === 'tenant');
+
+      const grid = document.getElementById('owServicesGrid');
+      let html = '';
+
+      if (tenantServices.length > 0) {
+        tenantServices.slice(0, 8).forEach(svc => {
+          html += '<div class="ow-card">' +
+            '<div class="ow-card-title">' + escapeHtml(svc.name || svc.title || 'خدمة غير معروفة') + '</div>' +
+            '<div style="font-size:12px; color:#6b7280;">' + escapeHtml(svc.scope || 'tenant') + '</div>' +
+            '<div style="font-size:11px; color:#6b7280; margin-top:6px;">' + (svc.status || t('owner_cc_status_available', 'متاح')) + '</div>' +
+            '</div>';
+        });
+      } else {
+        html = '<div class="ow-card"><div class="ow-card-title" data-i18n="owner_cc_no_services">لا توجد خدمات متاحة</div></div>';
+      }
+      grid.innerHTML = html;
+    } catch (err) {
+      console.warn('Owner Workspace: services load failed', err.message);
+      document.getElementById('owServicesGrid').innerHTML =
+        '<div class="ow-card"><div class="ow-card-title" data-i18n="owner_cc_services_unavailable">بيانات الخدمات غير متوفرة</div></div>';
+    }
+  }
+
+  // ---- Render workflow navigation cards ----
+  function renderWorkflowCards() {
+    const grid = document.getElementById('owWorkflowGrid');
+    const cards = [
+      { label: t('owner_cc_workflow_sales', 'المبيعات'), icon: 'ti-shopping-cart', href: '#' },
+      { label: t('owner_cc_workflow_purchases', 'المشتريات'), icon: 'ti-truck', href: '#' },
+      { label: t('owner_cc_workflow_inventory', 'المخزون'), icon: 'ti-box', href: '#' },
+      { label: t('owner_cc_workflow_customers', 'العملاء'), icon: 'ti-users', href: '#' },
+      { label: t('owner_cc_workflow_suppliers', 'الموردون'), icon: 'ti-building', href: '#' },
+      { label: t('owner_cc_workflow_employees', 'الموظفون'), icon: 'ti-user-check', href: '#' },
+      { label: t('owner_cc_workflow_reports', 'التقارير'), icon: 'ti-file-text', href: '#' },
+      { label: t('owner_cc_workflow_settings', 'الإعدادات'), icon: 'ti-settings', href: '#' }
+    ];
+
+    let html = '';
+    cards.forEach(c => {
+      html += '<div class="ow-workflow-card" onclick="location.href=\'' + c.href + '\'>' +
+        '<i class="ti ' + c.icon + '"></i>' +
+        '<div class="ow-workflow-card-label">' + escapeHtml(c.label) + '</div>' +
+        '</div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  // ---- Render platform destinations (five-destination architecture) ----
+  function renderPlatformDestinations() {
+    const grid = document.getElementById('owPlatformGrid');
+    const cards = [
+      { label: t('owner_cc_platform_games', 'ألعاب أونلاين'), icon: 'ti-gamepad-2', href: '../online-games/index.html', public: true },
+      { label: t('owner_cc_platform_reels', 'ريلز تيك توك'), icon: 'ti-video', href: '../media-reels.html', public: true },
+      { label: t('owner_cc_platform_store', 'المتجر'), icon: 'ti-shopping-cart', href: '../store.html', public: true },
+      { label: t('owner_cc_platform_marketplace', 'السوق'), icon: 'ti-store-2', href: '../marketplace/', public: true },
+      { label: t('owner_cc_platform_my_services', 'خدماتي'), icon: 'ti-layout-dashboard', href: '../services.html', public: false }
+    ];
+
+    let html = '';
+    cards.forEach(c => {
+      html += '<div class="ow-card" style="cursor:pointer;" onclick="location.href=\'' + c.href + '\'>' +
+        '<div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">' +
+        '<i class="ti ' + c.icon + '" style="font-size:24px; color:var(--omni-primary);"></i>' +
+        '<div style="font-size:15px; font-weight:600;">' + escapeHtml(c.label) + '</div>' +
+        '</div>' +
+        (c.public
+          ? '<div style="font-size:11px; color:#059669; text-transform:uppercase; letter-spacing:0.5px;">وجهه عامة</div>'
+          : '<div style="font-size:11px; color:#6b7280;">مصادقة مطلوبة</div>') +
+        '</div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  // ---- Init ----
+  function init() {
+    document.documentElement.setAttribute('dir', 'rtl');
+    document.documentElement.lang = 'ar';
+
+    const toggle = document.getElementById('owMenuToggle');
+    const sidebar = document.getElementById('owSidebar');
+    toggle.addEventListener('click', function () {
+      sidebar.classList.toggle('open');
+    });
+
+    document.getElementById('owNav').addEventListener('click', function (e) {
+      if (e.target.closest('.ow-nav-item')) {
+        sidebar.classList.remove('open');
+      }
+    });
+
+    if (window.tabler) {
+      window.tabler.init(document.body);
+    }
+
+    checkAccess().then(granted => {
+      if (granted) {
+        document.getElementById('owUnauthorized').style.display = 'none';
+        document.getElementById('owContent').style.display = 'block';
+        renderCompany();
+        renderOverview();
+        renderServices();
+        renderWorkflowCards();
+        renderPlatformDestinations();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+</body>
+</html>

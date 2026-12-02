@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="manager-workspace">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniStore — مساحة عمل المدير</title>
+
+<!-- OmniStore core (existing) -->
+<link rel="stylesheet" href="platform/platform.css">
+<link rel="stylesheet" href="platform/omni-design.css">
+<script src="platform/omni-i18n.js"></script>
+<script src="platform/i18n/platform.dict.js"></script>
+<script src="platform/ui/omnistore-workspace.js"></script>
+<script src="platform/ui/omnistore-workspace-engine.js"></script>
+
+<!-- Tabler v1.8.0 (MIT) — reused from Master pilot, isolated to this page -->
+<link rel="stylesheet" href="platform/master/tabler.rtl.min.css">
+<script defer src="platform/master/tabler.min.js"></script>
+<script defer src="platform/master/tabler-icons.min.js"></script>
+
+<!-- Manager workspace scoped styles — no global impact -->
+<style>
+  html[data-omni-section="manager-workspace"] {
+    --omni-bg: #f3f4f6;
+    --omni-surface: #ffffff;
+    --omni-text: #1f2937;
+    --omni-primary: #059669;
+  }
+  html[data-omni-section="manager-workspace"] body {
+    background: var(--omni-bg);
+    color: var(--omni-text);
+    font-family: "IBM Plex Sans Arabic", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  html[data-omni-section="manager-workspace"] .mg-sidebar {
+    position: fixed; top: 0; bottom: 0; right: 0; width: 250px;
+    background: var(--omni-surface); border-left: 1px solid #e5e7eb;
+    z-index: 1000; transform: translateX(100%); transition: transform 0.28s ease;
+  }
+  html[data-omni-section="manager-workspace"] .mg-sidebar.open { transform: translateX(0); }
+  html[data-omni-section="manager-workspace"] .mg-main { margin-right: 250px; padding: 24px; }
+  @media (max-width: 992px) {
+    html[data-omni-section="manager-workspace"] .mg-main { margin-right: 0; }
+    html[data-omni-section="manager-workspace"] .mg-sidebar { width: 100%; }
+  }
+  html[data-omni-section="manager-workspace"] .mg-brand {
+    display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid #e5e7eb;
+  }
+  html[data-omni-section="manager-workspace"] .mg-brand .ti { font-size: 24px; color: var(--omni-primary); }
+  html[data-omni-section="manager-workspace"] .mg-brand-text { font-weight: 700; font-size: 18px; letter-spacing: -0.5px; }
+  html[data-omni-section="manager-workspace"] .mg-nav { padding: 12px; }
+  html[data-omni-section="manager-workspace"] .mg-nav-section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; padding: 8px 20px 4px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-nav-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px;
+    color: #6b7280; text-decoration: none; transition: all 0.16s ease; font-size: 14px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-nav-item:hover { background: #ecfdf5; color: var(--omni-primary); }
+  html[data-omni-section="manager-workspace"] .mg-nav-item.active { background: var(--omni-primary); color: #fff; }
+  html[data-omni-section="manager-workspace"] .mg-nav-item .ti { width: 20px; }
+  html[data-omni-section="manager-workspace"] .mg-topbar {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px 20px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-user { display: flex; align-items: center; gap: 10px; }
+  html[data-omni-section="manager-workspace"] .mg-user-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(to right, var(--omni-primary), #34d399);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: #fff;
+  }
+  html[data-omni-section="manager-workspace"] .mg-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-card {
+    background: var(--omni-surface); border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  html[data-omni-section="manager-workspace"] .mg-card:hover { border-color: var(--omni-primary); transform: translateY(-2px); }
+  html[data-omni-section="manager-workspace"] .mg-card-title {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; margin-bottom: 8px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-card-value { font-size: 28px; font-weight: 700; color: #111827; }
+  html[data-omni-section="manager-workspace"] .mg-card-subtitle { font-size: 12px; color: #6b7280; margin-top: 6px; }
+  html[data-omni-section="manager-workspace"] .mg-card-unavailable { color: #9ca3af; font-style: italic; }
+  html[data-omni-section="manager-workspace"] .mg-section { margin-bottom: 28px; }
+  html[data-omni-section="manager-workspace"] .mg-section-title {
+    font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+    border-radius: 10px; border: 1px solid #e5e7eb; background: var(--omni-surface);
+    color: #111827; text-decoration: none; font-size: 14px; cursor: pointer; transition: all 0.16s ease;
+  }
+  html[data-omni-section="manager-workspace"] .mg-btn:hover { border-color: var(--omni-primary); color: var(--omni-primary); }
+  html[data-omni-section="manager-workspace"] .mg-btn.primary { background: var(--omni-primary); border-color: var(--omni-primary); color: #fff; }
+  html[data-omni-section="manager-workspace"] .mg-btn.primary:hover { background: #047857; }
+  html[data-omni-section="manager-workspace"] .mg-menu-toggle { display: none; background: none; border: none; color: #111827; font-size: 20px; cursor: pointer; }
+  @media (max-width: 992px) { html[data-omni-section="manager-workspace"] .mg-menu-toggle { display: block; } }
+  html[data-omni-section="manager-workspace"] .mg-unauthorized {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 60vh; text-align: center; padding: 40px 20px;
+  }
+  html[data-omni-section="manager-workspace"] .mg-unauthorized .ti { font-size: 64px; color: #9ca3af; margin-bottom: 16px; }
+  html[data-omni-section="manager-workspace"] .mg-loading, html[data-omni-section="manager-workspace"] .mg-empty {
+    color: #6b7280; font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="mg-sidebar" id="mgSidebar">
+  <div class="mg-brand">
+    <i class="ti ti-user-check"></i>
+    <span class="mg-brand-text">مساحة عمل المدير</span>
+  </div>
+  <nav class="mg-nav" id="mgNav"></nav>
+</aside>
+
+<!-- Main content -->
+<main class="mg-main">
+  <header class="mg-topbar">
+    <button class="mg-menu-toggle" id="mgMenuToggle" aria-label="فتح القائمة">
+      <i class="ti ti-menu-burger"></i>
+    </button>
+    <div class="mg-user" id="mgUser"></div>
+  </header>
+
+  <!-- Unauthorized state -->
+  <div class="mg-unauthorized" id="mgUnauthorized" style="display:none;">
+    <i class="ti ti-shield-off"></i>
+    <h2 data-i18n="manager_cc_unauthorized_title">غير مصرح لك بالدخول</h2>
+    <p data-i18n="manager_cc_unauthorized_sub">هذه مساحة عمل مخصصة للمدراء فقط.</p>
+  </div>
+
+  <!-- Content -->
+  <div id="mgContent" style="display:none;">
+    <section class="mg-section">
+      <h2 class="mg-section-title" data-i18n="manager_cc_overview">نظرة عامة على العمليات</h2>
+      <div class="mg-grid" id="mgStatsGrid"></div>
+    </section>
+    <section class="mg-section">
+      <h2 class="mg-section-title" data-i18n="manager_cc_sales">المبيعات</h2>
+      <div class="mg-grid" id="mgSalesGrid"></div>
+    </section>
+    <section class="mg-section">
+      <h2 class="mg-section-title" data-i18n="manager_cc_purchases">المشتريات</h2>
+      <div class="mg-grid" id="mgPurchasesGrid"></div>
+    </section>
+    <section class="mg-section">
+      <h2 class="mg-section-title" data-i18n="manager_cc_inventory">المخزون</h2>
+      <div class="mg-grid" id="mgInventoryGrid"></div>
+    </section>
+  </div>
+
+  <footer style="padding: 40px 20px; text-align: center; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">
+    OmniStore Platform — مساحة عمل المدير (نسخة أولية)<br>
+    Tabler v1.8.0 (MIT) — تم إعادة استخدام المكونات من مركز التحكم الرئيسي
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const ENGINE = window.OmniWorkspaceEngine;
+  const t = ENGINE.t;
+  const escapeHtml = ENGINE.escapeHtml;
+  const apiGet = ENGINE.apiGet;
+
+  ENGINE.setRTL();
+  ENGINE.initTabler();
+  ENGINE.initSidebar('mgMenuToggle', 'mgSidebar', 'mgNav');
+
+  ENGINE.checkAccess(
+    ['MANAGER'],
+    function (actor, userData) {
+      document.getElementById('mgUnauthorized').style.display = 'none';
+      document.getElementById('mgContent').style.display = 'block';
+      ENGINE.renderUser(actor, 'mgUser');
+
+      ENGINE.renderNav([
+        { label: t('manager_cc_overview', 'نظرة عامة'), icon: 'ti-layout-2', href: '#', i18nKey: 'manager_cc_overview' },
+        { label: t('manager_cc_sales', 'المبيعات'), icon: 'ti-shopping-cart', href: '#', i18nKey: 'manager_cc_sales' },
+        { label: t('manager_cc_purchases', 'المشتريات'), icon: 'ti-truck', href: '#', i18nKey: 'manager_cc_purchases' },
+        { label: t('manager_cc_inventory', 'المخزون'), icon: 'ti-box', href: '#', i18nKey: 'manager_cc_inventory' },
+        { label: t('manager_cc_employees', 'الموظفون'), icon: 'ti-user-check', href: '#', i18nKey: 'manager_cc_employees' },
+        { label: t('manager_cc_reports', 'التقارير'), icon: 'ti-file-text', href: '#', i18nKey: 'manager_cc_reports' }
+      ], 'mgNav');
+
+      Promise.all([
+        apiGet('/dashboard/stats').catch(() => null),
+        apiGet('/sales/stats').catch(() => null),
+        apiGet('/purchases/stats').catch(() => null),
+        apiGet('/inventory/stats').catch(() => null)
+      ]).then(function (results) {
+        var cards = [];
+        if (results[0] && results[0].data) {
+          cards.push({ title: t('manager_cc_dashboard_entries', 'مدخلات اللوحة'), value: results[0].data.count, subtitle: t('manager_cc_dashboard_entries_sub', 'من لوحة التحكم'), icon: 'ti-layout-2', i18nKey: 'manager_cc_dashboard_entries', subtitleKey: 'manager_cc_dashboard_entries_sub' });
+        }
+        if (results[1] && results[1].data) {
+          cards.push({ title: t('manager_cc_total_sales', 'إجمالي المبيعات'), value: results[1].data.totalSales, subtitle: t('manager_cc_total_sales_sub', 'مبيعات المنصة'), icon: 'ti-shopping-cart', i18nKey: 'manager_cc_total_sales', subtitleKey: 'manager_cc_total_sales_sub' });
+        }
+        if (results[2] && results[2].data) {
+          cards.push({ title: t('manager_cc_total_purchases', 'إجمالي المشتريات'), value: results[2].data.totalPurchases, subtitle: t('manager_cc_total_purchases_sub', 'من كتالوج المشتريات'), icon: 'ti-truck', i18nKey: 'manager_cc_total_purchases', subtitleKey: 'manager_cc_total_purchases_sub' });
+        }
+        if (results[3] && results[3].data) {
+          cards.push({ title: t('manager_cc_total_items', 'أصناف المخزون'), value: results[3].data.totalItems, subtitle: t('manager_cc_total_items_sub', 'أصناف في المخزون'), icon: 'ti-box', i18nKey: 'manager_cc_total_items', subtitleKey: 'manager_cc_total_items_sub' });
+        }
+        ENGINE.renderStats(cards, 'mgStatsGrid');
+      });
+    },
+    function (actor) {
+      document.getElementById('mgUnauthorized').style.display = 'flex';
+      document.getElementById('mgContent').style.display = 'none';
+    }
+  );
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {});
+  }
+})();
+</script>
+
+</body>
+</html>

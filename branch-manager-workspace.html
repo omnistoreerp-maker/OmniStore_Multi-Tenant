@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="branch-manager-workspace">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniStore — مساحة عمل مدير الفرع</title>
+
+<!-- OmniStore core (existing) -->
+<link rel="stylesheet" href="platform/platform.css">
+<link rel="stylesheet" href="platform/omni-design.css">
+<script src="platform/omni-i18n.js"></script>
+<script src="platform/i18n/platform.dict.js"></script>
+<script src="platform/ui/omnistore-workspace.js"></script>
+<script src="platform/ui/omnistore-workspace-engine.js"></script>
+
+<!-- Tabler v1.8.0 (MIT) — reused from Master pilot, isolated to this page -->
+<link rel="stylesheet" href="platform/master/tabler.rtl.min.css">
+<script defer src="platform/master/tabler.min.js"></script>
+<script defer src="platform/master/tabler-icons.min.js"></script>
+
+<!-- Branch manager workspace scoped styles — no global impact -->
+<style>
+  html[data-omni-section="branch-manager-workspace"] {
+    --omni-bg: #f3f4f6;
+    --omni-surface: #ffffff;
+    --omni-text: #1f2937;
+    --omni-primary: #d97706;
+  }
+  html[data-omni-section="branch-manager-workspace"] body {
+    background: var(--omni-bg);
+    color: var(--omni-text);
+    font-family: "IBM Plex Sans Arabic", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-sidebar {
+    position: fixed; top: 0; bottom: 0; right: 0; width: 250px;
+    background: var(--omni-surface); border-left: 1px solid #e5e7eb;
+    z-index: 1000; transform: translateX(100%); transition: transform 0.28s ease;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-sidebar.open { transform: translateX(0); }
+  html[data-omni-section="branch-manager-workspace"] .bm-main { margin-right: 250px; padding: 24px; }
+  @media (max-width: 992px) {
+    html[data-omni-section="branch-manager-workspace"] .bm-main { margin-right: 0; }
+    html[data-omni-section="branch-manager-workspace"] .bm-sidebar { width: 100%; }
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-brand {
+    display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid #e5e7eb;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-brand .ti { font-size: 24px; color: var(--omni-primary); }
+  html[data-omni-section="branch-manager-workspace"] .bm-brand-text { font-weight: 700; font-size: 18px; letter-spacing: -0.5px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-nav { padding: 12px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-nav-section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; padding: 8px 20px 4px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-nav-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px;
+    color: #6b7280; text-decoration: none; transition: all 0.16s ease; font-size: 14px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-nav-item:hover { background: #fffbeb; color: var(--omni-primary); }
+  html[data-omni-section="branch-manager-workspace"] .bm-nav-item.active { background: var(--omni-primary); color: #fff; }
+  html[data-omni-section="branch-manager-workspace"] .bm-nav-item .ti { width: 20px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-topbar {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px 20px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-user { display: flex; align-items: center; gap: 10px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-user-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(to right, var(--omni-primary), #fcd34d);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: #fff;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-card {
+    background: var(--omni-surface); border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-card:hover { border-color: var(--omni-primary); transform: translateY(-2px); }
+  html[data-omni-section="branch-manager-workspace"] .bm-card-title {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; margin-bottom: 8px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-card-value { font-size: 28px; font-weight: 700; color: #111827; }
+  html[data-omni-section="branch-manager-workspace"] .bm-card-subtitle { font-size: 12px; color: #6b7280; margin-top: 6px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-card-unavailable { color: #9ca3af; font-style: italic; }
+  html[data-omni-section="branch-manager-workspace"] .bm-section { margin-bottom: 28px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-section-title {
+    font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+    border-radius: 10px; border: 1px solid #e5e7eb; background: var(--omni-surface);
+    color: #111827; text-decoration: none; font-size: 14px; cursor: pointer; transition: all 0.16s ease;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-btn:hover { border-color: var(--omni-primary); color: var(--omni-primary); }
+  html[data-omni-section="branch-manager-workspace"] .bm-btn.primary { background: var(--omni-primary); border-color: var(--omni-primary); color: #fff; }
+  html[data-omni-section="branch-manager-workspace"] .bm-btn.primary:hover { background: #b45309; }
+  html[data-omni-section="branch-manager-workspace"] .bm-menu-toggle { display: none; background: none; border: none; color: #111827; font-size: 20px; cursor: pointer; }
+  @media (max-width: 992px) { html[data-omni-section="branch-manager-workspace"] .bm-menu-toggle { display: block; } }
+  html[data-omni-section="branch-manager-workspace"] .bm-unauthorized {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 60vh; text-align: center; padding: 40px 20px;
+  }
+  html[data-omni-section="branch-manager-workspace"] .bm-unauthorized .ti { font-size: 64px; color: #9ca3af; margin-bottom: 16px; }
+  html[data-omni-section="branch-manager-workspace"] .bm-loading, html[data-omni-section="branch-manager-workspace"] .bm-empty {
+    color: #6b7280; font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="bm-sidebar" id="bmSidebar">
+  <div class="bm-brand">
+    <i class="ti ti-building-2"></i>
+    <span class="bm-brand-text">مساحة عمل مدير الفرع</span>
+  </div>
+  <nav class="bm-nav" id="bmNav"></nav>
+</aside>
+
+<!-- Main content -->
+<main class="bm-main">
+  <header class="bm-topbar">
+    <button class="bm-menu-toggle" id="bmMenuToggle" aria-label="فتح القائمة">
+      <i class="ti ti-menu-burger"></i>
+    </button>
+    <div class="bm-user" id="bmUser"></div>
+  </header>
+
+  <!-- Unauthorized state -->
+  <div class="bm-unauthorized" id="bmUnauthorized" style="display:none;">
+    <i class="ti ti-shield-off"></i>
+    <h2 data-i18n="branchmanager_cc_unauthorized_title">غير مصرح لك بالدخول</h2>
+    <p data-i18n="branchmanager_cc_unauthorized_sub">هذه مساحة عمل مخصصة لمديري الفروع فقط.</p>
+  </div>
+
+  <!-- Content -->
+  <div id="bmContent" style="display:none;">
+    <section class="bm-section">
+      <h2 class="bm-section-title" data-i18n="branchmanager_cc_overview">نظرة عامة على الفرع</h2>
+      <div class="bm-grid" id="bmStatsGrid"></div>
+    </section>
+    <section class="bm-section">
+      <h2 class="bm-section-title" data-i18n="branchmanager_cc_branch_sales">مبيعات الفرع</h2>
+      <div class="bm-grid" id="bmSalesGrid"></div>
+    </section>
+    <section class="bm-section">
+      <h2 class="bm-section-title" data-i18n="branchmanager_cc_branch_inventory">مخزون الفرع</h2>
+      <div class="bm-grid" id="bmInventoryGrid"></div>
+    </section>
+    <section class="bm-section">
+      <h2 class="bm-section-title" data-i18n="branchmanager_cc_branch_staff">موظفو الفرع</h2>
+      <div class="bm-grid" id="bmStaffGrid"></div>
+    </section>
+  </div>
+
+  <footer style="padding: 40px 20px; text-align: center; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">
+    OmniStore Platform — مساحة عمل مدير الفرع (نسخة أولية)<br>
+    Tabler v1.8.0 (MIT) — تم إعادة استخدام المكونات من مركز التحكم الرئيسي
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const ENGINE = window.OmniWorkspaceEngine;
+  const t = ENGINE.t;
+  const escapeHtml = ENGINE.escapeHtml;
+  const apiGet = ENGINE.apiGet;
+
+  ENGINE.setRTL();
+  ENGINE.initTabler();
+  ENGINE.initSidebar('bmMenuToggle', 'bmSidebar', 'bmNav');
+
+  ENGINE.checkAccess(
+    ['BRANCH_MANAGER'],
+    function (actor, userData) {
+      document.getElementById('bmUnauthorized').style.display = 'none';
+      document.getElementById('bmContent').style.display = 'block';
+      ENGINE.renderUser(actor, 'bmUser');
+
+      ENGINE.renderNav([
+        { label: t('branchmanager_cc_overview', 'نظرة عامة'), icon: 'ti-layout-2', href: '#', i18nKey: 'branchmanager_cc_overview' },
+        { label: t('branchmanager_cc_branch_sales', 'مبيعات الفرع'), icon: 'ti-shopping-cart', href: '#', i18nKey: 'branchmanager_cc_branch_sales' },
+        { label: t('branchmanager_cc_branch_inventory', 'مخزون الفرع'), icon: 'ti-box', href: '#', i18nKey: 'branchmanager_cc_branch_inventory' },
+        { label: t('branchmanager_cc_branch_staff', 'موظفو الفرع'), icon: 'ti-user-check', href: '#', i18nKey: 'branchmanager_cc_branch_staff' },
+        { label: t('branchmanager_cc_branch_reports', 'تقارير الفرع'), icon: 'ti-file-text', href: '#', i18nKey: 'branchmanager_cc_branch_reports' }
+      ], 'bmNav');
+
+      Promise.all([
+        apiGet('/dashboard/stats').catch(() => null),
+        apiGet('/sales/stats').catch(() => null),
+        apiGet('/inventory/stats').catch(() => null),
+        apiGet('/employees/stats').catch(() => null)
+      ]).then(function (results) {
+        var cards = [];
+        if (results[0] && results[0].data) {
+          cards.push({ title: t('branchmanager_cc_dashboard_entries', 'مدخلات اللوحة'), value: results[0].data.count, subtitle: t('branchmanager_cc_dashboard_entries_sub', 'من لوحة التحكم'), icon: 'ti-layout-2', i18nKey: 'branchmanager_cc_dashboard_entries', subtitleKey: 'branchmanager_cc_dashboard_entries_sub' });
+        }
+        if (results[1] && results[1].data) {
+          cards.push({ title: t('branchmanager_cc_branch_sales_total', 'إجمالي مبيعات الفرع'), value: results[1].data.totalSales, subtitle: t('branchmanager_cc_branch_sales_sub', 'من كتالوج المبيعات'), icon: 'ti-shopping-cart', i18nKey: 'branchmanager_cc_branch_sales_total', subtitleKey: 'branchmanager_cc_branch_sales_sub' });
+        }
+        if (results[2] && results[2].data) {
+          cards.push({ title: t('branchmanager_cc_branch_items', 'أصناف مخزون الفرع'), value: results[2].data.totalItems, subtitle: t('branchmanager_cc_branch_items_sub', 'أصناف في مخزون الفرع'), icon: 'ti-box', i18nKey: 'branchmanager_cc_branch_items', subtitleKey: 'branchmanager_cc_branch_items_sub' });
+        }
+        if (results[3] && results[3].data) {
+          cards.push({ title: t('branchmanager_cc_branch_employees', 'موظفو الفرع'), value: results[3].data.totalEmployees, subtitle: t('branchmanager_cc_branch_employees_sub', 'موظفون مسجلون'), icon: 'ti-user-check', i18nKey: 'branchmanager_cc_branch_employees', subtitleKey: 'branchmanager_cc_branch_employees_sub' });
+        }
+        ENGINE.renderStats(cards, 'bmStatsGrid');
+      });
+    },
+    function (actor) {
+      document.getElementById('bmUnauthorized').style.display = 'flex';
+      document.getElementById('bmContent').style.display = 'none';
+    }
+  );
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {});
+  }
+})();
+</script>
+
+</body>
+</html>

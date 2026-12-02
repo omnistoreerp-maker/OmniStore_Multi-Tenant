@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniStore — مركز التحكم الرئيسي</title>
+
+<!-- OmniStore core (existing) -->
+<link rel="stylesheet" href="../platform.css">
+<link rel="stylesheet" href="../omni-design.css">
+<script src="../omni-i18n.js"></script>
+<script src="../i18n/platform.dict.js"></script>
+<script src="../ui/omnistore-workspace.js"></script>
+
+<!-- Tabler v1.8.0 (MIT) — isolated to this pilot page only -->
+<link rel="stylesheet" href="tabler.rtl.min.css">
+<script defer src="tabler-icons.min.js"></script>
+<script defer src="tabler.min.js"></script>
+
+<!-- Pilot page-specific styles (scoped, no global impact) -->
+<style>
+  /* Scope Tabler to the pilot page only — no global CSS impact */
+  html[data-omni-section="master-cc"] .tblr-nav-link,
+  html[data-omni-section="master-cc"] .tblr-card,
+  html[data-omni-section="master-cc"] .tblr-btn {
+    box-sizing: border-box;
+  }
+
+  /* Master Control Center branding — OmniStore purple palette */
+  html[data-omni-section="master-cc"] {
+    --omni-bg: #0a0716;
+    --omni-surface: rgba(23, 16, 45, 0.72);
+    --omni-text: #ece9f7;
+    --omni-primary: #7c5cf0;
+  }
+
+  html[data-omni-section="master-cc"] body {
+    background: var(--omni-bg);
+    color: var(--omni-text);
+    font-family: "IBM Plex Sans Arabic", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  /* Sidebar — RTL aware */
+  html[data-omni-section="master-cc"] .cc-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 260px;
+    background: var(--omni-surface);
+    border-left: 1px solid rgba(167, 139, 250, 0.16);
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.28s ease;
+  }
+  html[data-omni-section="master-cc"] .cc-sidebar.open {
+    transform: translateX(0);
+  }
+
+  html[data-omni-section="master-cc"] .cc-main {
+    margin-right: 260px;
+    padding: 24px;
+  }
+
+  @media (max-width: 992px) {
+    html[data-omni-section="master-cc"] .cc-main {
+      margin-right: 0;
+    }
+    html[data-omni-section="master-cc"] .cc-sidebar {
+      width: 100%;
+    }
+  }
+
+  /* Brand */
+  html[data-omni-section="master-cc"] .cc-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  }
+  html[data-omni-section="master-cc"] .cc-brand .ti {
+    font-size: 24px;
+    color: var(--omni-primary);
+  }
+  html[data-omni-section="master-cc"] .cc-brand-text {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+
+  /* Nav */
+  html[data-omni-section="master-cc"] .cc-nav {
+    padding: 12px;
+  }
+  html[data-omni-section="master-cc"] .cc-nav-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #a79dc9;
+    padding: 8px 20px 4px;
+  }
+  html[data-omni-section="master-cc"] .cc-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    color: #a79dc9;
+    text-decoration: none;
+    transition: all 0.16s ease;
+    font-size: 14px;
+  }
+  html[data-omni-section="master-cc"] .cc-nav-item:hover {
+    background: rgba(124, 92, 240, 0.08);
+    color: #ece9f7;
+  }
+  html[data-omni-section="master-cc"] .cc-nav-item.active {
+    background: var(--omni-primary);
+    color: #fff;
+  }
+  html[data-omni-section="master-cc"] .cc-nav-item .ti {
+    width: 20px;
+  }
+
+  /* Topbar */
+  html[data-omni-section="master-cc"] .cc-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px 20px;
+  }
+  html[data-omni-section="master-cc"] .cc-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  html[data-omni-section="master-cc"] .cc-user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(to right, var(--omni-primary), #a78bfa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+  }
+
+  /* Cards */
+  html[data-omni-section="master-cc"] .cc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  html[data-omni-section="master-cc"] .cc-card {
+    background: var(--omni-surface);
+    border: 1px solid rgba(167, 139, 250, 0.12);
+    border-radius: 14px;
+    padding: 20px;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  html[data-omni-section="master-cc"] .cc-card:hover {
+    border-color: rgba(124, 92, 240, 0.4);
+    transform: translateY(-2px);
+  }
+  html[data-omni-section="master-cc"] .cc-card-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #a79dc9;
+    margin-bottom: 8px;
+  }
+  html[data-omni-section="master-cc"] .cc-card-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #ece9f7;
+  }
+  html[data-omni-section="master-cc"] .cc-card-unavailable {
+    color: #a79dc9;
+    font-style: italic;
+  }
+
+  /* Sections */
+  html[data-omni-section="master-cc"] .cc-section {
+    margin-bottom: 28px;
+  }
+  html[data-omni-section="master-cc"] .cc-section-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Buttons */
+  html[data-omni-section="master-cc"] .cc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    background: var(--omni-surface);
+    color: #ece9f7;
+    text-decoration: none;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  html[data-omni-section="master-cc"] .cc-btn:hover {
+    border-color: rgba(124, 92, 240, 0.5);
+    background: rgba(124, 92, 240, 0.1);
+  }
+  html[data-omni-section="master-cc"] .cc-btn.primary {
+    background: var(--omni-primary);
+    border-color: var(--omni-primary);
+  }
+  html[data-omni-section="master-cc"] .cc-btn.primary:hover {
+    background: #6d28d9;
+  }
+
+  /* Mobile menu toggle */
+  html[data-omni-section="master-cc"] .cc-menu-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: #ece9f7;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  @media (max-width: 992px) {
+    html[data-omni-section="master-cc"] .cc-menu-toggle {
+      display: block;
+    }
+  }
+
+  /* Unauthorized state */
+  html[data-omni-section="master-cc"] .cc-unauthorized {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+    padding: 40px 20px;
+  }
+  html[data-omni-section="master-cc"] .cc-unauthorized .ti {
+    font-size: 64px;
+    color: #a79dc9;
+    margin-bottom: 16px;
+  }
+
+  /* Loading state */
+  html[data-omni-section="master-cc"] .cc-loading {
+    color: #a79dc9;
+    font-style: italic;
+  }
+  html[data-omni-section="master-cc"] .cc-empty {
+    color: #a79dc9;
+    font-style: italic;
+  }
+</style>
+</head>
+<body data-omni-section="master-cc">
+
+<!-- Sidebar (offcanvas on mobile) -->
+<aside class="cc-sidebar" id="ccSidebar">
+  <div class="cc-brand">
+    <i class="ti ti-layers"></i>
+    <span class="cc-brand-text">مركز التحكم الرئيسي</span>
+  </div>
+  <nav class="cc-nav" id="ccNav">
+    <!-- Populated by JS based on role -->
+  </nav>
+</aside>
+
+<!-- Main content -->
+<main class="cc-main">
+  <header class="cc-topbar">
+    <button class="cc-menu-toggle" id="ccMenuToggle" aria-label="فتح القائمة">
+      <i class="ti ti-menu-burger"></i>
+    </button>
+    <div class="cc-user" id="ccUser">
+      <!-- Populated by JS -->
+    </div>
+  </header>
+
+  <!-- Unauthorized state (hidden by default) -->
+  <div class="cc-unauthorized" id="ccUnauthorized" style="display:none;">
+    <i class="ti ti-shield-off"></i>
+    <h2 data-i18n="master_cc_unauthorized_title">غير مصرح لك بالدخول</h2>
+    <p data-i18n="master_cc_unauthorized_sub">هذا المكان مخصص لمديري المنصة فقط.</p>
+  </div>
+
+  <!-- Content (hidden until auth verified) -->
+  <div id="ccContent" style="display:none;">
+    <section class="cc-section">
+      <h2 class="cc-section-title" data-i18n="master_cc_overview">نظرة عامة على المنصة</h2>
+      <div class="cc-grid" id="ccStatsGrid">
+        <!-- Stats cards populated by JS -->
+      </div>
+    </section>
+
+    <section class="cc-section">
+      <h2 class="cc-section-title" data-i18n="master_cc_services">خدمات المنصة</h2>
+      <div class="cc-grid" id="ccServicesGrid">
+        <!-- Service cards populated by JS -->
+      </div>
+    </section>
+
+    <section class="cc-section">
+      <h2 class="cc-section-title" data-i18n="master_cc_navigation">التنقل الرئيسي</h2>
+      <div class="cc-grid" id="ccNavGrid">
+        <!-- Navigation cards populated by JS -->
+      </div>
+    </section>
+  </div>
+
+  <footer style="padding: 40px 20px; text-align: center; border-top: 1px solid rgba(167, 139, 250, 0.12); color: #a79dc9; font-size: 13px;">
+    OmniStore Platform — مركز التحكم الرئيسي (نسخة أولية)<br>
+    Tabler v1.8.0 (MIT) — تم إعادة استخدام المكونات فقط
+  </footer>
+</main>
+
+<script>
+/* OmniStore Master Control Center — Pilot Page Logic
+ *
+ * Reuses:
+ *   - platform/ui/omnistore-workspace.js (role resolution hints)
+ *   - platform/omni-i18n.js + platform/i18n/platform.dict.js (translations)
+ *   - /api/v1/platform/control-center/access (role + permissions, server-authorized)
+ *   - /api/v1/platform/control-center/dashboard (real platform metrics)
+ *   - /api/v1/services/catalog (44 classified service activities)
+ *
+ * Auth: reuses existing cookie-based JWT session. No new auth mechanism.
+ */
+
+(function () {
+  'use strict';
+
+  const API_BASE = '/api/v1';
+  let currentActor = null;
+  let isMaster = false;
+
+  // ---- i18n helper ----
+  function t(key, fallback) {
+    if (window.OmniLang && window.OmniLang.t) {
+      return window.OmniLang.t(key) || fallback || key;
+    }
+    return fallback || key;
+  }
+
+  // ---- Fetch with auth (reuses existing cookie session) ----
+  async function apiGet(path) {
+    const res = await fetch(API_BASE + path, {
+      credentials: 'include',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  // ---- Check platform access ----
+  async function checkAccess() {
+    try {
+      const data = await apiGet('/platform/control-center/access');
+      currentActor = data.data;
+      if (!currentActor) {
+        showUnauthorized();
+        return false;
+      }
+      isMaster = currentActor.platformRole === 'MASTER_OWNER' || currentActor.platformRole === 'PLATFORM_ADMIN';
+      if (!isMaster) {
+        showUnauthorized();
+        return false;
+      }
+      renderUser(currentActor);
+      renderNav(currentActor.permissions || []);
+      return true;
+    } catch (err) {
+      console.warn('Master CC: access check failed', err.message);
+      showUnauthorized();
+      return false;
+    }
+  }
+
+  function showUnauthorized() {
+    document.getElementById('ccUnauthorized').style.display = 'flex';
+    document.getElementById('ccContent').style.display = 'none';
+  }
+
+  function renderUser(actor) {
+    const el = document.getElementById('ccUser');
+    const initials = (actor.username || 'U').charAt(0).toUpperCase();
+    el.innerHTML =
+      '<div class="cc-user-avatar">' + initials + '</div>' +
+      '<div style="text-align:right;">' +
+      '<div style="font-size:13px; font-weight:600;">' + escapeHtml(actor.username) + '</div>' +
+      '<div style="font-size:11px; color:#a79dc9;">' + actor.platformRole + '</div>' +
+      '</div>';
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]));
+  }
+
+  // ---- Render role-based navigation ----
+  function renderNav(permissions) {
+    const nav = document.getElementById('ccNav');
+    const items = [];
+
+    // Master-only navigation groups
+    items.push({
+      title: t('master_cc_nav_platform', 'إدارة المنصة'),
+      items: [
+        { id: 'access', label: t('master_cc_access', 'وصول المنصة'), icon: 'ti-shield-check', href: '#' },
+        { id: 'dashboard', label: t('master_cc_dashboard', 'لوحة القياسات'), icon: 'ti-bar-chart-2', href: '#' },
+        { id: 'team', label: t('master_cc_team', 'فريق المنصة'), icon: 'ti-users', href: '#' }
+      ]
+    });
+    items.push({
+      title: t('master_cc_nav_catalog', 'الكتالوج'),
+      items: [
+        { id: 'catalog', label: t('master_cc_catalog', 'كتالوج المحتوى'), icon: 'ti-file', href: '#' }
+      ]
+    });
+    items.push({
+      title: t('master_cc_nav_public', 'الوجهات العامة'),
+      items: [
+        { id: 'games', label: t('games', 'ألعاب أونلاين'), icon: 'ti-gamepad-2', href: '../games.html' },
+        { id: 'reels', label: t('master_cc_reels', 'ريلز تيك توك'), icon: 'ti-video', href: '../media-reels.html' },
+        { id: 'store', label: t('master_cc_store', 'المتجر'), icon: 'ti-shopping-cart', href: '../store.html' },
+        { id: 'marketplace', label: t('marketplace', 'السوق'), icon: 'ti-store-2', href: '../marketplace/' },
+        { id: 'myservices', label: t('master_cc_my_services', 'خدماتي'), icon: 'ti-layout-dashboard', href: '../services.html' }
+      ]
+    });
+
+    let html = '';
+    items.forEach(group => {
+      html += '<div class="cc-nav-section-title" data-i18n="' + group.title.replace(/[^a-z0-9_]/gi,'_') + '">' + group.title + '</div>';
+      group.items.forEach(item => {
+        html += '<a class="cc-nav-item" href="' + escapeHtml(item.href) + '" data-i18n="' + item.label.replace(/[^a-z0-9_]/gi,'_') + '">' +
+          '<i class="ti ' + escapeHtml(item.icon) + '"></i>' +
+          '<span>' + escapeHtml(item.label) + '</span>' +
+          '</a>';
+      });
+    });
+    nav.innerHTML = html;
+  }
+
+  // ---- Render platform overview stats ----
+  async function renderOverview() {
+    try {
+      const data = await apiGet('/platform/control-center/dashboard');
+      const d = data.data || {};
+
+      const grid = document.getElementById('ccStatsGrid');
+      const cards = [];
+
+      // Active services
+      const activeServices = d.activeServices;
+      cards.push({
+        title: t('master_cc_active_services', 'الخدمات النشطة'),
+        value: activeServices && Array.isArray(activeServices) ? activeServices.length : null,
+        subtitle: t('master_cc_active_services_sub', 'من كتالوج المنصة'),
+        icon: 'ti-plug-2'
+      });
+
+      // Online users
+      cards.push({
+        title: t('master_cc_online_users', 'المتصلون الآن'),
+        value: d.onlineCount !== null && d.onlineCount !== undefined ? d.onlineCount : null,
+        subtitle: t('master_cc_online_users_sub', 'مستخدمون نشطون على المنصة'),
+        icon: 'ti-users-1'
+      });
+
+      // Platform summary (companies, etc.)
+      if (d.summary) {
+        cards.push({
+          title: t('master_cc_companies', 'الشركات النشطة'),
+          value: d.summary.companies !== null && d.summary.companies !== undefined ? d.summary.companies : null,
+          subtitle: t('master_cc_companies_sub', 'شركات نشطة على المنصة'),
+          icon: 'ti-building-2'
+        });
+        cards.push({
+          title: t('master_cc_users', 'المستخدمون المسجلون'),
+          value: d.summary.users !== null && d.summary.users !== undefined ? d.summary.users : null,
+          subtitle: t('master_cc_users_sub', 'حسابات مسجلة على المنصة'),
+          icon: 'ti-user-check'
+        });
+      }
+
+      let html = '';
+      cards.forEach(card => {
+        const showValue = card.value !== null && card.value !== undefined;
+        html += '<div class="cc-card">' +
+          '<div class="cc-card-title" data-i18n="' + card.title.replace(/[^a-z0-9_]/gi,'_') + '">' + card.title + '</div>' +
+          (showValue
+            ? '<div class="cc-card-value">' + card.value + '</div>'
+            : '<div class="cc-card-value cc-card-unavailable" data-i18n="master_cc_unavailable">غير متوفر</div>') +
+          '<div style="font-size:12px; color:#a79dc9; margin-top:6px;" data-i18n="' + card.subtitle.replace(/[^a-z0-9_]/gi,'_') + '">' + card.subtitle + '</div>' +
+          '<div style="margin-top:12px;"><i class="ti ' + card.icon + '" style="opacity:0.3;"></i></div>' +
+          '</div>';
+      });
+      grid.innerHTML = html;
+    } catch (err) {
+      console.warn('Master CC: overview load failed', err.message);
+      document.getElementById('ccStatsGrid').innerHTML =
+        '<div class="cc-card"><div class="cc-card-title" data-i18n="master_cc_stats_unavailable">بيانات الإحصاءات غير متوفرة</div>' +
+        '<div class="cc-card-value cc-card-unavailable">—</div></div>';
+    }
+  }
+
+  // ---- Render services catalog ----
+  async function renderServices() {
+    try {
+      const data = await apiGet('/services/catalog');
+      const activities = data.data && data.data.activities ? data.data.activities : [];
+      const masterServices = activities.filter(a => a.scope === 'master' || a.scope === 'internal');
+      const tenantServices = activities.filter(a => a.scope === 'tenant');
+      const publicServices = activities.filter(a => a.scope === 'public');
+
+      const grid = document.getElementById('ccServicesGrid');
+      let html = '';
+
+      // Master/internal services (platform-level)
+      if (masterServices.length > 0) {
+        html += '<div style="margin-bottom:12px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#a79dc9;" data-i18n="master_cc_master_services">خدمات المنصة الرئيسية</div>';
+        masterServices.slice(0, 6).forEach(svc => {
+          html += '<div class="cc-card">' +
+            '<div class="cc-card-title">' + escapeHtml(svc.name || svc.title || 'خدمة غير معروفة') + '</div>' +
+            '<div style="font-size:12px; color:#a79dc9;">' + escapeHtml(svc.scope || 'master') + '</div>' +
+            '<div style="font-size:11px; color:#a79dc9; margin-top:6px;">' + (svc.status || t('master_cc_status_readonly', 'للقراءة فقط')) + '</div>' +
+            '</div>';
+        });
+      }
+
+      // Public services
+      if (publicServices.length > 0) {
+        html += '<div style="margin-bottom:12px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#a79dc9;" data-i18n="master_cc_public_services">الوجهات العامة</div>';
+        publicServices.slice(0, 6).forEach(svc => {
+          html += '<div class="cc-card">' +
+            '<div class="cc-card-title">' + escapeHtml(svc.name || svc.title || 'وجهة عامة') + '</div>' +
+            '<div style="font-size:12px; color:#a79dc9;">عام</div>' +
+            '<div style="font-size:11px; color:#a79dc9; margin-top:6px;">' + (svc.destinationUrl || t('master_cc_public_destination', 'وجهة عامة للمنصة')) + '</div>' +
+            '</div>';
+        });
+      }
+
+      if (html === '') {
+        html = '<div class="cc-card"><div class="cc-card-title" data-i18n="master_cc_no_services">لا توجد خدمات متاحة</div></div>';
+      }
+      grid.innerHTML = html;
+    } catch (err) {
+      console.warn('Master CC: services load failed', err.message);
+      document.getElementById('ccServicesGrid').innerHTML =
+        '<div class="cc-card"><div class="cc-card-title" data-i18n="master_cc_services_unavailable">بيانات الخدمات غير متوفرة</div></div>';
+    }
+  }
+
+  // ---- Render navigation cards ----
+  function renderNavigationCards() {
+    const grid = document.getElementById('ccNavGrid');
+    const cards = [
+      { label: t('master_cc_nav_games', 'ألعاب أونلاين'), icon: 'ti-gamepad-2', href: '../games.html', public: true },
+      { label: t('master_cc_nav_reels', 'ريلز تيك توك'), icon: 'ti-video', href: '../media-reels.html', public: true },
+      { label: t('master_cc_nav_store', 'المتجر'), icon: 'ti-shopping-cart', href: '../store.html', public: true },
+      { label: t('master_cc_nav_marketplace', 'السوق'), icon: 'ti-store-2', href: '../marketplace/', public: true },
+      { label: t('master_cc_nav_my_services', 'خدماتي'), icon: 'ti-layout-dashboard', href: '../services.html', public: false },
+      { label: t('master_cc_nav_platform_admin', 'إدارة المنصة'), icon: 'ti-settings', href: '#', public: false }
+    ];
+
+    let html = '';
+    cards.forEach(c => {
+      html += '<div class="cc-card" style="cursor:pointer;" onclick="location.href=\'' + c.href + '\'>' +
+        '<div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">' +
+        '<i class="ti ' + c.icon + '" style="font-size:24px; color:var(--omni-primary);"></i>' +
+        '<div style="font-size:15px; font-weight:600;">' + escapeHtml(c.label) + '</div>' +
+        '</div>' +
+        (c.public
+          ? '<div style="font-size:11px; color:#34d399; text-transform:uppercase; letter-spacing:0.5px;">وجهه عامة</div>'
+          : '<div style="font-size:11px; color:#a79dc9;">للمسؤولين فقط</div>') +
+        '</div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  // ---- Init ----
+  function init() {
+    // Set RTL on Tabler components
+    document.documentElement.setAttribute('dir', 'rtl');
+    document.documentElement.lang = 'ar';
+
+    // Mobile sidebar toggle
+    const toggle = document.getElementById('ccMenuToggle');
+    const sidebar = document.getElementById('ccSidebar');
+    toggle.addEventListener('click', function () {
+      sidebar.classList.toggle('open');
+    });
+
+    // Close sidebar when clicking a nav item
+    document.getElementById('ccNav').addEventListener('click', function (e) {
+      if (e.target.closest('.cc-nav-item')) {
+        sidebar.classList.remove('open');
+      }
+    });
+
+    // Initialize Tabler on the page content
+    if (window.tabler) {
+      window.tabler.init(document.body);
+    }
+
+    checkAccess().then(granted => {
+      if (granted) {
+        document.getElementById('ccUnauthorized').style.display = 'none';
+        document.getElementById('ccContent').style.display = 'block';
+        renderOverview();
+        renderServices();
+        renderNavigationCards();
+      }
+    });
+  }
+
+  // Wait for DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+</body>
+</html>
