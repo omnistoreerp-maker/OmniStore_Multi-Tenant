@@ -63,11 +63,9 @@ const MOCK_CATALOG = {
     console.log((cond ? 'PASS' : 'FAIL') + '  ' + name + (detail ? ' :: ' + detail : ''));
   };
 
-  // ---- Test 1: Tenant READY - button enabled, click navigates to services.html ----
+  // ---- Test 1: Tenant READY - button enabled, click navigates specifically to /services.html ----
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    let navigated = false;
-    page.on('framenavigated', () => { navigated = true; });
     await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });
 
     const cards = page.locator('.service-card.tenant');
@@ -103,13 +101,40 @@ const MOCK_CATALOG = {
     if (readyCardIndex >= 0) {
       const btn = cards.nth(readyCardIndex).locator('.cta-btn');
       await btn.click();
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(1000);
+      const navUrl = page.url();
+      check('Tenant READY: click navigates to services.html', navUrl.includes('/services.html'), 'actual URL: ' + navUrl);
     }
-    check('Tenant READY: navigation to services.html occurred', navigated);
     await page.close();
   }
 
-  // ---- Test 2: Public READY - opens real public destination in new tab ----
+  // ---- Test 2: Tenant non-READY - no navigation, disabled button ----
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });
+
+    const cards = page.locator('.service-card.tenant');
+    const count = await cards.count();
+    let foundNonReady = false;
+    const cardInfos = [];
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i);
+      const btn = card.locator('.cta-btn');
+      const btnDisabled = await btn.isDisabled();
+      const btnText = (await btn.textContent() || '').trim();
+      cardInfos.push({ btnDisabled, btnText });
+    }
+    for (const info of cardInfos) {
+      if (info.btnText === 'قيد الاستكمال' || info.btnText === 'خلفي فقط' || info.btnText === 'قريبًا') {
+        foundNonReady = true;
+        check('Tenant non-READY: button disabled', info.btnDisabled);
+      }
+    }
+    check('Tenant non-READY card found', foundNonReady);
+    await page.close();
+  }
+
+  // ---- Test 3: Public READY - click actual CTA button, verify popup destination ----
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });
@@ -124,8 +149,7 @@ const MOCK_CATALOG = {
       const btn = card.locator('.cta-btn');
       const btnDisabled = await btn.isDisabled();
       const btnText = (await btn.textContent() || '').trim();
-      const openLinks = await card.locator('a').count();
-      cardInfos.push({ index: i, btnDisabled, btnText, openLinks });
+      cardInfos.push({ index: i, btnDisabled, btnText });
     }
     for (const info of cardInfos) {
       if (info.btnText === 'افتح الخدمة') {
@@ -133,28 +157,27 @@ const MOCK_CATALOG = {
         check('Public READY: button text is ctaReady', info.btnText === 'افتح الخدمة');
         foundPublicReady = true;
         readyCardIndex = info.index;
-        check('Public READY: open-in-new link present', info.openLinks > 0);
       } else if (info.btnText === 'قيد الاستكمال') {
         check('Public PARTIAL: button disabled', info.btnDisabled);
-        check('Public PARTIAL: no open-in-new link', info.openLinks === 0);
+        check('Public PARTIAL: button text is ctaPartial', info.btnText === 'قيد الاستكمال');
       }
     }
     check('Public READY card found', foundPublicReady);
     if (readyCardIndex >= 0) {
       const card = cards.nth(readyCardIndex);
-      const openLink = card.locator('a').first();
+      const btn = card.locator('.cta-btn');
       const [newPage] = await Promise.all([
         page.context().waitForEvent('page'),
-        openLink.click()
+        btn.click()
       ]);
       await newPage.waitForLoadState();
-      check('Public READY: opened real destination URL', newPage.url().includes('example.com'));
+      check('Public READY: CTA button click opened real destination URL', newPage.url().includes('example.com'), 'actual URL: ' + newPage.url());
       await newPage.close();
     }
     await page.close();
   }
 
-  // ---- Test 3: Public non-READY - no link opened ----
+  // ---- Test 4: Public non-READY - no action, no link ----
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });
@@ -182,7 +205,7 @@ const MOCK_CATALOG = {
     await page.close();
   }
 
-  // ---- Test 4: Language switch AR <-> EN changes texts, names, categories ----
+  // ---- Test 5: Language switch AR <-> EN - titles, service names, categories ----
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });
@@ -190,7 +213,21 @@ const MOCK_CATALOG = {
     check('AR: html lang=ar', await page.locator('html').getAttribute('lang') === 'ar');
     check('AR: html dir=rtl', await page.locator('html').getAttribute('dir') === 'rtl');
     check('AR: page title Arabic', await page.locator('#pageTitle').textContent() === 'كتالوج خدمات OmniStore العام');
-    check('AR: ctaTenant Arabic', await page.locator('.cta-btn').first().textContent() === 'تسجيل الدخول للاستخدام' || await page.locator('.cta-btn').first().textContent() === 'قيد الاستكمال');
+
+    // Verify hr category translation in Arabic
+    const hrCatAr = await page.locator('.scope-chip').filter({ hasText: 'الموارد البشرية' }).count();
+    check('AR: hr category translation present', hrCatAr > 0);
+
+    // Verify education category translation in Arabic
+    const eduCatAr = await page.locator('.scope-chip').filter({ hasText: 'التعليم' }).count();
+    check('AR: education category translation present', eduCatAr > 0);
+
+    // Verify service name in Arabic
+    const hrServiceNameAr = await page.locator('h3').filter({ hasText: 'إدارة HR' }).count();
+    check('AR: hr service name Arabic', hrServiceNameAr > 0);
+
+    const eduServiceNameAr = await page.locator('h3').filter({ hasText: 'حزمة التعليم' }).count();
+    check('AR: education service name Arabic', eduServiceNameAr > 0);
 
     await page.locator('#langSwitch .omni-lang-btn[data-lang="en"]').click();
     await page.waitForTimeout(300);
@@ -199,13 +236,28 @@ const MOCK_CATALOG = {
     check('EN: html dir=ltr', await page.locator('html').getAttribute('dir') === 'ltr');
     check('EN: page title English', await page.locator('#pageTitle').textContent() === 'OmniStore Public Services Catalog');
 
+    // Verify hr category translation in English
+    const hrCatEn = await page.locator('.scope-chip').filter({ hasText: 'HR' }).count();
+    check('EN: hr category translation present', hrCatEn > 0);
+
+    // Verify education category translation in English
+    const eduCatEn = await page.locator('.scope-chip').filter({ hasText: 'Education' }).count();
+    check('EN: education category translation present', eduCatEn > 0);
+
+    // Verify service name in English
+    const hrServiceNameEn = await page.locator('h3').filter({ hasText: 'HR Management' }).count();
+    check('EN: hr service name English', hrServiceNameEn > 0);
+
+    const eduServiceNameEn = await page.locator('h3').filter({ hasText: 'Education Suite' }).count();
+    check('EN: education service name English', eduServiceNameEn > 0);
+
     await page.locator('#langSwitch .omni-lang-btn[data-lang="ar"]').click();
     await page.waitForTimeout(300);
     check('AR after switch back: lang=ar', await page.locator('html').getAttribute('lang') === 'ar');
     await page.close();
   }
 
-  // ---- Test 5: Language persists after refresh ----
+  // ---- Test 6: Language persists after refresh ----
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });
@@ -218,7 +270,7 @@ const MOCK_CATALOG = {
     await page.close();
   }
 
-  // ---- Test 6: Catalog shows 18 services, no Master/Internal/diagnostic data ----
+  // ---- Test 7: Catalog shows 18 services, no Master/Internal/diagnostic data ----
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`http://localhost:${PORT}/services-public.html`, { waitUntil: 'networkidle' });

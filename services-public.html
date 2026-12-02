@@ -405,7 +405,11 @@
     }
 
     window.launchService = function(id, url, status, scope){
+      // Fail closed: only known scopes are allowed.
+      if (scope !== 'tenant' && scope !== 'public') return;
+
       if (scope === 'tenant'){
+        // Tenant services: only READY may be activated; navigates to services.html.
         if (status === 'READY'){
           window.location.href = 'services.html';
         } else {
@@ -413,13 +417,15 @@
         }
         return;
       }
-      if(status === 'BACKEND_ONLY' || status === 'NOT_VERIFIED'){
+
+      // scope === 'public'
+      // Only READY public services with a valid URL may open a destination.
+      if (status !== 'READY' || !url){
         alert(currentLang === 'ar' ? 'هذه الخدمة غير متاحة للاستخدام المباشر بعد. يرجى التواصل مع مدير النظام لطلب التفعيل.' : 'This service is not available for direct use yet. Please contact the system administrator to request activation.');
         return;
       }
-      if(url){
-        window.open(url, '_blank');
-      }
+
+      window.open(url, '_blank');
     };
 
     function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m])); }
