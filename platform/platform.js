@@ -99,6 +99,16 @@
       section_media_reels: 'Media / Reels',
       section_support: 'Support',
       section_education: 'Education',
+      section_games: 'Public Games',
+      section_reels: 'Public Reels',
+      section_store: 'Store',
+      section_my_services: 'My Services',
+      destinations_label: 'OmniStore Destinations',
+      dest_games_desc: 'Free open-source HTML5 games playable instantly in the browser.',
+      dest_reels_desc: 'Media content and reels sharing for public viewing.',
+      dest_store_desc: 'Storefront for browsing products and services without login.',
+      dest_market_desc: 'Visitor-facing marketplace for products and services.',
+      dest_my_services_desc: 'Unified entry point for activities needing login, data, company or permissions.',
       visitors_now_label: 'Visitors Now',
       registered_users_label: 'Registered Users',
       registered_users_hint: 'Accounts on the platform',
@@ -202,6 +212,16 @@
       section_media_reels: 'الوسائط / الريلز',
       section_support: 'الدعم الفني',
       section_education: 'التعليم',
+      section_games: 'الألعاب',
+      section_reels: 'الريلز',
+      section_store: 'المتجر',
+      section_my_services: 'خدماتي',
+      destinations_label: 'وجهات OmniStore',
+      dest_games_desc: 'ألعاب مجانية تُلعب فوراً في المتصفح دون تسجيل دخول.',
+      dest_reels_desc: 'محتوى الوسائط والريلز للمشاركة والمشاهدة العامة.',
+      dest_store_desc: 'متجر لعرض المنتجات والخدمات وتصفحها دون إلزام بالدخول.',
+      dest_market_desc: 'سوقzigfaceOpen للزوار لعرض وشراء المنتجات والخدمات.',
+      dest_my_services_desc: 'مدخل موحد لكل نشاط يحتاج تسجيل دخول أو بيانات أو شركة أو صلاحيات.',
       visitors_now_label: 'الزوار الآن',
       registered_users_label: 'المستخدمون المسجلون',
       registered_users_hint: 'حسابات على المنصة',
@@ -353,7 +373,11 @@
       'media-reels': '/media-reels.html',
       'support': '/support.html',
       'education': '/education/index.html',
-      'online-games': '/online-games/index.html'
+      'online-games': '/online-games/index.html',
+      'games': '/online-games/index.html',
+      'reels': '/media-reels.html',
+      'store': '/store.html',
+      'my-services': '/services.html'
     },
     lockedIds: ['game-hosting']
   };
@@ -367,7 +391,11 @@
     { id: 'online-games', title: 'Online Games', description: 'Free open-source HTML5 games playable instantly in the browser.', status: 'active', url: '/online-games/index.html', icon: 'fa-dice' },
     { id: 'media-reels', title: 'Media / Reels', description: 'Media content and reels sharing.', status: 'active', url: '/media-reels.html', icon: 'fa-film' },
     { id: 'support', title: 'Support', description: 'Customer support center — requests, replies and status tracking.', status: 'active', url: '/support.html', icon: 'fa-life-ring' },
-    { id: 'education', title: 'Education', description: 'Tenant-scoped Education management: students, teachers, centers, programs, courses, classes, enrollments, attendance, schedule and grading.', status: 'active', url: '/education/index.html', icon: 'fa-school' }
+    { id: 'education', title: 'Education', description: 'Tenant-scoped Education management: students, teachers, centers, programs, courses, classes, enrollments, attendance, schedule and grading.', status: 'active', url: '/education/index.html', icon: 'fa-school' },
+    { id: 'games', title: 'الألعاب — Public Games', description: 'Public games catalog, playable without login.', status: 'active', url: '/online-games/index.html', icon: 'fa-dice' },
+    { id: 'reels', title: 'الريلز — Public Reels', description: 'Public reels media feed, playable without login.', status: 'active', url: '/media-reels.html', icon: 'fa-film' },
+    { id: 'store', title: 'المتجر — Store', description: 'Storefront for browsing products and services.', status: 'active', url: '/store.html', icon: 'fa-store' },
+    { id: 'my-services', title: 'خدماتي — My Services', description: 'مساحة العمل الموحدة لكل نشاط يحتاج تسجيل دخول أو بيانات أو صلاحيات.', status: 'active', url: 'services.html', icon: 'fa-users' }
   ];
 
   function applySectionPolicy(list) {

@@ -57,18 +57,19 @@ function getStoreBySlug(req, res) {
   }
 }
 
-function createOrder(req, res) {
+async function createOrder(req, res) {
   try {
-    const tenantId = _resolveTenantId(req);
-    if (!tenantId) return error(res, 'Tenant context required', 400);
     const data = req.body || {};
-    const result = onlineStore.createOnlineOrder({ tenantId }, data);
+    let tenantId = _resolveTenantId(req);
+    if (!tenantId && data.storeSlug) {
+      const storeConfig = onlineStore.getStoreConfigBySlug(data.storeSlug);
+      if (storeConfig) tenantId = String(storeConfig.tenantId || '');
+    }
+    if (!tenantId) return error(res, 'Tenant context required', 400);
+    const result = await onlineStore.createOnlineOrder({ tenantId }, data);
     success(res, result, 'Order created', 201);
   } catch (err) {
     logger.error('onlineStore.createOrder error:', err.message);
-    // Public storefront endpoint: return a generic rejection instead of
-    // leaking internal store state through raw service error messages
-    // (e.g. 'Store not configured for this tenant').
     error(res, 'Failed to create order: invalid request', 400);
   }
 }
