@@ -1,47 +1,31 @@
-/* OmniStore Route-by-Role — client-side role-based routing hints.
-   Server-side enforcement remains authoritative; this module only
-   guides the UI to the correct entry point after login. */
+'use strict';
 
-(function () {
-  'use strict';
+// Shared post-login routing helper used by both production code and unit tests.
+// Mirrors the server-authoritative routing decision in index.html doLogin():
+//   const postLoginRole = (d.effectiveRole !== undefined ? d.effectiveRole : d.user.role);
+//   if (postLoginRole === 'Owner') -> /tenant-owner.html
+//   if (postLoginRole === 'Admin')  -> /tenant-admin.html
+//   if (postLoginRole === 'Cashier' || postLoginRole === 'Technician') -> /employee-workspace.html
+//   otherwise                      -> null (existing index.html behavior)
+// Client-supplied role values cannot override server identity.
+// Owner/Admin routing is applied only after successful server authentication
+// with a server-authoritative effective role resolved for the trusted tenant.
+// Locally cached or client-only role values never grant role-specific routing.
 
-  window.OmniRouteByRole = window.OmniRouteByRole || {};
+function routeByRole(effectiveRole, userRole) {
+  const role = effectiveRole !== undefined ? effectiveRole : userRole;
+  if (role === 'Owner') return '/tenant-owner.html';
+  if (role === 'Admin') return '/tenant-admin.html';
+  if (role === 'Manager') return '/manager-workspace.html';
+  if (role === 'BranchManager') return '/branchmanager-workspace.html';
+  if (role === 'Cashier' || role === 'Technician') return '/employee-workspace.html';
+  return null;
+}
 
-  // Map of platform role → default landing page.
-  const LANDING_BY_ROLE = {
-    MASTER_OWNER: 'master-control-center.html',
-    PLATFORM_ADMIN: 'master-control-center.html',
-    OWNER: 'owner-workspace.html',
-    ADMIN: 'admin-workspace.html',
-    MANAGER: 'manager-workspace.html',
-    BRANCH_MANAGER: 'branch-manager-workspace.html',
-    EMPLOYEE: 'employee-workspace.html',
-    VIEWER: 'platform.html'
-  };
-
-  // Roles that should NOT see Master Control Center services.
-  window.OmniRouteByRole.isMasterRole = function (platformRole) {
-    return platformRole === 'MASTER_OWNER' || platformRole === 'PLATFORM_ADMIN';
-  };
-
-  // Roles that are tenant-scoped company users.
-  window.OmniRouteByRole.isTenantRole = function (platformRole) {
-    return ['OWNER', 'ADMIN', 'MANAGER', 'BRANCH_MANAGER', 'EMPLOYEE', 'VIEWER'].includes(platformRole);
-  };
-
-  // Resolve the landing page for a role. Falls back to platform.html.
-  window.OmniRouteByRole.landingPage = function (platformRole) {
-    return LANDING_BY_ROLE[platformRole] || 'platform.html';
-  };
-
-  // Returns the set of visible service scopes for a role.
-  // Master roles see master + tenant + internal (admin only).
-  // Tenant roles see tenant only.
-  window.OmniRouteByRole.visibleScopes = function (platformRole) {
-    if (platformRole === 'MASTER_OWNER') return ['master', 'tenant', 'internal'];
-    if (platformRole === 'PLATFORM_ADMIN') return ['master', 'tenant', 'internal'];
-    if (window.OmniRouteByRole.isTenantRole(platformRole)) return ['tenant'];
-    return [];
-  };
-
-})();
+// Dual export: CommonJS for Node tests, global for browser production pages.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { routeByRole };
+}
+if (typeof window !== 'undefined' && typeof window.routeByRole === 'undefined') {
+  window.routeByRole = routeByRole;
+}

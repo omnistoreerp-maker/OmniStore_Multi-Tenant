@@ -1,221 +1,245 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-omni-section="employee-workspace">
+<html lang="ar" dir="rtl" data-omni-workspace>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OmniStore — مساحة عمل الموظف</title>
-
-<!-- OmniStore core (existing) -->
-<link rel="stylesheet" href="platform/platform.css">
-<link rel="stylesheet" href="platform/omni-design.css">
-<script src="platform/omni-i18n.js"></script>
-<script src="platform/i18n/platform.dict.js"></script>
-<script src="platform/ui/omnistore-workspace.js"></script>
-<script src="platform/ui/omnistore-workspace-engine.js"></script>
-
-<!-- Tabler v1.8.0 (MIT) — reused from Master pilot, isolated to this page -->
-<link rel="stylesheet" href="platform/master/tabler.rtl.min.css">
-<script defer src="platform/master/tabler.min.js"></script>
-<script defer src="platform/master/tabler-icons.min.js"></script>
-
-<!-- Employee workspace scoped styles — no global impact -->
-<style>
-  html[data-omni-section="employee-workspace"] {
-    --omni-bg: #f3f4f6;
-    --omni-surface: #ffffff;
-    --omni-text: #1f2937;
-    --omni-primary: #4f46e5;
-  }
-  html[data-omni-section="employee-workspace"] body {
-    background: var(--omni-bg);
-    color: var(--omni-text);
-    font-family: "IBM Plex Sans Arabic", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  }
-  html[data-omni-section="employee-workspace"] .em-sidebar {
-    position: fixed; top: 0; bottom: 0; right: 0; width: 250px;
-    background: var(--omni-surface); border-left: 1px solid #e5e7eb;
-    z-index: 1000; transform: translateX(100%); transition: transform 0.28s ease;
-  }
-  html[data-omni-section="employee-workspace"] .em-sidebar.open { transform: translateX(0); }
-  html[data-omni-section="employee-workspace"] .em-main { margin-right: 250px; padding: 24px; }
-  @media (max-width: 992px) {
-    html[data-omni-section="employee-workspace"] .em-main { margin-right: 0; }
-    html[data-omni-section="employee-workspace"] .em-sidebar { width: 100%; }
-  }
-  html[data-omni-section="employee-workspace"] .em-brand {
-    display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid #e5e7eb;
-  }
-  html[data-omni-section="employee-workspace"] .em-brand .ti { font-size: 24px; color: var(--omni-primary); }
-  html[data-omni-section="employee-workspace"] .em-brand-text { font-weight: 700; font-size: 18px; letter-spacing: -0.5px; }
-  html[data-omni-section="employee-workspace"] .em-nav { padding: 12px; }
-  html[data-omni-section="employee-workspace"] .em-nav-section-title {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; padding: 8px 20px 4px;
-  }
-  html[data-omni-section="employee-workspace"] .em-nav-item {
-    display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px;
-    color: #6b7280; text-decoration: none; transition: all 0.16s ease; font-size: 14px;
-  }
-  html[data-omni-section="employee-workspace"] .em-nav-item:hover { background: #eef2ff; color: var(--omni-primary); }
-  html[data-omni-section="employee-workspace"] .em-nav-item.active { background: var(--omni-primary); color: #fff; }
-  html[data-omni-section="employee-workspace"] .em-nav-item .ti { width: 20px; }
-  html[data-omni-section="employee-workspace"] .em-topbar {
-    display: flex; align-items: center; justify-content: space-between; padding: 0 20px 20px;
-  }
-  html[data-omni-section="employee-workspace"] .em-user { display: flex; align-items: center; gap: 10px; }
-  html[data-omni-section="employee-workspace"] .em-user-avatar {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: linear-gradient(to right, var(--omni-primary), #818cf8);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 14px; color: #fff;
-  }
-  html[data-omni-section="employee-workspace"] .em-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;
-  }
-  html[data-omni-section="employee-workspace"] .em-card {
-    background: var(--omni-surface); border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px;
-    transition: transform 0.16s ease, border-color 0.16s ease;
-  }
-  html[data-omni-section="employee-workspace"] .em-card:hover { border-color: var(--omni-primary); transform: translateY(-2px); }
-  html[data-omni-section="employee-workspace"] .em-card-title {
-    font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; margin-bottom: 8px;
-  }
-  html[data-omni-section="employee-workspace"] .em-card-value { font-size: 28px; font-weight: 700; color: #111827; }
-  html[data-omni-section="employee-workspace"] .em-card-subtitle { font-size: 12px; color: #6b7280; margin-top: 6px; }
-  html[data-omni-section="employee-workspace"] .em-card-unavailable { color: #9ca3af; font-style: italic; }
-  html[data-omni-section="employee-workspace"] .em-section { margin-bottom: 28px; }
-  html[data-omni-section="employee-workspace"] .em-section-title {
-    font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
-  }
-  html[data-omni-section="employee-workspace"] .em-btn {
-    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
-    border-radius: 10px; border: 1px solid #e5e7eb; background: var(--omni-surface);
-    color: #111827; text-decoration: none; font-size: 14px; cursor: pointer; transition: all 0.16s ease;
-  }
-  html[data-omni-section="employee-workspace"] .em-btn:hover { border-color: var(--omni-primary); color: var(--omni-primary); }
-  html[data-omni-section="employee-workspace"] .em-btn.primary { background: var(--omni-primary); border-color: var(--omni-primary); color: #fff; }
-  html[data-omni-section="employee-workspace"] .em-btn.primary:hover { background: #4338ca; }
-  html[data-omni-section="employee-workspace"] .em-menu-toggle { display: none; background: none; border: none; color: #111827; font-size: 20px; cursor: pointer; }
-  @media (max-width: 992px) { html[data-omni-section="employee-workspace"] .em-menu-toggle { display: block; } }
-  html[data-omni-section="employee-workspace"] .em-unauthorized {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-height: 60vh; text-align: center; padding: 40px 20px;
-  }
-  html[data-omni-section="employee-workspace"] .em-unauthorized .ti { font-size: 64px; color: #9ca3af; margin-bottom: 16px; }
-  html[data-omni-section="employee-workspace"] .em-loading, html[data-omni-section="employee-workspace"] .em-empty {
-    color: #6b7280; font-style: italic;
-  }
-</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مساحة الموظف — متجر omni</title>
+<link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
 </head>
 <body>
-
-<!-- Sidebar -->
-<aside class="em-sidebar" id="emSidebar">
-  <div class="em-brand">
-    <i class="ti ti-user"></i>
-    <span class="em-brand-text">مساحة عمل الموظف</span>
-  </div>
-  <nav class="em-nav" id="emNav"></nav>
-</aside>
-
-<!-- Main content -->
-<main class="em-main">
-  <header class="em-topbar">
-    <button class="em-menu-toggle" id="emMenuToggle" aria-label="فتح القائمة">
-      <i class="ti ti-menu-burger"></i>
-    </button>
-    <div class="em-user" id="emUser"></div>
+<div class="os-shell">
+  <!-- Topbar -->
+  <header class="os-topbar">
+    <div class="os-brand">
+      <span class="os-brand-mark">👤</span>
+      <span class="os-brand-name" data-i18n="app_name">متجر omni</span>
+    </div>
+    <button class="os-mobile-menu-btn" aria-label="قائمة" title="قائمة">☰</button>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="os-lang-toggle">
+        <button class="os-lang-btn os-active" data-lang="ar" data-i18n="lang_ar">العربية</button>
+        <button class="os-lang-btn" data-lang="en" data-i18n="lang_en">English</button>
+      </div>
+      <button class="os-theme-toggle" aria-label="الوضع الليلي" title="الوضع الليلي">🌙</button>
+      <button class="btn-logout os-btn os-btn-outline os-btn-sm" id="logoutBtn" data-i18n="nav_logout">تسجيل خروج</button>
+    </div>
   </header>
 
-  <!-- Unauthorized state -->
-  <div class="em-unauthorized" id="emUnauthorized" style="display:none;">
-    <i class="ti ti-shield-off"></i>
-    <h2 data-i18n="employee_cc_unauthorized_title">غير مصرح لك بالدخول</h2>
-    <p data-i18n="employee_cc_unauthorized_sub">هذه مساحة عمل مخصصة للموظفين فقط.</p>
+  <div class="os-sidebar-overlay"></div>
+
+  <div class="os-workspace-body">
+    <!-- Sidebar -->
+    <aside class="os-sidebar">
+      <div class="os-sidebar-header">
+        <span class="os-brand-mark">👤</span>
+        <span class="os-brand-name" data-i18n="app_name">متجر omni</span>
+        <button class="os-nav-collapse" aria-label="طي القائمة الجانبية" title="طي القائمة الجانبية">◀</button>
+      </div>
+      <ul class="os-nav-list">
+        <li class="os-nav-item"><a class="os-nav-link is-active" href="/index.html#overview" data-i18n="nav_overview"><span class="os-nav-icon">📊</span><span class="os-nav-label">نظرة عامة</span></a></li>
+        <li class="os-nav-item" data-role="Cashier"><a class="os-nav-link" href="/index.html#sales" data-i18n="nav_sales"><span class="os-nav-icon">🧾</span><span class="os-nav-label">المبيعات</span></a></li>
+        <li class="os-nav-item" data-role="Cashier"><a class="os-nav-link" href="/index.html#customers" data-i18n="nav_customers"><span class="os-nav-icon">👥</span><span class="os-nav-label">العملاء</span></a></li>
+        <li class="os-nav-item" data-role="Technician"><a class="os-nav-link" href="/index.html#inventory" data-i18n="nav_inventory"><span class="os-nav-icon">📦</span><span class="os-nav-label">المخزون</span></a></li>
+        <li class="os-nav-item" data-role="Technician"><a class="os-nav-link" href="/index.html#products" data-i18n="nav_products"><span class="os-nav-icon">🏷️</span><span class="os-nav-label">المنتجات</span></a></li>
+        <li class="os-nav-item" data-role="Cashier Technician"><a class="os-nav-link" href="/services.html" data-i18n="nav_services"><span class="os-nav-icon">📋</span><span class="os-nav-label">الكتالوج الموحد</span></a></li>
+        <li class="os-nav-item"><a class="os-nav-link" href="/index.html#profile" data-i18n="nav_employee_profile"><span class="os-nav-icon">👤</span><span class="os-nav-label">الملف الشخصي</span></a></li>
+      </ul>
+    </aside>
+
+    <!-- Main content -->
+    <main class="os-main">
+    <div class="os-page-header">
+      <div>
+        <h1 class="os-page-title" data-i18n="employee_overview">مساحة العمل</h1>
+        <p class="os-page-subtitle" data-i18n="employee_welcome">أهلاً بك في مساحة عملك</p>
+      </div>
+    </div>
+
+    <div id="authStatus" class="os-empty-state" style="display:none">
+      <span class="os-empty-icon">🔒</span>
+      <span class="os-empty-title">غير مصرح لك بالدخول</span>
+      <span class="os-empty-desc">الرجاء تسجيل الدخول لعرض مساحة العمل.</span>
+    </div>
+
+    <!-- Overview -->
+    <section class="os-section-card">
+      <div class="os-section-header">
+        <span class="os-section-title" data-i18n="employee_overview">مساحة العمل</span>
+      </div>
+      <div class="os-section-body">
+        <div class="os-context-bar">
+          <span class="os-ctx-item"><strong data-i18n="ctx_role">الدور:</strong> <span id="ctxRole" data-i18n="ctx_role_value">—</span></span>
+          <span class="os-ctx-item"><strong data-i18n="ctx_status">الحالة:</strong> <span id="ctxStatus" data-i18n="ctx_server_verified">موثقة من الخادم</span></span>
+        </div>
+        <p class="os-empty-desc" id="welcomeDesc" data-i18n="employee_welcome_desc">يمكنك استخدام الروابط أدناه للوصول إلى مهامك اليومية.</p>
+      </div>
+    </section>
+
+    <!-- Quick actions (role-filtered) -->
+    <section class="os-section-card">
+      <div class="os-section-header">
+        <span class="os-section-title" data-i18n="employee_quick_actions">إجراءات سريعة</span>
+      </div>
+      <div class="os-section-body">
+        <a class="os-quick-item" data-role="Cashier" href="/index.html#sales">
+          <span class="os-quick-icon">🧾</span>
+          <div>
+            <strong data-i18n="employee_quick_sales">الفواتير</strong><br>
+            <span style="font-size:0.8rem;color:var(--omni-text-secondary)" data-i18n="employee_quick_sales_desc">عرض وإدارة فواتير المبيعات</span>
+          </div>
+        </a>
+        <a class="os-quick-item" data-role="Cashier" href="/index.html#customers">
+          <span class="os-quick-icon">👥</span>
+          <div>
+            <strong data-i18n="employee_quick_customers">العملاء</strong><br>
+            <span style="font-size:0.8rem;color:var(--omni-text-secondary)" data-i18n="employee_quick_customers_desc">عرض وإدارة بيانات العملاء</span>
+          </div>
+        </a>
+        <a class="os-quick-item" data-role="Technician" href="/index.html#inventory">
+          <span class="os-quick-icon">📦</span>
+          <div>
+            <strong data-i18n="employee_quick_inventory">المخزون</strong><br>
+            <span style="font-size:0.8rem;color:var(--omni-text-secondary)" data-i18n="employee_quick_inventory_desc">عرض وإدارة أصناف المخزون</span>
+          </div>
+        </a>
+        <a class="os-quick-item" data-role="Technician" href="/index.html#products">
+          <span class="os-quick-icon">🏷️</span>
+          <div>
+            <strong data-i18n="employee_quick_products">المنتجات</strong><br>
+            <span style="font-size:0.8rem;color:var(--omni-text-secondary)" data-i18n="employee_quick_products_desc">عرض وإدارة بيانات المنتجات</span>
+          </div>
+        </a>
+        <a class="os-quick-item" data-role="Cashier Technician" href="/services.html">
+          <span class="os-quick-icon">📋</span>
+          <div>
+            <strong data-i18n="employee_quick_services">الكتالوج الموحد</strong><br>
+            <span style="font-size:0.8rem;color:var(--omni-text-secondary)" data-i18n="employee_quick_services_desc">استكشاف جميع الخدمات المتاحة</span>
+          </div>
+        </a>
+        <div id="noQuickActions" class="os-empty-state" style="display:none">
+          <span class="os-empty-icon">ℹ️</span>
+          <span class="os-empty-title" data-i18n="employee_no_actions_title">لا توجد إجراءات متاحة لدورك</span>
+          <span class="os-empty-desc" data-i18n="employee_no_actions_desc">دورك الحالي لا تشمل إجراءات سريعة مخصصة في هذه المساحة.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Profile -->
+    <section class="os-section-card">
+      <div class="os-section-header">
+        <span class="os-section-title" data-i18n="nav_employee_profile">الملف الشخصي</span>
+      </div>
+      <div class="os-section-body">
+        <div class="os-empty-state">
+          <span class="os-empty-icon">👤</span>
+          <span class="os-empty-title" data-i18n="employee_view_profile">عرض الملف الشخصي</span>
+          <span class="os-empty-desc" data-i18n="employee_view_profile_desc">عرض معلومات ملفك الشخصي.</span>
+        </div>
+      </div>
+    </section>
+  </main>
   </div>
-
-  <!-- Content -->
-  <div id="emContent" style="display:none;">
-    <section class="em-section">
-      <h2 class="em-section-title" data-i18n="employee_cc_overview">نظرة عامة على المهام</h2>
-      <div class="em-grid" id="emStatsGrid"></div>
-    </section>
-    <section class="em-section">
-      <h2 class="em-section-title" data-i18n="employee_cc_my_tasks">مهماتي</h2>
-      <div class="em-grid" id="emTasksGrid"></div>
-    </section>
-    <section class="em-section">
-      <h2 class="em-section-title" data-i18n="employee_cc_sales">المبيعات</h2>
-      <div class="em-grid" id="emSalesGrid"></div>
-    </section>
-    <section class="em-section">
-      <h2 class="em-section-title" data-i18n="employee_cc_inventory">المخزون</h2>
-      <div class="em-grid" id="emInventoryGrid"></div>
-    </section>
-  </div>
-
-  <footer style="padding: 40px 20px; text-align: center; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">
-    OmniStore Platform — مساحة عمل الموظف (نسخة أولية)<br>
-    Tabler v1.8.0 (MIT) — تم إعادة استخدام المكونات من مركز التحكم الرئيسي
-  </footer>
-</main>
-
+</div>
+<script src="platform/js/route-by-role.js"></script>
+<script src="platform/ui/omnistore-workspace.js"></script>
 <script>
-(function () {
-  'use strict';
+  (function () {
+    'use strict';
 
-  const ENGINE = window.OmniWorkspaceEngine;
-  const t = ENGINE.t;
-  const escapeHtml = ENGINE.escapeHtml;
-  const apiGet = ENGINE.apiGet;
+    const AUTH_ME_API = '/api/v1/auth/me';
+    const LOGIN_URL = '/index.html';
+    const EMPLOYEE_ROLES = ['Cashier', 'Technician'];
 
-  ENGINE.setRTL();
-  ENGINE.initTabler();
-  ENGINE.initSidebar('emMenuToggle', 'emSidebar', 'emNav');
+    const ctxRoleEl = document.getElementById('ctxRole');
+    const authStatusEl = document.getElementById('authStatus');
+    const welcomeDescEl = document.getElementById('welcomeDesc');
+    const noQuickActionsEl = document.getElementById('noQuickActions');
+    const quickItems = document.querySelectorAll('.os-quick-item');
+    const navItems = document.querySelectorAll('.os-nav-item[data-role]');
 
-  ENGINE.checkAccess(
-    ['EMPLOYEE'],
-    function (actor, userData) {
-      document.getElementById('emUnauthorized').style.display = 'none';
-      document.getElementById('emContent').style.display = 'block';
-      ENGINE.renderUser(actor, 'emUser');
-
-      ENGINE.renderNav([
-        { label: t('employee_cc_overview', 'نظرة عامة'), icon: 'ti-layout-2', href: '#', i18nKey: 'employee_cc_overview' },
-        { label: t('employee_cc_my_tasks', 'مهماتي'), icon: 'ti-check', href: '#', i18nKey: 'employee_cc_my_tasks' },
-        { label: t('employee_cc_sales', 'المبيعات'), icon: 'ti-shopping-cart', href: '#', i18nKey: 'employee_cc_sales' },
-        { label: t('employee_cc_inventory', 'المخزون'), icon: 'ti-box', href: '#', i18nKey: 'employee_cc_inventory' },
-        { label: t('employee_cc_profile', 'الملف الشخصي'), icon: 'ti-user', href: '#', i18nKey: 'employee_cc_profile' }
-      ], 'emNav');
-
-      Promise.all([
-        apiGet('/dashboard/stats').catch(() => null),
-        apiGet('/sales/stats').catch(() => null),
-        apiGet('/inventory/stats').catch(() => null)
-      ]).then(function (results) {
-        var cards = [];
-        if (results[0] && results[0].data) {
-          cards.push({ title: t('employee_cc_dashboard_entries', 'مدخلات اللوحة'), value: results[0].data.count, subtitle: t('employee_cc_dashboard_entries_sub', 'من لوحة التحكم'), icon: 'ti-layout-2', i18nKey: 'employee_cc_dashboard_entries', subtitleKey: 'employee_cc_dashboard_entries_sub' });
+    async function loadAuth() {
+      try {
+        const res = await fetch(AUTH_ME_API, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin'
+        });
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = LOGIN_URL;
+          return;
         }
-        if (results[1] && results[1].data) {
-          cards.push({ title: t('employee_cc_total_sales', 'إجمالي المبيعات'), value: results[1].data.totalSales, subtitle: t('employee_cc_total_sales_sub', 'مبيعات المنصة'), icon: 'ti-shopping-cart', i18nKey: 'employee_cc_total_sales', subtitleKey: 'employee_cc_total_sales_sub' });
+        if (!res.ok) {
+          window.location.href = LOGIN_URL;
+          return;
         }
-        if (results[2] && results[2].data) {
-          cards.push({ title: t('employee_cc_total_items', 'أصناف المخزون'), value: results[2].data.totalItems, subtitle: t('employee_cc_total_items_sub', 'أصناف في المخزون'), icon: 'ti-box', i18nKey: 'employee_cc_total_items', subtitleKey: 'employee_cc_total_items_sub' });
+        const data = await res.json().catch(function () { return null; });
+        if (!data || !data.success) {
+          window.location.href = LOGIN_URL;
+          return;
         }
-        ENGINE.renderStats(cards, 'emStatsGrid');
-      });
-    },
-    function (actor) {
-      document.getElementById('emUnauthorized').style.display = 'flex';
-      document.getElementById('emContent').style.display = 'none';
+        const result = data.data || data;
+        const role = (result.effectiveRole !== undefined ? result.effectiveRole : (result.user && result.user.role)) || '';
+
+        if (!EMPLOYEE_ROLES.includes(role)) {
+          // Unsupported role — redirect to its proper destination
+          if (role === 'Owner') { window.location.href = '/tenant-owner.html'; return; }
+          if (role === 'Admin') { window.location.href = '/tenant-admin.html'; return; }
+          window.location.href = LOGIN_URL;
+          return;
+        }
+
+        // Authenticated employee role — apply to workspace
+        ctxRoleEl.textContent = role;
+        omniWorkspace.setRole(role);
+
+        // Show/hide quick items and nav items by role
+        let anyVisible = false;
+        quickItems.forEach(function (item) {
+          const roles = item.getAttribute('data-role').split(' ');
+          const show = roles.includes(role);
+          item.style.display = show ? '' : 'none';
+          if (show) anyVisible = true;
+        });
+        navItems.forEach(function (item) {
+          const roles = item.getAttribute('data-role').split(' ');
+          const show = roles.includes(role) || !item.getAttribute('data-role');
+          item.style.display = show ? '' : 'none';
+          if (show) anyVisible = true;
+        });
+        if (!anyVisible) {
+          noQuickActionsEl.style.display = 'flex';
+        }
+
+        // Welcome message
+        if (welcomeDescEl) {
+          welcomeDescEl.textContent = role === 'Cashier'
+            ? 'مسؤول عن المبيعات والعملاء. استخدم الروابط أدناه لإدارة مهامك اليومية.'
+            : 'مسؤول عن المخزون والمنتجات. استخدم الروابط أدناه لإدارة مهامك اليومية.';
+        }
+      } catch (e) {
+        window.location.href = LOGIN_URL;
+      }
     }
-  );
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {});
-  }
-})();
+    // Logout
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        fetch('/api/v1/auth/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin'
+        }).then(function () {
+          window.location.href = '/index.html';
+        }).catch(function () {
+          window.location.href = '/index.html';
+        });
+      });
+    }
+
+    loadAuth();
+  })();
 </script>
-
 </body>
 </html>

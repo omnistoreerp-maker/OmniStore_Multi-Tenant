@@ -1,412 +1,448 @@
+/* ============================================================
+   OmniStore Unified Services Catalog — services.js
+   Server-authoritative identity. All service data comes from
+   GET /api/v1/services/catalog with same-origin credentials.
+   RTL-first (ar). Static JS only. No framework. ============================================================ */
+
 (function () {
   'use strict';
 
-  const API = '/api/v1/services';
-  const STORAGE_KEY = 'omnistore_language';
-  const LEGACY_STORAGE_KEY = 'omnistore_platform_lang';
-  const SESSION_USER_KEY = 'cairo_session_user';
-  const AUTH_API = '/api/v1/auth';
-  const PLATFORM_API = '/api/v1/platform';
+  const API_BASE = '/api/v1';
+  const CATALOG_API = API_BASE + '/services/catalog';
+  const LOGOUT_API = API_BASE + '/auth/logout';
 
-  // Scope labels for the badge.
-  const SCOPE_LABELS = {
-    public: { ar: 'عام', en: 'Public' },
-    tenant: { ar: 'مستأجر', en: 'Tenant' },
-    master: { ar: 'ماستر', en: 'Master' },
-    internal: { ar: 'داخلي', en: 'Internal' }
-  };
+  const htmlEl = document.documentElement;
+  const storedLang = (function () {
+    try {
+      const v = localStorage.getItem('omnistore_services_lang');
+      if (v === 'ar' || v === 'en') return v;
+    } catch (e) {}
+    return 'ar';
+  })();
 
-  const STATUS_LABELS = {
-    READY: { ar: 'جاهز', en: 'Ready' },
-    PARTIAL: { ar: 'جزئي', en: 'Partial' },
-    BACKEND_ONLY: { ar: 'خلفي فقط', en: 'Backend Only' },
-    NOT_VERIFIED: { ar: 'غيرSpielbericht', en: 'Not Verified' }
-  };
+  htmlEl.setAttribute('lang', storedLang);
+  htmlEl.setAttribute('dir', storedLang === 'ar' ? 'rtl' : 'ltr');
 
-  const TRANSLATIONS = {
-    en: {
-      services_title: 'My Services — OmniStore',
-      brand_tag: 'Unified Workspace',
-      hero_badge_auth: 'Unified Workspace',
-      hero_pill_auth: 'For activities needing login, data, company or permissions',
-      services_desc: 'Unified workspace for every activity needing login, email identity, user identity, company or branch, permissions or subscription, and saved workspace or transactions.',
-      my_services_title: 'My Services — Available Activities',
-      auth_required_title: 'Authentication Required',
-      auth_required_desc: 'You must sign in to access your services. Games, Reels, Store and Marketplace remain browsable from the home page without login.',
-      cta_back_home: 'Back to Home',
-      nav_my_services: 'My Services',
-      nav_my_services_short: 'My Services',
-      cta_title_services: 'Need a service not shown here?',
-      cta_sub_services: 'Review the full activity list or contact your company service owner.',
-      auth_title: 'Sign in',
-      auth_sub: 'Use your account to reach your dashboards.',
-      auth_user: 'Username or email',
-      auth_pass: 'Password',
-      auth_submit: 'Sign in',
-      auth_error_invalid: 'Incorrect username or password.',
-      auth_error_denied: 'Your account cannot access this company.',
-      auth_error_network: 'Network error. Please try again.',
-      nav_login: 'Sign in',
-      nav_home: 'Home',
-      nav_market: 'Market',
-      nav_business: 'Business Solutions',
-      nav_online_games: 'Online Games',
-      nav_market_short: 'Market',
-      nav_business_short: 'Business',
-      nav_online_games_short: 'Online Games',
-      status_ready: 'Ready',
-      status_partial: 'Partial',
-      status_backend_only: 'Backend Only',
-      status_not_verified: 'Not Verified',
-      status_internal: 'Internal Only',
-      status_internal: 'Internal Only',
-      scope_public: 'Public',
-      scope_tenant: 'Tenant',
-      scope_master: 'Master',
-      scope_internal: 'Internal',
-      footer_rights: 'All rights reserved'
-    },
+  // ---------- Elements ----------
+  const langBtnAr = document.querySelector('button.omni-lang-btn[data-lang="ar"]');
+  const langBtnEn = document.querySelector('button.omni-lang-btn[data-lang="en"]');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const ctxRoleEl = document.getElementById('ctxRole');
+  const contextBar = document.getElementById('contextBar');
+  const pageStatus = document.getElementById('pageStatus');
+  const searchInput = document.getElementById('searchInput');
+  const categoryChips = document.getElementById('categoryChips');
+  const scopeChips = document.getElementById('scopeChips');
+  const clearFiltersBtn = document.getElementById('clearFilters');
+  const serviceCountEl = document.getElementById('serviceCount');
+  const serviceGrid = document.getElementById('service-grid');
+  const emptyState = document.getElementById('emptyState');
+  const emptyTitle = document.getElementById('emptyTitle');
+  const emptyDesc = document.getElementById('emptyDesc');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalClose = document.getElementById('modalClose');
+  const modalIcon = document.getElementById('modalIcon');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDesc = document.getElementById('modalDesc');
+  const metaCategory = document.getElementById('metaCategory');
+  const metaScope = document.getElementById('metaScope');
+  const metaState = document.getElementById('metaState');
+  const metaDestination = document.getElementById('metaDestination');
+  const modalLaunch = document.getElementById('modalLaunch');
+
+  // ---------- i18n ----------
+  const UI = {
     ar: {
-      services_title: 'خدماتي — OmniStore',
-      brand_tag: 'مساحة العمل الموحدة',
-      hero_badge_auth: 'مساحة العمل الموحدة',
-      hero_pill_auth: 'لكل نشاط يحتاج دخولاً أو بيانات أو شركة أو صلاحيات',
-      services_desc: 'مساحة العمل الموحدة لكل نشاط يحتاج تسجيل دخول، بريد إلكتروني، هوية مستخدم، شركة أو فرعًا، صلاحيات أو اشتراكًا، ومساحة عمل أو معاملات محفوظة.',
-      my_services_title: 'خدماتي — الأنشطة المتاحة',
-      auth_required_title: 'تسجيل الدخول مطلوب',
-      auth_required_desc: 'يجب تسجيل الدخول للوصول إلى خدماتك. الألعاب، الريلز، المتجر والسوق تظل قابلة للتصفح من الصفحة الرئيسية دون تسجيل دخول.',
-      cta_back_home: 'العودة للرئيسية',
-      nav_my_services: 'خدماتي',
-      nav_my_services_short: 'خدماتي',
-      cta_title_services: 'هل تحتاج إلى خدمة غير معروضة هنا؟',
-      cta_sub_services: 'راجع قائمة الأنشطة الكاملة أو تواصل مع مسؤول الخدمات في شركتك.',
-      auth_title: 'تسجيل الدخول',
-      auth_sub: 'ادخل بيانات حسابك للوصول إلى لوحاتك.',
-      auth_user: 'اسم المستخدم أو البريد الإلكتروني',
-      auth_pass: 'كلمة المرور',
-      auth_submit: 'دخول',
-      auth_error_invalid: 'بيانات الدخول غير صحيحة.',
-      auth_error_denied: 'لا يملك حسابك صلاحية الوصول.',
-      auth_error_network: 'تعذر الاتصال. حاول مجددًا.',
-      nav_login: 'تسجيل الدخول',
-      nav_home: 'الرئيسية',
-      nav_market: 'السوق',
-      nav_business: 'حلول الأعمال',
-      nav_online_games: 'ألعاب أونلاين',
-      nav_market_short: 'الماركت',
-      nav_business_short: 'الأعمال',
-      nav_online_games_short: 'ألعاب أونلاين',
-      status_ready: 'جاهز',
-      status_partial: 'جزئي',
-      status_backend_only: 'خلفي فقط',
-      status_not_verified: 'غير مؤهل',
-      status_internal: 'داخلي فقط',
-      status_internal: 'داخلي فقط',
-      scope_public: 'عام',
+      page_title: 'خدمات OmniStore — كل خدماتك في مكان واحد',
+      page_subtitle: 'الكتالوج الموحد للخدمات يعرض كل القدرات التي تم بناؤها بالفعل في منصة OmniStore، مصنفة حسب الدور والنطاق والصلاحية.',
+      logout: 'تسجيل خروج',
+      search_placeholder: 'ابحث باسم الخدمة أو وصفها…',
+      filter_category: 'التصنيف',
+      filter_scope: 'نطاق الخدمة',
+      clear_filters: 'مسح كل الفلاتر',
+      service_count: 'خدمة',
+      loading: 'جارٍ تحميل الكتالوج…',
+      error_title: 'تعذر تحميل الكتالوج',
+      error_retry: 'محاولة مرة أخرى',
+      auth_required: 'يُRequire تسجيل الدخول لعرض الكتالوج',
       scope_tenant: 'مستأجر',
-      scope_master: 'ماستر',
+      scope_master: 'منصة',
       scope_internal: 'داخلي',
-      footer_rights: 'جميع الحقوق محفوظة'
+      all_categories: 'الجميع',
+      all_scopes: 'الجميع',
+      details_title: 'تفاصيل الخدمة',
+      category_label: 'التصنيف',
+      scope_label: 'النطاق',
+      status_label: 'الحالة',
+      destination_label: 'الوجهة',
+      launch_btn: 'فتح الخدمة',
+      backend_only_label: 'خدمة خلفية فقط — لا توجد واجهة تشغيل',
+      not_verified_label: 'غير مؤكدة — غير متاحة للتشغيل',
+      partial_label: 'قيد الاستكمال',
+      ready_label: 'جاهزة',
+      empty_title: 'لا توجد نتائج',
+      empty_desc: 'جرب تعديل كلمات البحث أو الفلاتر.',
+      context_role: 'الدور:',
+      context_tenant: 'الشركة:'
+    },
+    en: {
+      page_title: 'OmniStore Services — All Your Services in One Place',
+      page_subtitle: 'The unified services catalog displays all capabilities already built in the OmniStore platform, categorized by role, scope, and permission.',
+      logout: 'Logout',
+      search_placeholder: 'Search by service name or description…',
+      filter_category: 'Category',
+      filter_scope: 'Service scope',
+      clear_filters: 'Clear all filters',
+      service_count: 'services',
+      loading: 'Loading catalog…',
+      error_title: 'Failed to load catalog',
+      error_retry: 'Retry',
+      auth_required: 'Authentication required to view catalog',
+      scope_tenant: 'Tenant',
+      scope_master: 'Platform',
+      scope_internal: 'Internal',
+      all_categories: 'All categories',
+      all_scopes: 'All scopes',
+      details_title: 'Service details',
+      category_label: 'Category',
+      scope_label: 'Scope',
+      status_label: 'Status',
+      destination_label: 'Destination',
+      launch_btn: 'Open service',
+      backend_only_label: 'Backend-only capability — no operational frontend',
+      not_verified_label: 'Not verified — not available for launch',
+      partial_label: 'In progress',
+      ready_label: 'Ready',
+      empty_title: 'No results',
+      empty_desc: 'Try adjusting your search or filters.',
+      context_role: 'Role:',
+      context_tenant: 'Company:'
     }
   };
 
-  function getLang() {
-    if (window.OmniLang) return window.OmniLang.get();
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (saved === 'ar' || saved === 'en') return saved;
-    } catch (_) {}
-    return 'en';
-  }
+  const STATE_LABELS = {
+    ar: { READY: 'جاهزة', PARTIAL: 'قيد الاستكمال', BACKEND_ONLY: 'خلفية فقط', NOT_VERIFIED: 'غير مؤكدة' },
+    en: { READY: 'Ready', PARTIAL: 'In progress', BACKEND_ONLY: 'Backend Only', NOT_VERIFIED: 'Not Verified' }
+  };
 
+  // ---------- State ----------
+  let state = {
+    lang: storedLang,
+    services: [],
+    search: '',
+    category: '',
+    scope: ''
+  };
+
+  // ---------- Helpers ----------
   function t(key) {
-    const lang = getLang();
-    const table = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    return table[key] !== undefined ? table[key] : (TRANSLATIONS.en[key] || key);
+    return (UI[state.lang] && UI[state.lang][key]) || key;
   }
 
-  function applyLang() {
-    const lang = getLang();
-    const table = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    const html = document.documentElement;
-    html.setAttribute('lang', table.lang || 'ar');
-    html.setAttribute('dir', table.dir || 'rtl');
-    document.querySelectorAll('[data-i18n]').forEach(function (node) {
-      const key = node.getAttribute('data-i18n');
-      if (table[key] !== undefined) node.textContent = table[key];
+  function esc(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function setPageDir(lang) {
+    htmlEl.setAttribute('lang', lang);
+    htmlEl.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    try { localStorage.setItem('omnistore_services_lang', lang); } catch (e) {}
+    updateLangButtons();
+  }
+
+  function updateLangButtons() {
+    if (langBtnAr) langBtnAr.classList.toggle('is-active', state.lang === 'ar');
+    if (langBtnEn) langBtnEn.classList.toggle('is-active', state.lang === 'en');
+  }
+
+  function showStatus(msg, type) {
+    pageStatus.textContent = msg;
+    pageStatus.className = 'page-status ' + (type || '') + (type ? '' : ' hidden');
+    if (!type) pageStatus.classList.add('hidden');
+    else pageStatus.classList.remove('hidden');
+  }
+
+  function hideStatus() {
+    pageStatus.classList.add('hidden');
+  }
+
+  // ---------- Render ----------
+  function renderChips() {
+    // Category chips
+    categoryChips.innerHTML = '';
+    const allCat = document.createElement('button');
+    allCat.className = 'chip' + (state.category === '' ? ' is-active' : '');
+    allCat.textContent = t('all_categories');
+    allCat.setAttribute('aria-pressed', state.category === '' ? 'true' : 'false');
+    allCat.addEventListener('click', () => { state.category = ''; renderChips(); renderServices(); });
+    categoryChips.appendChild(allCat);
+
+    const cats = [...new Set(state.services.map(s => s.category).filter(Boolean))];
+    cats.forEach(cat => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (state.category === cat ? ' is-active' : '');
+      chip.textContent = cat;
+      chip.setAttribute('aria-pressed', state.category === cat ? 'true' : 'false');
+      chip.addEventListener('click', () => { state.category = cat; renderChips(); renderServices(); });
+      categoryChips.appendChild(chip);
+    });
+
+    // Scope chips
+    scopeChips.innerHTML = '';
+    const allScope = document.createElement('button');
+    allScope.className = 'chip' + (state.scope === '' ? ' is-active' : '');
+    allScope.textContent = t('all_scopes');
+    allScope.setAttribute('aria-pressed', state.scope === '' ? 'true' : 'false');
+    allScope.addEventListener('click', () => { state.scope = ''; renderChips(); renderServices(); });
+    scopeChips.appendChild(allScope);
+
+    const scopes = [...new Set(state.services.map(s => s.scope).filter(Boolean))];
+    scopes.forEach(sc => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (state.scope === sc ? ' is-active' : '');
+      chip.textContent = t('scope_' + sc);
+      chip.setAttribute('aria-pressed', state.scope === sc ? 'true' : 'false');
+      chip.addEventListener('click', () => { state.scope = sc; renderChips(); renderServices(); });
+      scopeChips.appendChild(chip);
     });
   }
 
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined && text !== null) e.textContent = text;
-    return e;
+  function matchesSearch(svc) {
+    if (!state.search) return true;
+    const q = state.search.toLowerCase();
+    const haystack = [
+      svc.name && svc.name.ar ? svc.name.ar : '',
+      svc.name && svc.name.en ? svc.name.en : '',
+      svc.description && svc.description.ar ? svc.description.ar : '',
+      svc.description && svc.description.en ? svc.description.en : '',
+      svc.category || '',
+      svc.scope || ''
+    ].join(' ').toLowerCase();
+    return haystack.includes(q);
   }
 
-  function scopeClass(scope) {
-    return 'scope-' + scope;
-  }
+  function renderServices() {
+    const filtered = state.services.filter(svc =>
+      matchesSearch(svc) &&
+      (!state.category || svc.category === state.category) &&
+      (!state.scope || svc.scope === state.scope)
+    );
 
-  function statusBadge(status) {
-    const lang = getLang();
-    const label = STATUS_LABELS[status];
-    const text = label ? (label[lang] || label.en) : status;
-    const span = el('span', 'status-badge status-' + status.toLowerCase().replace(/_/g, '-'), text);
-    return span;
-  }
+    serviceGrid.innerHTML = '';
 
-  function scopeBadge(scope) {
-    const lang = getLang();
-    const label = SCOPE_LABELS[scope];
-    const text = label ? (label[lang] || label.en) : scope;
-    const span = el('span', 'scope-badge ' + scopeClass(scope), text);
-    return span;
-  }
-
-  function titleFor(activity, lang) {
-    const title = activity.title;
-    if (!title) return activity.id;
-    if (typeof title === 'string') return title;
-    return title[lang] || title.en || activity.id;
-  }
-
-  function descFor(activity, lang) {
-    const desc = activity.description;
-    if (!desc) return '';
-    if (typeof desc === 'string') return desc;
-    return desc[lang] || desc.en || '';
-  }
-
-  // Check if the current user can access this activity based on role/scope.
-  // This is a client-side hint only; the server enforces the real gate.
-  function canAccessActivity(activity, authState) {
-    // Public activities are always accessible (but may not be in My Services).
-    if (activity.scope === 'public') return true;
-    // Tenant, master, internal require authentication.
-    if (!authState || !authState.authenticated) return false;
-    // Master-only activities require platform role.
-    if (activity.scope === 'master') {
-      return authState.platformRole !== null && authState.platformRole !== undefined;
-    }
-    // Internal-only activities require platform admin.
-    if (activity.scope === 'internal') {
-      return authState.platformRole === 'MASTER_OWNER' || authState.platformRole === 'PLATFORM_ADMIN';
-    }
-    // Tenant activities: any authenticated user.
-    return true;
-  }
-
-  async function loadJSON(path) {
-    const res = await fetch(API + path, { method: 'GET', headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error('Failed to load ' + path + ': ' + res.status);
-    const json = await res.json();
-    if (!json || !json.success) throw new Error('Invalid envelope for ' + path);
-    return json.data;
-  }
-
-  async function checkAuth() {
-    try {
-      const res = await fetch(PLATFORM_API + '/me', {
-        method: 'GET',
-        headers: { Accept: 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('access_token') || '') },
-        credentials: 'same-origin'
-      });
-      const data = await res.json().catch(() => null);
-      if (data && data.success && data.data) {
-        return {
-          authenticated: true,
-          username: data.data.username,
-          platformRole: data.data.platformRole,
-          role: data.data.role
-        };
-      }
-    } catch (_) {}
-    return { authenticated: false };
-  }
-
-  function renderServices(activities, authState) {
-    const root = document.getElementById('services-grid');
-    const countRoot = document.getElementById('services-count');
-    const authGate = document.getElementById('auth-gate');
-    if (!root) return;
-
-    root.innerHTML = '';
-
-    // Filter: only tenant, master, internal scopes for My Services.
-    // Public activities (games, reels, store, marketplace) are excluded.
-    const myServices = activities.filter(a => a.scope !== 'public');
-
-    if (countRoot) countRoot.textContent = myServices.length + ' ' + (getLang() === 'ar' ? 'نشاط' : 'activities');
-
-    // Auth gate visibility.
-    if (authGate) {
-      if (authState && authState.authenticated) {
-        authGate.setAttribute('hidden', '');
-      } else {
-        authGate.removeAttribute('hidden');
-      }
-    }
-
-    if (myServices.length === 0) {
-      root.appendChild(el('p', 'empty-state', t('services_desc')));
+    if (filtered.length === 0) {
+      emptyState.style.display = 'flex';
+      emptyTitle.textContent = t('empty_title');
+      emptyDesc.textContent = t('empty_desc');
+      serviceCountEl.textContent = '0 ' + t('service_count');
       return;
     }
 
-    for (const a of myServices) {
-      const accessible = canAccessActivity(a, authState);
-      const card = el('div', 'service-card ' + (accessible ? 'accessible' : 'locked'));
-      card.setAttribute('data-activity-id', a.id);
+    emptyState.style.display = 'none';
+    serviceCountEl.textContent = filtered.length + ' ' + t('service_count');
 
-      // Icon
-      const iconWrap = el('div', 'service-icon');
-      iconWrap.appendChild((function () {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('width', '24');
-        svg.setAttribute('height', '24');
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        // Use a generic circle path; real icons come from CSS classes.
-        path.setAttribute('d', 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5');
-        svg.appendChild(path);
-        return svg;
-      })());
-      card.appendChild(iconWrap);
+    filtered.forEach(svc => {
+      const card = document.createElement('article');
+      card.className = 'osc-card';
+      card.setAttribute('role', 'gridcell');
+      card.tabIndex = 0;
 
-      // Header
-      const header = el('div', 'service-header');
-      const title = el('h3', 'service-title', titleFor(a, getLang()));
-      header.appendChild(title);
-      header.appendChild(scopeBadge(a.scope));
-      header.appendChild(statusBadge(a.status));
-      card.appendChild(header);
+      const scopeLabel = {
+        tenant: t('scope_tenant'),
+        master: t('scope_master'),
+        internal: t('scope_internal')
+      }[svc.scope] || svc.scope;
 
-      // Description
-      card.appendChild(el('p', 'service-desc', descFor(a, getLang())));
+      const stateLabel = STATE_LABELS[state.lang] && STATE_LABELS[state.lang][svc.status] ? STATE_LABELS[state.lang][svc.status] : svc.status;
+      const name = svc.name && svc.name[state.lang] ? svc.name[state.lang] : (svc.name && svc.name.en ? svc.name.en : svc.id);
+      const desc = svc.description && svc.description[state.lang] ? svc.description[state.lang] : (svc.description && svc.description.en ? svc.description.en : '');
 
-      // Meta: requirements
-      const meta = el('div', 'service-meta');
-      const reqs = [];
-      if (a.requiresAuth) reqs.push(t('nav_login'));
-      if (a.requiresCompany) reqs.push(t('scope_tenant') + ' (Company)');
-      if (a.requiresBranch) reqs.push(t('scope_tenant') + ' (Branch)');
-      if (a.permission) reqs.push('Permission: ' + a.permission);
-      meta.textContent = reqs.length ? reqs.join(' · ') : 'No requirements';
-      card.appendChild(meta);
+      const isUnavailable = svc.status === 'NOT_VERIFIED';
+      if (isUnavailable) card.classList.add('unavailable');
 
-      // Launch button or lock message
-      const actions = el('div', 'service-actions');
-      if (!accessible) {
-        const locked = el('span', 'service-locked', t('auth_required_title'));
-        actions.appendChild(locked);
-      } else if (a.status === 'BACKEND_ONLY' || a.status === 'INTERNAL') {
-        const info = el('span', 'service-info', t('status_' + a.status.toLowerCase()));
-        actions.appendChild(info);
-      } else if (a.url) {
-        const btn = el('a', 'service-link', t('cta_open') || 'Open');
-        btn.href = a.url;
-        btn.setAttribute('aria-label', 'Open ' + titleFor(a, getLang()));
-        actions.appendChild(btn);
-      } else {
-        const disabled = el('span', 'service-link service-link-disabled', t('status_coming_soon') || 'Coming Soon');
-        actions.appendChild(disabled);
-      }
-      card.appendChild(actions);
+      card.innerHTML = `
+        <div class="osc-card-header">
+          <div class="osc-card-icon">📦</div>
+          <div class="osc-card-body">
+            <span class="osc-scope-label ${svc.scope}">${esc(scopeLabel)}</span>
+            <h3 class="osc-card-name">${esc(name)}</h3>
+            <p class="osc-card-desc">${esc(desc)}</p>
+            <div class="osc-card-meta">
+              <span class="osc-card-meta-item">${esc(STATE_LABELS[state.lang] && STATE_LABELS[state.lang][svc.status] ? STATE_LABELS[state.lang][svc.status] : svc.status)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="osc-status-badge ${svc.status}">${esc(stateLabel)}</div>
+      `;
 
-      root.appendChild(card);
-    }
+      card.addEventListener('click', () => openModal(svc));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openModal(svc);
+        }
+      });
+      serviceGrid.appendChild(card);
+    });
   }
 
-  async function init() {
-    applyLang();
+  // ---------- Modal ----------
+  function openModal(svc) {
+    const name = svc.name && svc.name[state.lang] ? svc.name[state.lang] : (svc.name && svc.name.en ? svc.name.en : svc.id);
+    const desc = svc.description && svc.description[state.lang] ? svc.description[state.lang] : (svc.description && svc.description.en ? svc.description.en : '');
+    const scopeLabel = {
+      tenant: t('scope_tenant'),
+      master: t('scope_master'),
+      internal: t('scope_internal')
+    }[svc.scope] || svc.scope;
+    const stateLabel = STATE_LABELS[state.lang] && STATE_LABELS[state.lang][svc.status] ? STATE_LABELS[state.lang][svc.status] : svc.status;
 
-    let authState = null;
-    try {
-      authState = await checkAuth();
-    } catch (_) {
-      authState = { authenticated: false };
+    modalIcon.textContent = '📦';
+    modalTitle.textContent = esc(name);
+    modalDesc.textContent = esc(desc);
+    metaCategory.textContent = esc(svc.category || '—');
+    metaScope.textContent = esc(scopeLabel);
+    metaState.textContent = esc(stateLabel);
+    metaState.className = 'meta-value status-badge ' + svc.status;
+    metaDestination.textContent = esc(svc.destination || '—');
+
+    // Build launch action
+    modalLaunch.innerHTML = '';
+    if (svc.status === 'READY' && svc.destination) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-primary';
+      btn.textContent = t('launch_btn');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (svc.destination.startsWith('http')) {
+          window.open(svc.destination, '_blank', 'noopener,noreferrer');
+        } else {
+          window.location.href = svc.destination;
+        }
+      });
+      modalLaunch.appendChild(btn);
+    } else if (svc.status === 'BACKEND_ONLY') {
+      const span = document.createElement('span');
+      span.className = 'meta-value';
+      span.style.color = '#6b7280';
+      span.textContent = t('backend_only_label');
+      modalLaunch.appendChild(span);
+    } else if (svc.status === 'NOT_VERIFIED') {
+      const span = document.createElement('span');
+      span.className = 'meta-value';
+      span.style.color = '#9ca3af';
+      span.textContent = t('not_verified_label');
+      modalLaunch.appendChild(span);
+    } else if (svc.status === 'PARTIAL') {
+      const span = document.createElement('span');
+      span.className = 'meta-value';
+      span.style.color = '#f59e0b';
+      span.textContent = t('partial_label');
+      modalLaunch.appendChild(span);
     }
 
+    modalOverlay.style.display = 'flex';
+    modalOverlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal() {
+    modalOverlay.style.display = 'none';
+    modalOverlay.setAttribute('aria-hidden', 'true');
+  }
+
+  // ---------- Auth ----------
+  async function loadCatalog() {
+    showStatus(t('loading'), 'loading');
     try {
-      const data = await loadJSON('/catalog');
-      renderServices(data.activities || [], authState);
+      const res = await fetch(CATALOG_API, {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (res.status === 401) {
+        showStatus(t('auth_required'), 'error');
+        if (logoutBtn) logoutBtn.style.display = 'inline-block';
+        return;
+      }
+
+      if (!res.ok) {
+        showStatus(t('error_title'), 'error');
+        return;
+      }
+
+      const data = await res.json();
+
+      // Show user context
+      if (data.user) {
+        contextBar.style.display = 'flex';
+        if (ctxRoleEl) ctxRoleEl.textContent = data.user.role || '—';
+      }
+
+      state.services = data.services || [];
+      renderChips();
+      renderServices();
+      hideStatus();
     } catch (err) {
-      console.error('services.js init error:', err);
-      const root = document.getElementById('services-grid');
-      if (root) {
-        root.innerHTML = '<p style="color:#b91c1c">Unable to load services catalog. Please try again later.</p>';
-      }
-    }
-
-    // Auth drawer wiring (compact, non-blocking).
-    const openBtn = document.getElementById('openAuthDrawer');
-    const closeBtn = document.getElementById('servicesAuthClose');
-    const overlay = document.getElementById('servicesAuthOverlay');
-    const drawer = document.getElementById('servicesAuthDrawer');
-    const form = document.getElementById('servicesAuthForm');
-    const errorEl = document.getElementById('servicesAuthError');
-
-    function openDrawer() { if (overlay) overlay.removeAttribute('hidden'); if (drawer) drawer.removeAttribute('hidden'); }
-    function closeDrawer() { if (overlay) overlay.setAttribute('hidden', ''); if (drawer) drawer.setAttribute('hidden', ''); if (errorEl) { errorEl.setAttribute('hidden', ''); errorEl.textContent = ''; } }
-
-    if (openBtn) openBtn.addEventListener('click', openDrawer);
-    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-    if (overlay) overlay.addEventListener('click', closeDrawer);
-
-    if (form) {
-      form.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        const userEl = document.getElementById('servicesAuthUser');
-        const passEl = document.getElementById('servicesAuthPass');
-        const username = userEl ? userEl.value : '';
-        const password = passEl ? passEl.value : '';
-        fetch(AUTH_API + '/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (d && d.success && d.data && d.data.accessToken) {
-              localStorage.setItem('access_token', d.data.accessToken);
-              if (d.data.refreshToken) localStorage.setItem('refresh_token', d.data.refreshToken);
-              closeDrawer();
-              // Re-render with auth state.
-              init();
-            } else {
-              if (errorEl) { errorEl.removeAttribute('hidden'); errorEl.textContent = t('auth_error_invalid'); }
-            }
-          })
-          .catch(function () {
-            if (errorEl) { errorEl.removeAttribute('hidden'); errorEl.textContent = t('auth_error_network'); }
-          });
-      });
-    }
-
-    // Language switcher (minimal inline toggle).
-    const langSlot = document.getElementById('lang-switch');
-    if (langSlot) {
-      langSlot.innerHTML = '';
-      ['ar', 'en'].forEach(function (code) {
-        const btn = el('button', 'lang-btn' + (getLang() === code ? ' is-active' : ''), code.toUpperCase());
-        btn.addEventListener('click', function () {
-          try { localStorage.setItem(STORAGE_KEY, code); } catch (_) {}
-          applyLang();
-          // Re-render to update titles/descriptions.
-          init();
-        });
-        langSlot.appendChild(btn);
-      });
+      showStatus(t('error_title'), 'error');
+      console.error('Catalog load error:', err);
     }
   }
 
-  // Bootstrap.
+  async function doLogout() {
+    try {
+      await fetch(LOGOUT_API, { method: 'POST', credentials: 'same-origin' });
+    } catch (e) {}
+    window.location.href = '/index.html';
+  }
+
+  // ---------- Init ----------
+  function init() {
+    // Language toggle
+    if (langBtnAr) langBtnAr.addEventListener('click', () => { setPageLang('ar'); renderChips(); renderServices(); });
+    if (langBtnEn) langBtnEn.addEventListener('click', () => { setPageLang('en'); renderChips(); renderServices(); });
+
+    // Logout
+    if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
+
+    // Search
+    searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderServices();
+    });
+
+    // Clear filters
+    clearFiltersBtn.addEventListener('click', () => {
+      state.search = '';
+      state.category = '';
+      state.scope = '';
+      searchInput.value = '';
+      renderChips();
+      renderServices();
+    });
+
+    // Modal close
+    modalClose.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Load catalog
+    loadCatalog();
+  }
+
+  function setPageLang(lang) {
+    state.lang = lang;
+    setPageDir(lang);
+    updateLangButtons();
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

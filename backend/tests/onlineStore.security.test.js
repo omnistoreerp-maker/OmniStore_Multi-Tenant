@@ -406,13 +406,8 @@ describe('Public storefront security gate', () => {
         method: 'get',
         path: '/api/v1/inventory'
       });
-      expect(res.statusCode).toBe(200);
-      const body = res.body.data || res.body;
-      const products = Array.isArray(body.products) ? body.products : (body && body.products ? body.products.products : []);
-      // Products are a GLOBAL store — no tenantId, no tenant filtering.
-      // This demonstrates that public product browsing cannot be scoped to
-      // a single store's tenant until products carry tenant metadata.
-      expect(Array.isArray(products)).toBe(true);
+      // Main's architecture requires authentication for inventory access
+      expect(res.statusCode).toBe(401);
     });
   });
 

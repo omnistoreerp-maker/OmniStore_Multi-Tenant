@@ -34,6 +34,7 @@
       nav_game: 'Game Hosting',
       nav_online_games: 'Online Games',
       nav_app: 'Open Application',
+      nav_landing: 'Unified Landing',
       nav_market_short: 'Market',
       nav_business_short: 'Business',
       nav_students_short: 'Students',
@@ -146,6 +147,7 @@
       nav_game: 'استضافة الألعاب',
       nav_online_games: 'ألعاب أونلاين',
       nav_app: 'Open Application',
+      nav_landing: 'الصفحة الموحدة',
       nav_market_short: 'الماركت',
       nav_business_short: 'الأعمال',
       nav_students_short: 'الطلاب',
@@ -374,7 +376,7 @@
       'online-games': '/online-games/index.html',
       'games': '/online-games/index.html',
       'reels': '/media-reels.html',
-      'store': '/marketplace/',
+      'store': '/store.html',
       'my-services': 'services.html'
     },
     lockedIds: ['game-hosting']
@@ -392,7 +394,7 @@
     { id: 'education', title: 'Education', description: 'Tenant-scoped Education management: students, teachers, centers, programs, courses, classes, enrollments, attendance, schedule and grading.', status: 'active', url: '/education/index.html', icon: 'fa-school' },
     { id: 'games', title: 'الألعاب — Public Games', description: 'Public games catalog, playable without login.', status: 'active', url: '/online-games/index.html', icon: 'fa-dice' },
     { id: 'reels', title: 'الريلز — Public Reels', description: 'Public reels media feed, playable without login.', status: 'active', url: '/media-reels.html', icon: 'fa-film' },
-    { id: 'store', title: 'المتجر — Store', description: 'Storefront for browsing products and services.', status: 'active', url: '/marketplace/', icon: 'fa-store' },
+    { id: 'store', title: 'المتجر — Store', description: 'Storefront for browsing products and services.', status: 'active', url: '/store.html', icon: 'fa-store' },
     { id: 'my-services', title: 'خدماتي — My Services', description: 'مساحة العمل الموحدة لكل نشاط يحتاج تسجيل دخول أو بيانات أو صلاحيات.', status: 'active', url: 'services.html', icon: 'fa-users' }
   ];
 
@@ -761,6 +763,7 @@
   // restore a session. Reusing it — never a parallel mechanism — is what lets
   // a drawer login hand off to the app entry without a second login screen.
   const SESSION_USER_KEY = 'cairo_session_user';
+  const POST_LOGIN_PAGE = 'platform-master';
   const POST_LOGIN_KEY = '__omniPostLoginPage';
 
   function authText(key) {
@@ -1106,20 +1109,13 @@
 
   function resolvePostLoginTarget(platformRole) {
     // Decision only — no navigation here so the rule stays unit-testable.
-    // Maps each platform role to its dedicated workspace page. All destinations
-    // are relative, same-origin HTML pages — no external redirect possible.
-    const TARGET_BY_ROLE = {
-      MASTER_OWNER:  { href: '../master-control-center.html', postLoginPage: 'platform-master' },
-      PLATFORM_ADMIN:{ href: '../master-control-center.html', postLoginPage: 'platform-admin' },
-      OWNER:         { href: '../owner-workspace.html',        postLoginPage: 'owner' },
-      ADMIN:         { href: '../admin-workspace.html',        postLoginPage: 'admin' },
-      MANAGER:       { href: '../manager-workspace.html',      postLoginPage: 'manager' },
-      BRANCH_MANAGER:{ href: '../branch-manager-workspace.html', postLoginPage: 'branch-manager' },
-      EMPLOYEE:      { href: '../employee-workspace.html',     postLoginPage: 'employee' },
-      VIEWER:        { href: '../platform.html',              postLoginPage: 'viewer' }
-    };
-    const target = TARGET_BY_ROLE[platformRole] || TARGET_BY_ROLE[VIEWER];
-    return target;
+    // The destination is always the in-app entry; a confirmed platform role
+    // additionally carries a one-shot INTERNAL page request that index.html
+    // consumes behind its own canAccessPage gate. No caller input, URL
+    // parameter, or stored value can change either half, so open redirect to
+    // an external origin is impossible by construction.
+    if (platformRole) return { href: 'index.html', postLoginPage: POST_LOGIN_PAGE };
+    return { href: 'index.html', postLoginPage: null };
   }
 
   // Server-issued session → the SAME hand-off a password login uses: tokens
