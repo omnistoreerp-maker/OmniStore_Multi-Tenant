@@ -344,18 +344,12 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterLoginStatus = null;
     var masterPlatformMeStatus = null;
     var masterPlatformRole = null;
-    page4.on('response', async res => {
+    // Register response listener BEFORE submitting login so no response is missed.
+    page4.on('response', res => {
       var url = res.url();
       var status = res.status();
       if (url.indexOf('/api/v1/auth/login') !== -1 && res.request().method() === 'POST') {
         masterLoginStatus = status;
-      }
-      if (url.indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET') {
-        masterPlatformMeStatus = status;
-        try {
-          var body = await res.json();
-          if (body && body.data) masterPlatformRole = body.data.platformRole;
-        } catch (_) {}
       }
       if (status >= 400 && status < 600) {
         errors4.push('RESP: ' + url + ' -> ' + status);
@@ -364,7 +358,16 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await context.clearCookies();
     await preparePage(page4, undefined);
     await page4.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    // Fill and submit login, then await the login response (not a URL wait, since page is already on index.html).
+    // Wait deterministically for the authenticated platform/me response before submitting login.
+    const platformMeResponse = await page4.waitForResponse(res => res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET', { timeout: 10000 }).catch(() => null);
+    if (platformMeResponse) {
+      masterPlatformMeStatus = platformMeResponse.status();
+      try {
+        var body = await platformMeResponse.json();
+        if (body && body.data) masterPlatformRole = body.data.platformRole;
+      } catch (_) {}
+    }
+    // Fill and submit login.
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
     await page4.click('#loginBtn');
@@ -373,7 +376,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     // Wait for the login POST response to complete.
     await page4.waitForTimeout(1000);
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
-    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER.
+    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER, from the actual response body.
     check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
     check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole);
     // Wait for server-authoritative platform identity to load and nav to rebuild.
