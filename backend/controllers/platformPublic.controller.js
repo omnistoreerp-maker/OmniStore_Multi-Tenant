@@ -109,13 +109,15 @@ function toPublicService(svc) {
 
 function getServicesCatalog(req, res) {
   try {
+    const customerFacingServices = catalogMetadata.getCustomerFacingServices().map(toPublicService);
     const publicServices = catalogMetadata.getPublicServices().map(toPublicService);
-    publicServices.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+    const all = [...customerFacingServices, ...publicServices];
+    all.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
     success(res, {
-      services: publicServices,
-      total: publicServices.length,
+      services: all,
+      total: all.length,
       byScope: {
-        tenant: 0,
+        tenant: customerFacingServices.length,
         public: publicServices.length
       }
     }, 'Public services catalog retrieved');

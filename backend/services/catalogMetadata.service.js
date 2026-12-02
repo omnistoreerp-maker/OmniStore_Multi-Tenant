@@ -745,6 +745,38 @@ const PUBLIC_SERVICES = [
   }
 ];
 
+// Explicit allowlist of customer-facing commercial services drawn from
+// TENANT_SERVICES metadata. Not every tenant service is a commercial offering
+// — internal tools, diagnostics, and developer capabilities are excluded.
+// Only services with a verified non-null permission and a READY or PARTIAL
+// state that represents a real business capability for end customers are
+// included. This list is curated manually and must be updated when new
+// customer-facing services are added to TENANT_SERVICES.
+const CUSTOMER_FACING_SERVICE_IDS = [
+  'dashboard',
+  'products',
+  'customers',
+  'suppliers',
+  'inventory',
+  'purchases',
+  'sales',
+  'treasury',
+  'hr',
+  'identity',
+  'governance',
+  'settings',
+  'education',
+  'student_services'
+];
+
+function isCustomerFacingServiceId(id) {
+  return CUSTOMER_FACING_SERVICE_IDS.indexOf(id) !== -1;
+}
+
+function getCustomerFacingServices() {
+  return TENANT_SERVICES.filter(s => isCustomerFacingServiceId(s.id)).slice();
+}
+
 // All services consolidated (tenant + master + internal only — public
 // services are handled separately in getAllActivities()/getActivity()).
 const ALL_SERVICES = [...TENANT_SERVICES, ...MASTER_SERVICES, ...INTERNAL_SERVICES];
@@ -928,6 +960,7 @@ module.exports = {
   getMasterServices,
   getInternalServices,
   getPublicServices,
+  getCustomerFacingServices,
   getCatalogSummary,
   getActivitiesByScope,
   getAllActivities,

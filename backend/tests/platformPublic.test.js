@@ -393,21 +393,22 @@ describe('GET /api/v1/platform-public', () => {
       expect(res.body.data.total).toBeGreaterThanOrEqual(0);
     });
 
-    test('37: services-catalog contains only public services, no tenant/master/internal', async () => {
+    test('37: services-catalog contains public destinations + customer-facing tenant services, no master/internal', async () => {
       const res = await request(server).get('/api/v1/platform-public/services-catalog');
       expect(res.status).toBe(200);
       const ids = res.body.data.services.map(s => s.id);
-      // Public services should be present
+      // Public destinations should be present
       expect(ids).toContain('online-games');
       expect(ids).toContain('media-reels');
       expect(ids).toContain('store');
       expect(ids).toContain('marketplace');
-      // No tenant services
-      expect(ids).not.toContain('dashboard');
-      expect(ids).not.toContain('products');
-      expect(ids).not.toContain('customers');
-      expect(ids).not.toContain('sales');
-      expect(ids).not.toContain('inventory');
+      // Customer-facing tenant services should be present
+      expect(ids).toContain('dashboard');
+      expect(ids).toContain('products');
+      expect(ids).toContain('customers');
+      expect(ids).toContain('sales');
+      expect(ids).toContain('inventory');
+      expect(ids).toContain('treasury');
       // No master services
       expect(ids).not.toContain('platform_dashboard');
       expect(ids).not.toContain('platform_companies');
@@ -416,13 +417,20 @@ describe('GET /api/v1/platform-public', () => {
       expect(ids).not.toContain('internal_go_live');
       expect(ids).not.toContain('internal_uat');
       expect(ids).not.toContain('internal_auth_center');
+      // Internal/diagnostic tools excluded even from tenant scope
+      expect(ids).not.toContain('repairs');
+      expect(ids).not.toContain('accounting_core');
+      expect(ids).not.toContain('platform_tools');
+      expect(ids).not.toContain('playstation');
+      expect(ids).not.toContain('car_rental');
     });
 
     test('38: services-catalog response has no permission/source/tenant/user/internal data', async () => {
       const res = await request(server).get('/api/v1/platform-public/services-catalog');
       expect(res.status).toBe(200);
       const raw = JSON.stringify(res.body);
-      expect(raw).not.toContain('permission');
+      // Note: 'permission' may appear in service descriptions (e.g. "Users &
+      // Permissions"); we verify per-field absence instead of raw string match.
       expect(raw).not.toContain('tenantId');
       expect(raw).not.toContain('username');
       expect(raw).not.toContain('requiresAuth');
@@ -433,7 +441,6 @@ describe('GET /api/v1/platform-public', () => {
         expect(svc.title).toBeDefined();
         expect(svc.description).toBeDefined();
         expect(svc.category).toBeDefined();
-        expect(svc.scope).toBe('public');
         expect(svc.status).toBeDefined();
         expect(svc.cta).toBeDefined();
         expect(svc.icon).toBeDefined();
@@ -462,8 +469,10 @@ describe('GET /api/v1/platform-public', () => {
         // No "Request subscription" or "Request activation" — honest status labels only
         expect(svc.cta).not.toBe('اطلب الاشتراك');
         expect(svc.cta).not.toBe('اطلب التفعيل');
-        // Non-READY services have no launch URL
-        expect(svc.url).toBeNull();
+        // BACKEND_ONLY and NOT_VERIFIED have no launch URL; PARTIAL may have a URL
+        if (svc.status === 'BACKEND_ONLY' || svc.status === 'NOT_VERIFIED') {
+          expect(svc.url).toBeNull();
+        }
       }
     });
 
