@@ -358,8 +358,21 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await context.clearCookies();
     await preparePage(page4, undefined);
     await page4.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    // Wait deterministically for the authenticated platform/me response before submitting login.
-    const platformMeResponse = await page4.waitForResponse(res => res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET', { timeout: 10000 }).catch(() => null);
+    // Fill and submit login.
+    await page4.fill('#loginUser', 'e2eMaster');
+    await page4.fill('#loginPass', PW);
+    // Register response promise for the authenticated GET /api/v1/platform/me BEFORE clicking.
+    const platformMeResponsePromise = page4.waitForResponse(
+      res => res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET',
+      { timeout: 15000 }
+    );
+    await page4.click('#loginBtn');
+    // Wait for Master to be routed to master-control-center.html by doLogin().
+    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
+    // Await the authenticated platform/me response associated with the submitted Master session.
+    const platformMeResponse = await platformMeResponsePromise.catch(() => null);
+    masterPlatformMeStatus = null;
+    masterPlatformRole = null;
     if (platformMeResponse) {
       masterPlatformMeStatus = platformMeResponse.status();
       try {
@@ -367,14 +380,6 @@ async function loginViaUi(page, username, expectedUrlContains) {
         if (body && body.data) masterPlatformRole = body.data.platformRole;
       } catch (_) {}
     }
-    // Fill and submit login.
-    await page4.fill('#loginUser', 'e2eMaster');
-    await page4.fill('#loginPass', PW);
-    await page4.click('#loginBtn');
-    // Wait for Master to be routed to master-control-center.html by doLogin().
-    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
-    // Wait for the login POST response to complete.
-    await page4.waitForTimeout(1000);
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
     // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER, from the actual response body.
     check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
