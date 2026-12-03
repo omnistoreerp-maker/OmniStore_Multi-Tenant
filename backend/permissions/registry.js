@@ -246,7 +246,7 @@ function realPermissions() {
 }
 
 function knownRoles() {
-  return ['Owner', 'Admin', 'CenterOwner', 'Manager', 'Teacher', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Student', 'Support', 'Viewer'];
+  return ['Owner', 'Admin', 'CenterOwner', 'Manager', 'Teacher', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Student', 'Support', 'Viewer', 'Sudo'];
 }
 
 module.exports = {
