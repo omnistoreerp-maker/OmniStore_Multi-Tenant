@@ -123,8 +123,7 @@ const ROLE_DEFAULTS = {
     'treasury.view', 'treasury.create', 'treasury.edit',
     'reports.view', 'dashboard.view',
     'users.view', 'users.create', 'users.edit', 'users.delete',
-    'audit.view', 'company.view', 'settings.view',
-    'playstation.manage'
+    'audit.view', 'company.view', 'settings.view'
   ],
   BranchManager: [
     'sales.view', 'sales.create', 'sales.edit',
@@ -136,8 +135,7 @@ const ROLE_DEFAULTS = {
     'employees.view',
     'inventory.view', 'inventory.create', 'inventory.edit',
     'products.view',
-    'dashboard.view',
-    'playstation.manage'
+    'dashboard.view'
   ],
   Cashier: ['sales.view', 'sales.create', 'customers.view', 'customers.create', 'dashboard.view', 'treasury.view', 'reports.view'],
   Technician: ['inventory.view', 'inventory.create', 'inventory.edit', 'products.view', 'dashboard.view'],

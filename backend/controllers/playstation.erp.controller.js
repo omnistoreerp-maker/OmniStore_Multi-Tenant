@@ -27,6 +27,7 @@
 //   finalizePayment (server-priced, idempotent) -> audit
 
 const { success, error } = require('../utils/apiResponse');
+const config = require('../config');
 const devicesService = require('../services/playstationDevices.service');
 const sessionsService = require('../services/playstationSessions.service');
 const pricingService = require('../services/playstationPricing.service');
@@ -38,6 +39,27 @@ function _tenantContext(req) {
 
 function _branchId() {
   return branchStore.get();
+}
+
+// Rejects any ERP PlayStation request that lacks trusted tenant context.
+// Tenant context always required (multi-tenant API). Branch context required
+// only when ENABLE_BRANCH_ISOLATION is true (opt-in). Both values come
+// exclusively from server-side sources (req.user populated by authMiddleware,
+// branchStore resolved from the stored user record) — never from client
+// body/query/headers. Returns false (and sends the error response) when
+// context is missing so callers can early-return.
+function _assertContext(req, res) {
+  const ctx = _tenantContext(req);
+  const bid = _branchId();
+  if (!ctx.tenantId) {
+    error(res, 'Missing tenant context', 400);
+    return false;
+  }
+  if (config.branchIsolationEnabled && !bid) {
+    error(res, 'Missing branch context', 400);
+    return false;
+  }
+  return true;
 }
 
 function _actor(req) {
@@ -52,6 +74,7 @@ function _actor(req) {
 // === Devices ===
 
 async function listDevices(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const devices = devicesService.list({
       tenantContext: _tenantContext(req),
@@ -65,6 +88,7 @@ async function listDevices(req, res) {
 }
 
 async function getDevice(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const device = devicesService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!device) return error(res, 'Device not found', 404);
@@ -75,6 +99,7 @@ async function getDevice(req, res) {
 }
 
 async function createDevice(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const data = Object.assign({}, req.body || {});
     data.tenant_id = _tenantContext(req).tenantId;
@@ -88,6 +113,7 @@ async function createDevice(req, res) {
 }
 
 async function updateDevice(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = devicesService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Device not found', 404);
@@ -101,6 +127,7 @@ async function updateDevice(req, res) {
 }
 
 async function transitionDevice(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = devicesService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Device not found', 404);
@@ -118,6 +145,7 @@ async function transitionDevice(req, res) {
 }
 
 async function deleteDevice(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = devicesService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Device not found', 404);
@@ -133,6 +161,7 @@ async function deleteDevice(req, res) {
 // === Pricing ===
 
 async function listPricing(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const profiles = pricingService.list({ tenantContext: _tenantContext(req), branchId: _branchId() });
     return success(res, { pricing: profiles }, 'Pricing profiles retrieved');
@@ -142,6 +171,7 @@ async function listPricing(req, res) {
 }
 
 async function getPricing(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const profile = pricingService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!profile) return error(res, 'Pricing profile not found', 404);
@@ -152,6 +182,7 @@ async function getPricing(req, res) {
 }
 
 async function createPricing(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const data = Object.assign({}, req.body || {});
     data.tenant_id = _tenantContext(req).tenantId;
@@ -165,6 +196,7 @@ async function createPricing(req, res) {
 }
 
 async function updatePricing(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = pricingService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Pricing profile not found', 404);
@@ -178,6 +210,7 @@ async function updatePricing(req, res) {
 }
 
 async function deletePricing(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = pricingService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Pricing profile not found', 404);
@@ -193,6 +226,7 @@ async function deletePricing(req, res) {
 // === Sessions ===
 
 async function listSessions(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const customerId = req.query && req.query.customerId ? String(req.query.customerId) : null;
     const sessions = sessionsService.list({
@@ -209,6 +243,7 @@ async function listSessions(req, res) {
 }
 
 async function getSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const session = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!session) return error(res, 'Session not found', 404);
@@ -219,6 +254,7 @@ async function getSession(req, res) {
 }
 
 async function createSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const data = Object.assign({}, req.body || {});
     data.tenant_id = _tenantContext(req).tenantId;
@@ -236,6 +272,7 @@ async function createSession(req, res) {
 }
 
 async function startSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Session not found', 404);
@@ -251,6 +288,7 @@ async function startSession(req, res) {
 }
 
 async function pauseSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Session not found', 404);
@@ -265,6 +303,7 @@ async function pauseSession(req, res) {
 }
 
 async function resumeSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Session not found', 404);
@@ -278,6 +317,7 @@ async function resumeSession(req, res) {
 }
 
 async function extendSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Session not found', 404);
@@ -292,6 +332,7 @@ async function extendSession(req, res) {
 }
 
 async function stopSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Session not found', 404);
@@ -305,6 +346,7 @@ async function stopSession(req, res) {
 }
 
 async function cancelSession(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const existing = sessionsService.getById({ id: req.params.id, tenantContext: _tenantContext(req), branchId: _branchId() });
     if (!existing) return error(res, 'Session not found', 404);
@@ -322,6 +364,7 @@ async function cancelSession(req, res) {
 }
 
 async function finalizeSessionPayment(req, res) {
+  if (!_assertContext(req, res)) return;
   try {
     const idempotencyKey = req.body && req.body.idempotencyKey ? String(req.body.idempotencyKey) : null;
     if (!idempotencyKey) return error(res, 'idempotencyKey is required in body', 400);

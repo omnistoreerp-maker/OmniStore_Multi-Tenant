@@ -4,15 +4,16 @@
 **Branch:** `feature/activities-recovery-inventory-v2`  
 **Worktree:** `E:\Projects\OmniStore-Activities-Recovery-mainline`  
 **Base commit:** `dbede4a010d7364c97d4a3b9043d7a582bc5b6a1`  
-**Head commit:** `a676b03ef0dfa90b10e8128950b301c77f2fc9f9`  
+**Head commit:** `adeb7f792f3dcb5446c76ddcf48e80fc57482bd8`  
+**PR:** #117 — https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/pull/117 (OPEN)  
 **Date:** 2026-12-03  
 **Decision:** **PASS**
 
 ## 1. Decision
 
-**PASS** — The ERP Operator PlayStation Management API is implemented, separately mounted from the Market Customer API, gated by ERP authentication + RBAC, with a complete session lifecycle, server-priced idempotent payment, and a full security test matrix (27/27 passing). Full backend suite: 5047 tests passing across 280 suites.
+**PASS** — The ERP Operator PlayStation Management API is implemented, separately mounted from the Market Customer API, gated by ERP authentication + RBAC, with a complete session lifecycle, server-priced idempotent payment, tenant/branch context enforcement, full security test matrix, and Playwright E2E coverage. Full backend suite: 5052 tests passing across 280 suites.
 
-No merge or deploy has been performed. PR to be created and left OPEN pending explicit approval.
+No merge or deploy has been performed. PR #117 is left OPEN pending explicit approval. PR #116 (education membership fix, workstream A) is untouched and left OPEN.
 
 ## 2. Requirements Coverage
 
@@ -20,34 +21,40 @@ No merge or deploy has been performed. PR to be created and left OPEN pending ex
 |---|---|---|
 | ERP Operator API path separate from Market Customer APIs | PASS | `backend/routes/playstation.erp.routes.js` mounted at `/api/v1/erp/playstation`; disjoint from `/api/v1/playstation` (`backend/server.js`) |
 | No new auth/token bridge; no Market Customer token for ERP | PASS | ERP uses `jwt.signAccessToken` (type `access`) + `req.user`; market customer token rejected with 401 (`auth.test`, `playstation.erp.security.test.js`) |
-| Trusted tenant/branch context server-side (never client) | PASS | `_tenantContext(req)` from `req.user.tenantId`; `_branchId()` from `branchStore` AsyncLocalStorage (`playstation.erp.controller.js`) |
+| Trusted tenant/branch context server-side (never client) | PASS | `_tenantContext(req)` from `req.user.tenantId`; `_branchId()` from `branchStore` AsyncLocalStorage; `_assertContext()` rejects 400 on missing context (`playstation.erp.controller.js`) |
 | Session lifecycle: create→start→active→pause↔resume→extend→end→payment→audit | PASS | `playstationSessions.service.js` (start/pause/resume/extend/stop/cancel/finalizePayment); `paused` state + `pausedTotalMinutes` billing adjustment |
 | Server-priced payment (charges never from client) | PASS | `finalizePayment` uses `session.charges` (computed server-side in `stop`/`extend`); idempotency key; sale + treasury entries |
-| Full security test matrix (auth/RBAC/tenant-isolation/lifecycle/pricing) | PASS | `backend/tests/playstation.erp.security.test.js` — 27/27 passing |
+| RBAC: `playstation.manage` NOT auto-granted to Manager/BranchManager | PASS | Removed from `Manager` and `BranchManager` baselines in `backend/permissions/registry.js`; must be granted explicitly per user |
+| Frontend UI contracts: pricing (`rate_per_minute`/`minimum_minutes`/`rounding_minutes`), session (`customer_id` select, duration minutes, state-based buttons) | PASS | `index.html` — PlayStation IIFE updated with correct API paths, modal fields, and JS logic |
+| Full security test matrix (auth/RBAC/tenant-isolation/branch-isolation/lifecycle/pricing) | PASS | `backend/tests/playstation.erp.security.test.js` — 32/32 passing |
+| Playwright E2E: full device/pricing/session lifecycle | PASS | `tests/e2e/playstation-erp-e2e.js` — 19/19 passing |
 | Open source evaluation (MAGNOS + gaming-cafe-management) | PASS | `docs/activities-recovery/OPEN_SOURCE_EVALUATION.md` |
 | Final decision (PASS/PARTIAL/BLOCKED) | PASS | This report |
 
 ## 3. What Was Built
 
 ### New Files
-- `backend/controllers/playstation.erp.controller.js` — Device/Pricing/Session CRUD + lifecycle (start/pause/resume/extend/stop/cancel/finalizePayment), gated by ERP actor + tenant/branch context
+- `backend/controllers/playstation.erp.controller.js` — Device/Pricing/Session CRUD + lifecycle (start/pause/resume/extend/stop/cancel/finalizePayment), gated by ERP actor + tenant/branch context with `_assertContext()` rejection (400 on missing tenant/branch)
 - `backend/routes/playstation.erp.routes.js` — mounted at `/api/v1/erp/playstation`; middleware `[requireAuth, requirePermission('playstation.manage'), limiter]`
-- `backend/tests/playstation.erp.security.test.js` — 27-test security matrix
+- `backend/tests/playstation.erp.security.test.js` — 32-test security matrix (auth boundaries, RBAC, tenant isolation, branch isolation, session lifecycle, pricing CRUD)
+- `tests/e2e/playstation-erp-e2e.js` — 19-check Playwright E2E (device create, pricing create, session create/start/pause/resume/extend/stop, finalize payment, idempotency, conflict)
 - `docs/activities-recovery/OPEN_SOURCE_EVALUATION.md`
 - `docs/activities-recovery/FINAL_IMPLEMENTATION_REPORT.md`
 
 ### Modified Files
+- `index.html` — Game Hosting IIFE syntax fix; `backendApi.playstation.*` paths changed from `/playstation/` to `/erp/playstation/`; pricing modal fields updated (`rate_per_hour`/`min_hours` → `rate_per_minute`/`minimum_minutes` + `rounding_minutes`); session modal uses `customer_id` select + duration minutes + state-based action buttons (start/pause/resume/extend/stop/finalizePayment); `backendApi.playstation.sessions` gained `pause`/`resume`/`extend` methods
 - `backend/services/playstationSessions.service.js` — added `'paused'` state; `pause()`/`resume()`/`extend()`; `stop()`/`cancel()` subtract `pausedTotalMinutes` from billed duration
 - `backend/services/playstationDevices.service.js` — (existing; validated create/update/transition)
 - `backend/services/playstationPricing.service.js` — (existing; server-side pricing + charge calculation)
-- `backend/permissions/registry.js` — added `playstation` REAL group with `playstation.manage`; granted to `Manager` + `BranchManager` baselines
+- `backend/permissions/registry.js` — `playstation` REAL group with `playstation.manage`; **removed** from `Manager` and `BranchManager` baselines (explicit grant only)
 - `backend/server.js` — mounts ERP playstation routes
 - `backend/tests/permissionRegistry.test.js` — group count 17→18
 
 ### Key Design Properties
 - **ERP actor only:** `req.user` (ERP staff) is the actor; tenant from `req.user.tenantId`, branch from `branchStore`. Client-supplied tenant/branch is ignored.
+- **Context enforcement:** `_assertContext()` rejects with 400 when `tenantId` missing (always) or `branchId` missing (when `ENABLE_BRANCH_ISOLATION=true`).
 - **Disjoint auth:** ERP access tokens (`type: access`) via `jwt.signAccessToken`; Market Customer tokens (`type: customer`) rejected at `requireAuth` (401). No token bridge.
-- **RBAC:** `requirePermission('playstation.manage')`; Viewer (no permission) → 403; Manager/BranchManager → allowed.
+- **RBAC:** `requirePermission('playstation.manage')`; Viewer (no permission) → 403; BranchManager without permission → 403 (no auto-grant); Manager/BranchManager with explicit grant → allowed.
 - **Server-priced billing:** `charges` computed in `stop`/`extend` via `pricingService.calculateCharges`; `finalizePayment` never recomputes from client input; idempotency key prevents duplicate sales; `recovery_required` flag on partial financial failure.
 - **Paused-time billing:** `pausedTotalMinutes` subtracted from billed duration so paused time is not charged.
 
@@ -55,15 +62,19 @@ No merge or deploy has been performed. PR to be created and left OPEN pending ex
 
 | Suite | Result |
 |---|---|
-| `backend/tests/playstation.erp.security.test.js` | 27/27 passing |
-| Full backend Jest suite | 5047 passed, 12 skipped, 280 suites |
+| `backend/tests/playstation.erp.security.test.js` | 32/32 passing |
+| Full backend Jest suite | 5052 passed, 12 skipped, 280 suites |
+| `tests/e2e/playstation-erp-e2e.js` | 19/19 passing |
+| `index.html` inline JS syntax validation | 0 errors across all inline scripts |
 | Lint / build | No lint or build script configured (plain Node/Express) |
 
-### Security Test Matrix Breakdown (27 tests)
+### Security Test Matrix Breakdown (32 tests)
 - Authentication boundaries: unauthenticated → 401; market customer token → 401
-- RBAC boundaries: Viewer without `playstation.manage` → 403; Manager with permission → 200
+- Tenant context enforcement: ERP token without tenantId → 400 (missing tenant context)
+- RBAC boundaries: Viewer without `playstation.manage` → 403; Manager with explicit permission → 200; BranchManager without `playstation.manage` → 403 (baseline grant removed)
 - Device CRUD under ERP auth: create 201 / get 200 / update 200 / transition occupied/available 200
 - Tenant isolation (cross-tenant): operatorB cannot list tenantA devices → 200 with `[]` (no leakage); operatorB cannot get tenantA device → 404
+- Branch isolation (same tenant, different branches): branch A1 creates device → 201 (stamped A1); branch A2 cannot get A1 device → 404; branch A1 list excludes A2 devices
 - Session lifecycle under ERP auth: create 201 (pending) → start 200 (active) → pause 200 (paused) → resume 200 (active) → extend 200 → stop 200 (completed, charges > 0) → finalize payment 200 (server-priced, recovery_required=false) → repeat same key 200 (idempotent) → different key 409
 - Invalid state transitions: start on non-pending → 400; pause on completed → 400; extend on completed → 400
 - Pricing CRUD under ERP auth: create 201 / list 200 / update 200 / delete 200
@@ -76,13 +87,14 @@ Evaluated MAGNOS (jrdpimentel/MAGNOS, ASP.NET Core/WPF/SignalR, MIT) and gaming-
 
 ## 6. Known Limitations / Out of Scope
 
-- Production deployment not performed (`omnistore@192.168.1.64` SSH timed out / HTTPS 530; read-only access). Head commit `a676b03ef` not deployed.
+- Production deployment not performed (`omnistore@192.168.1.64` SSH timed out / HTTPS 530; read-only access). Head commit `adeb7f792f` not deployed.
 - No lint/build script in `package.json`; code style follows existing conventions manually.
 - `fileStore.js` read cache keyed by store name only (not data dir) — potential cross-test contamination for seeded data; pre-existing, not introduced by this workstream.
-- PR left OPEN; no merge/deploy without explicit approval.
+- PR #117 left OPEN; no merge/deploy without explicit approval.
+- PR #116 (education membership fix) left OPEN; independent of this workstream.
 
 ## 7. Next Steps (Pending Approval)
 
-1. Create OPEN PR from `feature/activities-recovery-inventory-v2` against the base branch.
+1. PR #117 is already created and OPEN against the base branch — no action needed.
 2. Keep PR #116 (education membership fix) OPEN; independent of this workstream.
 3. On explicit approval: merge and deploy to `omnistore@192.168.1.64` (service `omnistore.service`, port 3001).

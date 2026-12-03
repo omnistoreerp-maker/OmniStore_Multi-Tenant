@@ -35,6 +35,10 @@ let dataDir;
 let tokenOperatorA; // Manager, tenantA, has playstation.manage
 let tokenViewerA;   // Viewer, tenantA, no playstation.manage -> 403
 let tokenOperatorB; // Manager, tenantB, cross-tenant -> 404 on tenantA resources
+let tokenNoTenantA; // Manager, tenantA=null, has playstation.manage -> 400 missing tenant context
+let tokenBranchMgrA; // BranchManager, tenantA, no playstation.manage -> 403
+let tokenBranchA1;   // Manager, tenantA, branch A1, has playstation.manage
+let tokenBranchA2;   // Manager, tenantA, branch A2, has playstation.manage
 
 let deviceId;
 let sessionId;
@@ -49,14 +53,16 @@ function readStore(name) {
   return JSON.parse(fs.readFileSync(file, 'utf-8'));
 }
 
-function seedErpUser(id, username, role, tenantId) {
+function seedErpUser(id, username, role, tenantId, permissions, branchId) {
   const res = usersService.create({
     id,
     username,
     role,
     tenantId,
+    branchId,
     password: 'Secret1234',
-    status: 'active'
+    status: 'active',
+    permissions
   });
   if (res.error) throw new Error('seed user failed: ' + res.error);
   return jwt.signAccessToken({ id, username, role, tenantId });
@@ -64,14 +70,20 @@ function seedErpUser(id, username, role, tenantId) {
 
 beforeAll(async () => {
   dataDir = makeTempDataDir('playstation-erp-security');
+  // Branch isolation ON for this suite so branch context is enforced.
+  process.env.ENABLE_BRANCH_ISOLATION = 'true';
   server = await startServer(dataDir);
   // Require usersService AFTER startServer so it is the same instance the
   // server's authMiddleware uses (startServer resets the module registry).
   usersService = require('../services/users.service');
 
-  tokenOperatorA = seedErpUser('erp-op-a', 'erpOperatorA', 'Manager', TENANT_A);
-  tokenViewerA = seedErpUser('erp-vw-a', 'erpViewerA', 'Viewer', TENANT_A);
-  tokenOperatorB = seedErpUser('erp-op-b', 'erpOperatorB', 'Manager', TENANT_B);
+  tokenOperatorA = seedErpUser('erp-op-a', 'erpOperatorA', 'Manager', TENANT_A, ['playstation.manage'], 'A1');
+  tokenViewerA = seedErpUser('erp-vw-a', 'erpViewerA', 'Viewer', TENANT_A, [], 'A1');
+  tokenOperatorB = seedErpUser('erp-op-b', 'erpOperatorB', 'Manager', TENANT_B, ['playstation.manage'], 'B1');
+  tokenNoTenantA = seedErpUser('erp-nt-a', 'erpNoTenantA', 'Manager', null, ['playstation.manage']);
+  tokenBranchMgrA = seedErpUser('erp-bm-a', 'erpBranchMgrA', 'BranchManager', TENANT_A, [], 'A1');
+  tokenBranchA1 = seedErpUser('erp-a1', 'erpBranchA1', 'Manager', TENANT_A, ['playstation.manage'], 'A1');
+  tokenBranchA2 = seedErpUser('erp-a2', 'erpBranchA2', 'Manager', TENANT_A, ['playstation.manage'], 'A2');
 });
 
 function auth(token) {
@@ -111,6 +123,59 @@ describe('ERP PlayStation security matrix', () => {
         .set(auth(tokenOperatorA));
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
+    });
+  });
+
+  describe('tenant context enforcement', () => {
+    test('ERP token without tenantId -> 400 (missing tenant context)', async () => {
+      const res = await request(server.app)
+        .get('/api/v1/erp/playstation/devices')
+        .set(auth(tokenNoTenantA));
+      expect(res.statusCode).toBe(400);
+    });
+  });
+
+  describe('RBAC: baseline change (playstation.manage removed from Manager/BranchManager)', () => {
+    test('BranchManager without playstation.manage -> 403', async () => {
+      const res = await request(server.app)
+        .get('/api/v1/erp/playstation/devices')
+        .set(auth(tokenBranchMgrA));
+      expect(res.statusCode).toBe(403);
+    });
+  });
+
+  describe('branch isolation (same tenant, different branches)', () => {
+    let branchA1DeviceId;
+
+    test('branch A1 creates a device -> 201 (stamped with branch A1)', async () => {
+      const res = await request(server.app)
+        .post('/api/v1/erp/playstation/devices')
+        .set(auth(tokenBranchA1))
+        .send({ platform: 'ps5', model: 'PS5 Slim', display_name: 'Branch A1 Console', network_address: '192.168.1.101' });
+      expect(res.statusCode).toBe(201);
+      expect(res.body.data.id).toBeDefined();
+      branchA1DeviceId = res.body.data.id;
+    });
+
+    test('branch A2 cannot get branch A1 device -> 404 (branch-tenant isolation)', async () => {
+      const res = await request(server.app)
+        .get('/api/v1/erp/playstation/devices/' + branchA1DeviceId)
+        .set(auth(tokenBranchA2));
+      expect(res.statusCode).toBe(404);
+    });
+
+    test('branch A1 list does not leak branch A2 devices -> 200 with only A1 devices', async () => {
+      await request(server.app)
+        .post('/api/v1/erp/playstation/devices')
+        .set(auth(tokenBranchA2))
+        .send({ platform: 'ps5', model: 'PS5 Slim', display_name: 'Branch A2 Console', network_address: '192.168.1.102' });
+
+      const res = await request(server.app)
+        .get('/api/v1/erp/playstation/devices')
+        .set(auth(tokenBranchA1));
+      expect(res.statusCode).toBe(200);
+      const branchIds = new Set((res.body.data.devices || []).map(d => String(d.branch_id || '')));
+      expect(branchIds.has('A2')).toBe(false);
     });
   });
 
