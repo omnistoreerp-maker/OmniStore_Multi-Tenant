@@ -5,8 +5,13 @@
 //   const postLoginRole = (d.effectiveRole !== undefined ? d.effectiveRole : d.user.role);
 //   if (postLoginRole === 'Owner') -> /tenant-owner.html
 //   if (postLoginRole === 'Admin')  -> /tenant-admin.html
-//   if (postLoginRole === 'Cashier' || postLoginRole === 'Technician') -> /employee-workspace.html
-//   otherwise                      -> null (existing index.html behavior)
+//   if (postLoginRole === 'Manager') return '/manager-workspace.html';
+//   if (postLoginRole === 'BranchManager') return '/branchmanager-workspace.html';
+//   if (postLoginRole === 'Cashier' || postLoginRole === 'Technician') return '/employee-workspace.html';
+//   if (postLoginRole === 'CenterOwner') return '/education/center-owner-workspace.html';
+//   if (postLoginRole === 'Teacher') return '/education/teacher-workspace.html';
+//   if (postLoginRole === 'Student') return '/education/student-workspace.html';
+//   return null;
 // Client-supplied role values cannot override server identity.
 // Owner/Admin routing is applied only after successful server authentication
 // with a server-authoritative effective role resolved for the trusted tenant.
@@ -19,6 +24,9 @@ function routeByRole(effectiveRole, userRole) {
   if (role === 'Manager') return '/manager-workspace.html';
   if (role === 'BranchManager') return '/branchmanager-workspace.html';
   if (role === 'Cashier' || role === 'Technician') return '/employee-workspace.html';
+  if (role === 'CenterOwner') return '/education/center-owner-workspace.html';
+  if (role === 'Teacher') return '/education/teacher-workspace.html';
+  if (role === 'Student') return '/education/student-workspace.html';
   return null;
 }
 
