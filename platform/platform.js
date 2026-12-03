@@ -34,6 +34,7 @@
       nav_game: 'Game Hosting',
       nav_online_games: 'Online Games',
       nav_app: 'Open Application',
+      nav_landing: 'Unified Landing',
       nav_market_short: 'Market',
       nav_business_short: 'Business',
       nav_students_short: 'Students',
@@ -98,6 +99,16 @@
       section_media_reels: 'Media / Reels',
       section_support: 'Support',
       section_education: 'Education',
+      section_games: 'Public Games',
+      section_reels: 'Public Reels',
+      section_store: 'Store',
+      section_my_services: 'My Services',
+      destinations_label: 'OmniStore Destinations',
+      dest_games_desc: 'Free open-source HTML5 games playable instantly in the browser.',
+      dest_reels_desc: 'Media content and reels sharing for public viewing.',
+      dest_store_desc: 'Storefront for browsing products and services without login.',
+      dest_market_desc: 'Visitor-facing marketplace for products and services.',
+      dest_my_services_desc: 'Unified entry point for activities needing login, data, company or permissions.',
       visitors_now_label: 'Visitors Now',
       registered_users_label: 'Registered Users',
       registered_users_hint: 'Accounts on the platform',
@@ -136,6 +147,7 @@
       nav_game: 'استضافة الألعاب',
       nav_online_games: 'ألعاب أونلاين',
       nav_app: 'Open Application',
+      nav_landing: 'الصفحة الموحدة',
       nav_market_short: 'الماركت',
       nav_business_short: 'الأعمال',
       nav_students_short: 'الطلاب',
@@ -200,6 +212,16 @@
       section_media_reels: 'الوسائط / الريلز',
       section_support: 'الدعم الفني',
       section_education: 'التعليم',
+      section_games: 'الألعاب',
+      section_reels: 'الريلز',
+      section_store: 'المتجر',
+      section_my_services: 'خدماتي',
+      destinations_label: 'وجهات OmniStore',
+      dest_games_desc: 'ألعاب مجانية تُلعب فوراً في المتصفح دون تسجيل دخول.',
+      dest_reels_desc: 'محتوى الوسائط والريلز للمشاركة والمشاهدة العامة.',
+      dest_store_desc: 'متجر لعرض المنتجات والخدمات وتصفحها دون إلزام بالدخول.',
+      dest_market_desc: 'سوقzigfaceOpen للزوار لعرض وشراء المنتجات والخدمات.',
+      dest_my_services_desc: 'مدخل موحد لكل نشاط يحتاج تسجيل دخول أو بيانات أو شركة أو صلاحيات.',
       visitors_now_label: 'الزوار الآن',
       registered_users_label: 'المستخدمون المسجلون',
       registered_users_hint: 'حسابات على المنصة',
@@ -351,7 +373,11 @@
       'media-reels': '/media-reels.html',
       'support': '/support.html',
       'education': '/education/index.html',
-      'online-games': '/online-games/index.html'
+      'online-games': '/online-games/index.html',
+      'games': '/online-games/index.html',
+      'reels': '/media-reels.html',
+      'store': '/store.html',
+      'my-services': '/services.html'
     },
     lockedIds: ['game-hosting']
   };
@@ -365,7 +391,11 @@
     { id: 'online-games', title: 'Online Games', description: 'Free open-source HTML5 games playable instantly in the browser.', status: 'active', url: '/online-games/index.html', icon: 'fa-dice' },
     { id: 'media-reels', title: 'Media / Reels', description: 'Media content and reels sharing.', status: 'active', url: '/media-reels.html', icon: 'fa-film' },
     { id: 'support', title: 'Support', description: 'Customer support center — requests, replies and status tracking.', status: 'active', url: '/support.html', icon: 'fa-life-ring' },
-    { id: 'education', title: 'Education', description: 'Tenant-scoped Education management: students, teachers, centers, programs, courses, classes, enrollments, attendance, schedule and grading.', status: 'active', url: '/education/index.html', icon: 'fa-school' }
+    { id: 'education', title: 'Education', description: 'Tenant-scoped Education management: students, teachers, centers, programs, courses, classes, enrollments, attendance, schedule and grading.', status: 'active', url: '/education/index.html', icon: 'fa-school' },
+    { id: 'games', title: 'الألعاب — Public Games', description: 'Public games catalog, playable without login.', status: 'active', url: '/online-games/index.html', icon: 'fa-dice' },
+    { id: 'reels', title: 'الريلز — Public Reels', description: 'Public reels media feed, playable without login.', status: 'active', url: '/media-reels.html', icon: 'fa-film' },
+    { id: 'store', title: 'المتجر — Store', description: 'Storefront for browsing products and services.', status: 'active', url: '/store.html', icon: 'fa-store' },
+    { id: 'my-services', title: 'خدماتي — My Services', description: 'مساحة العمل الموحدة لكل نشاط يحتاج تسجيل دخول أو بيانات أو صلاحيات.', status: 'active', url: 'services.html', icon: 'fa-users' }
   ];
 
   function applySectionPolicy(list) {
@@ -733,7 +763,7 @@
   // restore a session. Reusing it — never a parallel mechanism — is what lets
   // a drawer login hand off to the app entry without a second login screen.
   const SESSION_USER_KEY = 'cairo_session_user';
-  const POST_LOGIN_PAGE = 'platform-master';
+  const POST_LOGIN_PAGE = 'master-control-center';
   const POST_LOGIN_KEY = '__omniPostLoginPage';
 
   function authText(key) {
@@ -1079,12 +1109,9 @@
 
   function resolvePostLoginTarget(platformRole) {
     // Decision only — no navigation here so the rule stays unit-testable.
-    // The destination is always the in-app entry; a confirmed platform role
-    // additionally carries a one-shot INTERNAL page request that index.html
-    // consumes behind its own canAccessPage gate. No caller input, URL
-    // parameter, or stored value can change either half, so open redirect to
-    // an external origin is impossible by construction.
-    if (platformRole) return { href: 'index.html', postLoginPage: POST_LOGIN_PAGE };
+    // A confirmed platform member goes directly to the standalone Master
+    // Control Center page; everyone else lands on the app entry.
+    if (platformRole) return { href: '/master-control-center.html', postLoginPage: POST_LOGIN_PAGE };
     return { href: 'index.html', postLoginPage: null };
   }
 
@@ -1320,17 +1347,14 @@
         try { sessionStorage.setItem(POST_LOGIN_KEY, target.postLoginPage); } catch (_) {}
       }
       refreshAuthDrawer();
-      // Platform Master: STAY in the homepage drawer so the session-gated
-      // Google LINK section and its step-up are reachable right here —
-      // opening /index.html manually must never be a prerequisite for
-      // linking. The one-shot key recorded above still lands the Master on
-      // the Master Control Center through the existing «فتح البرنامج»
-      // entry, behind index.html's own canAccessPage gate. Everyone else
-      // keeps the exact hand-off to the app entry, and the server
-      // re-verifies the role on every protected surface regardless of
-      // what is shown here.
+      // Platform Master: go directly to the standalone Master Control Center
+      // page — never show the ERP even momentarily. Everyone else keeps the
+      // exact hand-off to the app entry, and the server re-verifies the role
+      // on every protected surface regardless of what is shown here.
       if (platformRole) {
-        authError('تم تسجيل الدخول — يمكنك ربط حساب Google الآن أو فتح البرنامج من القائمة');
+        try { sessionStorage.setItem(POST_LOGIN_KEY, '/master-control-center.html'); } catch (_) {}
+        authError('تم تسجيل الدخول — التوجيه إلى مركز تحكم المنصة');
+        window.location.href = '/master-control-center.html';
         return;
       }
       window.location.href = target.href;

@@ -128,6 +128,14 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      - name: Playwright — OmniStore landing page (fail on failure)
+        working-directory: .
+        run: node tests/e2e/landing-browser-verify.cjs
+
+      - name: Playwright — Public services catalog acceptance (fail on failure)
+        working-directory: .
+        run: node tests/e2e/verify-public-catalog.cjs
+
       # verify-education-assignments.js boots the real Express app from
       # backend/server.js, so the backend runtime dependencies must exist.
       # The suite seeds a throwaway temp directory and never reads or writes
@@ -135,6 +143,10 @@ jobs:
       - name: Install backend runtime dependencies (education E2E boots the real app)
         working-directory: backend
         run: npm ci
+
+      - name: Playwright — OmniStore tenant home (fail on failure)
+        working-directory: .
+        run: node tests/e2e/tenant-home-browser.cjs
 
       - name: Playwright — index.html (fail on failure)
         run: node verify.js index.html 18940
