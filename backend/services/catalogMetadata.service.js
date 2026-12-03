@@ -434,6 +434,62 @@ const TENANT_SERVICES = [
     source: 'services/modulePlatform/moduleRegistry.js:263-276'
   },
   {
+    id: 'education_gateway',
+    name: { ar: 'البوابة التعليمية', en: 'Education Gateway' },
+    description: {
+      ar: 'بوابة الدخول إلى المراكز التعليمية وأماكن عمل المعلمين والطلاب.',
+      en: 'Entry point to education centers and teacher/student workspaces.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.centers.view',
+    destination: 'education/gateway.html',
+    state: STATE_PARTIAL,
+    source: 'education/gateway.html — unified education entry point'
+  },
+  {
+    id: 'center_owner_workspace',
+    name: { ar: 'مساحة مالك المركز التعليمي', en: 'Center Owner Workspace' },
+    description: {
+      ar: 'إدارة المراكز التعليمية، المعلمين، الطلاب، والدورات.',
+      en: 'Manage education centers, teachers, students, and courses.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.centers.view',
+    destination: 'education/center-owner-workspace.html',
+    state: STATE_PARTIAL,
+    source: 'education/center-owner-workspace.html — center owner workspace'
+  },
+  {
+    id: 'teacher_workspace',
+    name: { ar: 'مساحة المعلم', en: 'Teacher Workspace' },
+    description: {
+      ar: 'إدارة الفصول، الحضور، والتقييم للمعلمين.',
+      en: 'Manage classes, attendance, and grading for teachers.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.teachers.view',
+    destination: 'education/teacher-workspace.html',
+    state: STATE_PARTIAL,
+    source: 'education/teacher-workspace.html — teacher workspace'
+  },
+  {
+    id: 'student_workspace',
+    name: { ar: 'مساحة الطالب', en: 'Student Workspace' },
+    description: {
+      ar: 'عرض الدورات، الحضور، والدرجات للطلاب.',
+      en: 'View courses, attendance, and grades for students.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.students.view',
+    destination: 'education/student-workspace.html',
+    state: STATE_PARTIAL,
+    source: 'education/student-workspace.html — student workspace'
+  },
+  {
     id: 'student_services',
     name: { ar: 'حزمة خدمات الطلاب', en: 'Student Services Pack' },
     description: {
@@ -766,6 +822,10 @@ const CUSTOMER_FACING_SERVICE_IDS = [
   'governance',
   'settings',
   'education',
+  'education_gateway',
+  'center_owner_workspace',
+  'teacher_workspace',
+  'student_workspace',
   'student_services'
 ];
 
