@@ -286,6 +286,7 @@ const loyaltyRoutes = require('./routes/loyalty.routes');
 const marketRoutes = require('./routes/market.routes');
 const gameHostingRoutes = require('./routes/gameHosting.routes');
 const playstationRoutes = require('./routes/playstation.routes');
+const playstationErpRoutes = require('./routes/playstation.erp.routes');
 const companyContext = require('./middleware/companyContext');
 // Phase 33 — seed the server-authoritative platform admin store from
 // PLATFORM_ADMINS on boot (no-op once the store has entries).
@@ -362,6 +363,10 @@ app.use('/api/v1/market/game-hosting', gameHostingRoutes);
 // Batch 1 — PlayStation Device & Session Foundation. Self-contained module;
 // does not alter Core ERP routes. Provider integration is BLOCKED.
 app.use('/api/v1/playstation', playstationRoutes);
+// Batch 2 — ERP Operator PlayStation Management API. Separate path, separate
+// auth (ERP access token + RBAC), disjoint from the Market Customer API at
+// /api/v1/playstation. No Market Customer token is ever accepted here.
+app.use('/api/v1/erp/playstation', playstationErpRoutes);
 // resolved into RequestContext/TenantContext on the login POST (no-op unless
 // ENABLE_MULTI_COMPANY_LOGIN, so the auth flow is unchanged by default).
 app.use('/api/v1/auth', companyContext, authRoutes);

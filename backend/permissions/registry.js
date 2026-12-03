@@ -64,6 +64,10 @@ const REAL_GROUPS = [
       'education.teachers.view', 'education.teachers.edit',
       'education.terms.view', 'education.terms.edit'
     ]
+  },
+  {
+    group: 'playstation',
+    permissions: ['playstation.manage']
   }
 ];
 
@@ -119,7 +123,8 @@ const ROLE_DEFAULTS = {
     'treasury.view', 'treasury.create', 'treasury.edit',
     'reports.view', 'dashboard.view',
     'users.view', 'users.create', 'users.edit', 'users.delete',
-    'audit.view', 'company.view', 'settings.view'
+    'audit.view', 'company.view', 'settings.view',
+    'playstation.manage'
   ],
   BranchManager: [
     'sales.view', 'sales.create', 'sales.edit',
@@ -131,7 +136,8 @@ const ROLE_DEFAULTS = {
     'employees.view',
     'inventory.view', 'inventory.create', 'inventory.edit',
     'products.view',
-    'dashboard.view'
+    'dashboard.view',
+    'playstation.manage'
   ],
   Cashier: ['sales.view', 'sales.create', 'customers.view', 'customers.create', 'dashboard.view', 'treasury.view', 'reports.view'],
   Technician: ['inventory.view', 'inventory.create', 'inventory.edit', 'products.view', 'dashboard.view'],
