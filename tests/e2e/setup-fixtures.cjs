@@ -69,6 +69,18 @@ console.log('=== Linking users to centers ===');
 centerService.linkUser(ctx(TENANT_A), centerA.id, ownerA.id);
 centerService.linkUser(ctx(TENANT_B), centerB.id, ownerB.id);
 
+// Dedicated center for membership-revocation E2E test: a Cashier linked to it.
+const centerA2 = centerService.createCenter(ctx(TENANT_A), {
+  centerCode: 'CTR-A2',
+  name: 'Revocation Test Center',
+  description: 'Center used for membership revocation E2E test',
+  status: 'active'
+});
+const cashierA = createUser('cashierA', 'Pass1234!', 'Cashier A', 'Cashier', [TENANT_A]);
+centerService.linkUser(ctx(TENANT_A), centerA2.id, cashierA.id);
+console.log('Center A2:', centerA2.id, centerA2.centerCode);
+console.log('Cashier A:', cashierA.username, '-> linked to', centerA2.id);
+
 console.log('=== Creating teachers ===');
 const teacherA = teacherService.createTeacher(ctx(TENANT_A), {
   teacherCode: 'TCH-A1',

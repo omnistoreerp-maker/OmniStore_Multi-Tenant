@@ -313,13 +313,64 @@ async function withAuthPage(cookieList, pageUrl) {
     await ctx.dispose();
   }
 
-  // E4: Refusal after membership removal (simulate: no edu user trying education API)
+  // E4: Refusal after membership removal — no edu user must be refused (403),
+  // not merely tolerated (200). A loose 200||403 check passes on a false
+  // positive 200, so assert denial exactly.
   {
     const loginResult = await login('noedu_a', 'Pass1234!');
     const ctx = await authedCtx(loginResult.cookies);
     const eduRes = await ctx.get(`${BASE}/api/v1/tenant/education/centers`);
-    check('E4: No-edu user can call education API (200 or 403)', eduRes.status() === 200 || eduRes.status() === 403, `status=${eduRes.status()}`);
+    check('E4: No-edu Cashier refused on /centers (HTTP 403)', eduRes.status() === 403, `status=${eduRes.status()}`);
     await ctx.dispose();
+  }
+
+  // ============================================================
+  // SCENARIO H: Center membership revocation (unlinkUser)
+  // ============================================================
+  console.log('\n--- SCENARIO H: Center membership revocation ---');
+
+  {
+    // H1: cashierA linked to center A2 — /centers/me returns 200
+    const cashierLogin = await login('cashierA', 'Pass1234!');
+    check('H1: Cashier A login returns 200', cashierLogin.status === 200, `status=${cashierLogin.status}`);
+    const cashierCtx = await authedCtx(cashierLogin.cookies);
+    const meBefore = await cashierCtx.get(`${BASE}/api/v1/tenant/education/centers/me`);
+    check('H1: /centers/me returns 200 before unlink', meBefore.status() === 200, `status=${meBefore.status()}`);
+    let centerA2Id = null;
+    if (meBefore.status() === 200) {
+      const meBody = await meBefore.json();
+      centerA2Id = meBody.data && meBody.data.id ? meBody.data.id : null;
+      check('H1: Linked center id present', !!centerA2Id, `id=${centerA2Id}`);
+    }
+    await cashierCtx.dispose();
+
+    // H2: owner_a unlinks cashierA from center A2 (Owner/Admin-only route)
+    const ownerLogin = await login('owner_a', 'Pass1234!');
+    check('H2: Owner A login returns 200', ownerLogin.status === 200, `status=${ownerLogin.status}`);
+    if (centerA2Id) {
+      const ownerCtx = await authedCtx(ownerLogin.cookies);
+      const unlinkRes = await ownerCtx.delete(`${BASE}/api/v1/tenant/education/centers/${centerA2Id}/link-user`);
+      check('H2: DELETE /centers/:id/link-user returns 200', unlinkRes.status() === 200, `status=${unlinkRes.status()}`);
+      await ownerCtx.dispose();
+    } else {
+      checkNotVerified('H2: DELETE /centers/:id/link-user', 'Could not resolve center A2 id');
+    }
+
+    // H3: cashierA session (unchanged) — /centers/me returns 404 CENTER_NOT_LINKED
+    const cashierCtx2 = await authedCtx(cashierLogin.cookies);
+    const meAfter = await cashierCtx2.get(`${BASE}/api/v1/tenant/education/centers/me`);
+    check('H3: /centers/me returns 404 after unlink (same session)', meAfter.status() === 404, `status=${meAfter.status()}`);
+    if (meAfter.status() === 404) {
+      const meAfterBody = await meAfter.json();
+      check('H3: Response code is CENTER_NOT_LINKED', meAfterBody.details && meAfterBody.details.code === 'CENTER_NOT_LINKED', `code=${meAfterBody.details && meAfterBody.details.code}`);
+    }
+    await cashierCtx2.dispose();
+
+    // H4: owner_a (still linked to center A1) — /centers/me still returns 200
+    const ownerCtx2 = await authedCtx(ownerLogin.cookies);
+    const ownerMe = await ownerCtx2.get(`${BASE}/api/v1/tenant/education/centers/me`);
+    check('H4: Owner A /centers/me still 200 after unlinking cashierA', ownerMe.status() === 200, `status=${ownerMe.status()}`);
+    await ownerCtx2.dispose();
   }
 
   // ============================================================
