@@ -157,6 +157,14 @@ jobs:
       - name: Playwright — education student assignments (real backend, fail on failure)
         run: node verify-education-assignments.js
 
+      # Education membership-revocation E2E (E4 strict denial + Scenario H
+      # unlink/re-link cycle). Boots the real Express app from backend/server.js
+      # against an isolated mkdtemp temp directory; nothing is mocked, no
+      # production data is used, and backend/data is never touched.
+      - name: Playwright — Education membership revocation E2E (fail on failure)
+        working-directory: .
+        run: node tests/e2e/run-education-e2e.cjs
+
       - name: Upload Playwright results
         if: always()
         uses: actions/upload-artifact@v4

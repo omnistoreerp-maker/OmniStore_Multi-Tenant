@@ -1,15 +1,23 @@
 'use strict';
 // E2E test fixture setup — creates users, centers, teachers, students via
 // real backend services (not HTTP). Runs against the isolated test data dir.
-process.env.PORT = '3099';
-process.env.DIGITRONICS_DATA_DIR = 'C:\\Users\\hp\\AppData\\Local\\Temp\\kilo\\omnistore-e2e-test-data';
-process.env.NODE_ENV = 'development';
-
+//
+// PORTABLE: DIGITRONICS_DATA_DIR may be passed from the environment; when absent
+// a fresh mkdtemp directory under os.tmpdir() is created. PORT and NODE_ENV
+// accept externally-supplied values with safe test defaults. Never writes to
+// backend/data or any user-permanent directory.
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
-// Ensure test data dir exists
-const dataDir = process.env.DIGITRONICS_DATA_DIR;
+process.env.PORT = process.env.PORT || '3099';
+process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+
+let dataDir = process.env.DIGITRONICS_DATA_DIR;
+if (!dataDir) {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omnistore-e2e-fixtures-'));
+  process.env.DIGITRONICS_DATA_DIR = dataDir;
+}
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
 // Copy companies.json to test data dir (2 active companies for tenant isolation)

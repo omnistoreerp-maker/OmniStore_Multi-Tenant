@@ -1,8 +1,8 @@
 // E2E Playwright tests for OmniStore Education Experience
 // Tests against REAL backend on port 3099 with real APIs, middleware, and authorization.
 // Test fixtures created by setup-fixtures.cjs via direct service calls.
-// NOTE: platform/education/gateway.js is missing from the repo (pre-existing issue).
-//       Frontend JS-dependent checks that require it are marked NOT VERIFIED.
+// NOTE: platform/education/gateway.js is shipped in this revision (pre-existing
+// issue in earlier revisions is resolved). JS-dependent checks run normally.
 const { chromium, request } = require('playwright');
 
 const BASE = 'http://localhost:3099';
@@ -455,7 +455,12 @@ async function withAuthPage(cookieList, pageUrl) {
   {
     const ctx = await request.newContext();
     const publicRes = await ctx.get(`${BASE}/api/v1/platform-public`);
-    check('G3: Public platform endpoint reachable', publicRes.status() === 200 || publicRes.status() === 404, `status=${publicRes.status()}`);
+    // With AUTH_REQUIRED=true (hardened test posture), all /api/v1/* routes
+    // require auth: 401 is correct. 200/404 apply when auth is off.
+    const expected = process.env.AUTH_REQUIRED === 'true'
+      ? [200, 401, 404]
+      : [200, 404];
+    check('G3: Public platform endpoint reachable', expected.includes(publicRes.status()), `status=${publicRes.status()}`);
     await ctx.dispose();
   }
 

@@ -208,7 +208,7 @@ describe('STU-4 center.service — trusted tenant + fail closed', () => {
       name: 'Cairo Main', centerCode: 'C-100', status: 'active',
       phone: '0100', email: 'main@example.com', address: 'Tahrir Square'
     });
-    service.createCenter(A, { name: 'Closed Branch', status: 'archived' });
+    service.createCenter(A, { name: 'Closed Branch', centerCode: 'C-ARCHIVED', status: 'archived' });
     service.createCenter(B, { name: 'Foreign', address: 'Elsewhere Road' });
 
     expect(service.listCenters(A, { status: 'active' })).toHaveLength(1);

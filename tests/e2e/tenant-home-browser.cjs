@@ -384,7 +384,13 @@ async function loginViaUi(page, username, expectedUrlContains) {
         var body = await platformMeResponse.json();
         check('Master platform/me response envelope success', body.success === true, 'success=' + String(body.success));
         check('Master platform/me response data keys', body.data && Object.keys(body.data).length > 0, String(body.data ? Object.keys(body.data).join(',') : '(no data)'));
-        if (body && body.data) masterPlatformRole = body.data.platformRole;
+        if (body && body.data) {
+          masterPlatformRole = body.data.platformRole;
+          // Safe diagnostics: no passwords, tokens, refresh tokens, cookies, or secrets.
+          console.log('DIAG platform/me data keys:', Object.keys(body.data || {}).join(','));
+          console.log('DIAG platform/me username:', String(body.data.username));
+          console.log('DIAG platform/me platformRole:', String(body.data.platformRole));
+        }
       } catch (_) {}
     }
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
