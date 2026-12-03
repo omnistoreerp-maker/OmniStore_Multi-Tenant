@@ -103,4 +103,30 @@ describe('Education RBAC', () => {
     expect(known).not.toContain('Teacher');
     expect(known).not.toContain('Student');
   });
+
+  describe('isERPRole — ERP role allowlist', () => {
+    test('returns true for all canonical ERP roles', () => {
+      for (const role of ['Owner', 'Admin', 'Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Support', 'Viewer']) {
+        expect(registry.isERPRole(role)).toBe(true);
+      }
+    });
+
+    test('returns false for education workspace roles', () => {
+      for (const role of ['Teacher', 'Student', 'CenterOwner']) {
+        expect(registry.isERPRole(role)).toBe(false);
+      }
+    });
+
+    test('returns false for Sudo and unknown roles', () => {
+      expect(registry.isERPRole('Sudo')).toBe(false);
+      expect(registry.isERPRole('UnknownRole')).toBe(false);
+      expect(registry.isERPRole()).toBe(false);
+      expect(registry.isERPRole(null)).toBe(false);
+    });
+
+    test('resolves legacy aliases correctly', () => {
+      expect(registry.isERPRole('Sales')).toBe(true);   // alias -> Cashier
+      expect(registry.isERPRole('Support')).toBe(true); // alias -> Viewer
+    });
+  });
 });

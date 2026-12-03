@@ -123,6 +123,15 @@ function createTenantScoped(req, res, tenantId) {
   const role = String(body.role || 'Cashier');
   const branchId = body.branchId === undefined || body.branchId === null ? undefined : String(body.branchId);
 
+  // 0. ERP role allowlist: only canonical ERP roles may be assigned through
+  //    the user management surface. Education workspace roles (Teacher,
+  //    Student, CenterOwner) and any unknown value are rejected even for
+  //    Owner/Admin. This check runs before canManageRole() and before any
+  //    tenantRoles/role write.
+  if (!registry.isERPRole(role)) {
+    return error(res, 'Invalid role for ERP assignment', 400, { code: 'INVALID_ERP_ROLE' });
+  }
+
   // 1. Cross-tenant POST protection: any client-supplied tenant identity must
   //    agree with the trusted tenant. A foreign tenantId/tenantIds/tenantRoles
   //    is rejected outright — membership is bound server-side only.
@@ -275,6 +284,11 @@ function update(req, res) {
     }
 
     if (tenantId && req.body && req.body.role !== undefined && req.body.role !== target.role) {
+      // ERP role allowlist: reject non-ERP roles (Teacher, Student,
+      // CenterOwner, unknown) before any rank or permission check.
+      if (!registry.isERPRole(req.body.role)) {
+        return error(res, 'Invalid role for ERP assignment', 400, { code: 'INVALID_ERP_ROLE' });
+      }
       const targetRole = authorization.resolveEffectiveRole(target, tenantId);
       if (targetRole === 'Owner') {
         const allUsers = usersService.list().users;

@@ -9,6 +9,7 @@ const fileLock = require('../utils/fileLock');
 const config = require('../config');
 const tenantMembership = require('./tenantMembership.service');
 const tenantRole = require('./tenantRole.service');
+const registry = require('../permissions/registry');
 
 class UsersService {
   _load() {
@@ -188,6 +189,13 @@ class UsersService {
       }
     }
 
+    // ERP role allowlist: only canonical ERP roles may be persisted through
+    // the user service. Education workspace roles (Teacher, Student,
+    // CenterOwner) and unknown values are rejected before any write.
+    if (data.role !== undefined && data.role !== null && !registry.isERPRole(data.role)) {
+      return { error: 'Invalid role for ERP assignment' };
+    }
+
     // Phase 15: when tenant user membership is enabled, normalize any
     // provided tenantIds. When disabled (default) OR when no tenantIds are
     // provided, the record is passed through exactly as GoLive-1 did.
@@ -245,6 +253,9 @@ class UsersService {
     // being changed, write to tenantRoles[tenantId] instead of the global
     // role field. This keeps role changes isolated to the requesting tenant.
     if (tenantId && data.role !== undefined) {
+      if (!registry.isERPRole(data.role)) {
+        return { error: 'Invalid role for ERP assignment' };
+      }
       const roleValue = data.role;
       delete data.role;
       const existing = (db.users[idx].tenantRoles && typeof db.users[idx].tenantRoles === 'object') ? { ...db.users[idx].tenantRoles } : {};

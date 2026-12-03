@@ -143,6 +143,16 @@ const ROLE_DEFAULTS = {
 // historical spellings of the canonical view/edit verbs.
 const PERMISSION_SYNONYMS = { read: 'view', update: 'edit', list: 'view' };
 
+// ERP canonical roles — the only role values that may be assigned through the
+// ERP user management surface (create/update user, tenant-scoped role change).
+// Education workspace roles (Teacher, Student, CenterOwner) are membership
+// roles resolved server-side via linkUser/unlinkUser and must NEVER be written
+// as a user's ERP role. Sudo is not an ERP canonical role and is excluded.
+const ERP_ROLES = [
+  'Owner', 'Admin', 'Manager', 'BranchManager', 'Cashier', 'Technician',
+  'WarehouseSales', 'Sales', 'Support', 'Viewer'
+];
+
 function normalizePermission(name) {
   if (name === undefined || name === null) return '';
   const raw = String(name).trim();
@@ -172,6 +182,12 @@ function canonicalRole(role) {
   if (role === undefined || role === null) return '';
   const raw = String(role).trim();
   return ROLE_ALIASES[raw] || raw;
+}
+
+function isERPRole(role) {
+  if (role === undefined || role === null) return false;
+  const canonical = canonicalRole(role);
+  return ERP_ROLES.includes(canonical);
 }
 
 function getRoleBaseline(role) {
@@ -208,12 +224,14 @@ module.exports = {
   REAL_GROUPS,
   PLANNED_GROUPS,
   ROLE_ALIASES,
+  ERP_ROLES,
   ROLE_RANK,
   ROLE_DEFAULTS,
   normalizePermission,
   isKnown,
   isEnforceable,
   canonicalRole,
+  isERPRole,
   getRoleBaseline,
   roleRank,
   groups,
