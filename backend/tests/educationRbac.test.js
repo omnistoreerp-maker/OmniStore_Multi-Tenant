@@ -96,7 +96,7 @@ describe('Education RBAC', () => {
 
   test('knownRoles excludes isolated education roles', () => {
     const known = registry.knownRoles();
-    for (const role of ['Owner', 'Admin', 'Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Support', 'Viewer', 'Sudo']) {
+    for (const role of ['Owner', 'Admin', 'Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Support', 'Viewer']) {
       expect(known).toContain(role);
     }
     expect(known).not.toContain('CenterOwner');

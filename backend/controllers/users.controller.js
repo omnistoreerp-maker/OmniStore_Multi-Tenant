@@ -283,12 +283,16 @@ function update(req, res) {
       return error(res, 'Insufficient permission to modify this user', 403, { code: 'PERMISSION_DENIED' });
     }
 
-    if (tenantId && req.body && req.body.role !== undefined && req.body.role !== target.role) {
-      // ERP role allowlist: reject non-ERP roles (Teacher, Student,
-      // CenterOwner, unknown) before any rank or permission check.
+    // ERP role allowlist: reject non-ERP roles (Teacher, Student,
+    // CenterOwner, unknown) before any rank or permission check.
+    // Applies to both legacy mode (no tenant) and tenant-scoped role changes.
+    if (req.body && req.body.role !== undefined && req.body.role !== target.role) {
       if (!registry.isERPRole(req.body.role)) {
         return error(res, 'Invalid role for ERP assignment', 400, { code: 'INVALID_ERP_ROLE' });
       }
+    }
+
+    if (tenantId && req.body && req.body.role !== undefined && req.body.role !== target.role) {
       const targetRole = authorization.resolveEffectiveRole(target, tenantId);
       if (targetRole === 'Owner') {
         const allUsers = usersService.list().users;

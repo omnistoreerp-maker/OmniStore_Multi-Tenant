@@ -249,13 +249,17 @@ class UsersService {
       if (clash) return { error: 'Duplicate username: ' + data.username };
     }
 
+    // ERP role allowlist: reject non-ERP roles (Teacher, Student,
+    // CenterOwner, unknown) before any write. Applies to both legacy mode
+    // (global role field) and tenant-scoped role changes (tenantRoles map).
+    if (data.role !== undefined && data.role !== null && !registry.isERPRole(data.role)) {
+      return { error: 'Invalid role for ERP assignment' };
+    }
+
     // Tenant-scoped role change: when a tenantId is provided and the role is
     // being changed, write to tenantRoles[tenantId] instead of the global
     // role field. This keeps role changes isolated to the requesting tenant.
     if (tenantId && data.role !== undefined) {
-      if (!registry.isERPRole(data.role)) {
-        return { error: 'Invalid role for ERP assignment' };
-      }
       const roleValue = data.role;
       delete data.role;
       const existing = (db.users[idx].tenantRoles && typeof db.users[idx].tenantRoles === 'object') ? { ...db.users[idx].tenantRoles } : {};

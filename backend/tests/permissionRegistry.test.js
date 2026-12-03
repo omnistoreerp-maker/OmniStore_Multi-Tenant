@@ -210,7 +210,7 @@ describe('education permission group', () => {
   });
 
   test('no operator or unknown role inherits education permissions', () => {
-    for (const role of ['Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Viewer', 'Sales', 'Support', 'Sudo']) {
+    for (const role of ['Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Viewer', 'Sales', 'Support']) {
       const baseline = registry.getRoleBaseline(role);
       expect(baseline.filter(p => p.startsWith('education.'))).toEqual([]);
     }

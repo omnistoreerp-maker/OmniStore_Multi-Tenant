@@ -11,6 +11,8 @@
 // run here; nothing is mocked.
 
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
 const request = require('supertest');
 const { startServer } = require('./helpers/testServer');
 const { makeTempDataDir, seed, readStore } = require('./helpers/testData');
@@ -243,5 +245,111 @@ describe('Education membership remains independent', () => {
     // Owner/Admin permissions and company isolation are unchanged:
     expect(require('../services/authorization.service').isPrivilegedRole('Owner')).toBe(true);
     expect(require('../services/authorization.service').isPrivilegedRole('Admin')).toBe(true);
+  });
+});
+
+describe('ERP role allowlist — legacy mode (no tenant context)', () => {
+  let legacyToken;
+
+  beforeAll(async () => {
+    // Seed a legacy user (no tenantIds) directly in the store
+    const bcrypt = require('bcryptjs');
+    const store = readStore(dataDir, 'users');
+    const hash = bcrypt.hashSync(PASSWORD, 10);
+    const stamp = new Date().toISOString();
+    store.users.push({
+      id: 'u-legacy-owner',
+      username: 'legacyowner',
+      password: hash,
+      fullName: 'Legacy Owner',
+      role: 'Owner',
+      createdAt: stamp,
+      updatedAt: stamp,
+      tokenVersion: 0
+    });
+    store.users.push({
+      id: 'u-legacy-target',
+      username: 'legacytarget',
+      password: hash,
+      fullName: 'Legacy Target',
+      role: 'Cashier',
+      createdAt: stamp,
+      updatedAt: stamp,
+      tokenVersion: 0
+    });
+    fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify(store, null, 2), 'utf-8');
+
+    // Login without a company → legacy mode (no tenant context)
+    legacyToken = (await login(server.app, 'legacyowner', PASSWORD)).accessToken;
+  });
+
+  const legacyPost = (body) => request(server.app).post('/api/v1/users').set(authHeader(legacyToken)).send(body);
+  const legacyPut = (id, body) => request(server.app).put('/api/v1/users/' + id).set(authHeader(legacyToken)).send(body);
+
+  test('Legacy Owner cannot create a user with Teacher role', async () => {
+    const res = await legacyPost({
+      username: 'legacy_teacher',
+      password: PASSWORD,
+      fullName: 'Legacy Teacher',
+      role: 'Teacher'
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  test('Legacy Owner cannot create a user with Student role', async () => {
+    const res = await legacyPost({
+      username: 'legacy_student',
+      password: PASSWORD,
+      fullName: 'Legacy Student',
+      role: 'Student'
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  test('Legacy Owner cannot create a user with CenterOwner role', async () => {
+    const res = await legacyPost({
+      username: 'legacy_centerowner',
+      password: PASSWORD,
+      fullName: 'Legacy CenterOwner',
+      role: 'CenterOwner'
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  test('Legacy Owner cannot create a user with Sudo role', async () => {
+    const res = await legacyPost({
+      username: 'legacy_sudo',
+      password: PASSWORD,
+      fullName: 'Legacy Sudo',
+      role: 'Sudo'
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  test('Legacy Owner CAN create a user with Cashier role (ERP role allowed)', async () => {
+    const res = await legacyPost({
+      username: 'legacy_cashier',
+      password: PASSWORD,
+      fullName: 'Legacy Cashier',
+      role: 'Cashier'
+    });
+    expect(res.statusCode).toBe(201);
+  });
+
+  test('Legacy Owner cannot change existing user to Teacher role', async () => {
+    const res = await legacyPut('u-legacy-target', { role: 'Teacher' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.details.code).toBe('INVALID_ERP_ROLE');
+  });
+
+  test('Legacy Owner cannot change existing user to Sudo role', async () => {
+    const res = await legacyPut('u-legacy-target', { role: 'Sudo' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.details.code).toBe('INVALID_ERP_ROLE');
+  });
+
+  test('Legacy Owner CAN change existing user to Manager role (ERP role allowed)', async () => {
+    const res = await legacyPut('u-legacy-target', { role: 'Manager' });
+    expect(res.statusCode).toBe(200);
   });
 });
