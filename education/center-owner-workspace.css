@@ -1,0 +1,120 @@
+/* ================= Center Owner Workspace CSS Foundation =================
+   Shared styles for the Center Owner workspace (OmniStore ERP).
+   Uses Tabler RTL base via omnistore-workspace.css.
+   ================= */
+
+[data-theme="dark"] {
+  --surface: #1e293b;
+  --border: #475569;
+}
+
+body {
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
+  padding: 0;
+  direction: rtl;
+  -webkit-text-size-adjust: 100%;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.os-sidebar-overlay,
+.os-nav-collapse {
+  display: none;
+}
+
+.os-sidebar {
+  position: fixed;
+  left: 0; top: 0; height: 100vh;
+  width: 300px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.os-sidebar-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.os-lang-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin: 0 auto 12px;
+  padding: 6px 0;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  transition: background .15s;
+}
+
+.os-lang-btn:hover {
+  background: var(--accent);
+}
+
+.os-mobile-menu-btn {
+  display: none;
+}
+
+.os-nav-link {
+  display: block;
+  padding: 8px 12px;
+  margin: 2px 0;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: background .15s;
+}
+
+.os-nav-link:hover {
+  background: var(--accent);
+}
+
+.os-dark {
+  background: var(--surface);
+}
+
+.os-dark .os-sidebar {
+  background: var(--dark-surface);
+}
+
+.os-dark .os-nav-link {
+  color: var(--text);
+}
+
+.os-theme-toggle {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 18px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+}
+
+.os-theme-toggle:hover {
+  background: var(--accent);
+}
+
+@media (max-width: 768px) {
+  .os-sidebar {
+    transform: translateX(-100%);
+  }
+  .os-sidebar.open {
+    transform: translateX(0);
+  }
+  .os-nav-link {
+    padding: 6px 8px;
+  }
+  .os-lang-btn {
+    padding: 4px 0;
+  }
+}

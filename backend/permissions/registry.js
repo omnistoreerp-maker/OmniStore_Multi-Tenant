@@ -90,12 +90,15 @@ const ROLE_ALIASES = { Sales: 'Cashier', Support: 'Viewer' };
 const ROLE_RANK = {
   Owner: 4,
   Admin: 3,
+  CenterOwner: 3,
   Manager: 2,
+  Teacher: 2,
   BranchManager: 1,
   Cashier: 1,
   Technician: 1,
   WarehouseSales: 1,
   Sales: 1,
+  Student: 0,
   Support: 0,
   Viewer: 0
 };
@@ -136,7 +139,49 @@ const ROLE_DEFAULTS = {
   Cashier: ['sales.view', 'sales.create', 'customers.view', 'customers.create', 'dashboard.view', 'treasury.view', 'reports.view'],
   Technician: ['inventory.view', 'inventory.create', 'inventory.edit', 'products.view', 'dashboard.view'],
   WarehouseSales: ['inventory.view', 'inventory.create', 'inventory.edit', 'products.view', 'products.create', 'products.edit', 'sales.view', 'dashboard.view'],
-  Viewer: ['dashboard.view', 'reports.view', 'sales.view', 'purchases.view', 'inventory.view', 'products.view', 'customers.view', 'suppliers.view', 'partners.view', 'vouchers.view', 'treasury.view', 'company.view']
+  Viewer: ['dashboard.view', 'reports.view', 'sales.view', 'purchases.view', 'inventory.view', 'products.view', 'customers.view', 'suppliers.view', 'partners.view', 'vouchers.view', 'treasury.view', 'company.view'],
+  CenterOwner: [
+    'dashboard.view', 'settings.view',
+    'users.view', 'users.edit',
+    'education.academicYears.view', 'education.academicYears.edit',
+    'education.attendance.view', 'education.attendance.edit',
+    'education.bookings.view', 'education.bookings.edit',
+    'education.centers.view', 'education.centers.edit',
+    'education.classes.view', 'education.classes.edit',
+    'education.courses.view', 'education.courses.edit',
+    'education.enrollments.view', 'education.enrollments.edit',
+    'education.grading.view', 'education.grading.edit',
+    'education.groups.view', 'education.groups.edit',
+    'education.pack.view', 'education.pack.edit',
+    'education.programs.view', 'education.programs.edit',
+    'education.ratings.view', 'education.ratings.edit',
+    'education.scheduling.view', 'education.scheduling.edit',
+    'education.students.view', 'education.students.edit',
+    'education.subjects.view', 'education.subjects.edit',
+    'education.teachers.view', 'education.teachers.edit',
+    'education.terms.view', 'education.terms.edit'
+  ],
+  Teacher: [
+    'dashboard.view',
+    'education.courses.view', 'education.courses.edit',
+    'education.classes.view', 'education.classes.edit',
+    'education.students.view',
+    'education.enrollments.view',
+    'education.attendance.view', 'education.attendance.edit',
+    'education.grading.view', 'education.grading.edit',
+    'education.subjects.view',
+    'education.programs.view'
+  ],
+  Student: [
+    'dashboard.view',
+    'education.courses.view',
+    'education.classes.view',
+    'education.enrollments.view',
+    'education.attendance.view',
+    'education.grading.view',
+    'education.subjects.view',
+    'education.programs.view'
+  ]
 };
 
 // Legacy verb synonyms -> canonical permission verbs. read/update/list are
@@ -201,7 +246,7 @@ function realPermissions() {
 }
 
 function knownRoles() {
-  return ['Owner', 'Admin', 'Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Support', 'Viewer'];
+  return ['Owner', 'Admin', 'CenterOwner', 'Manager', 'Teacher', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Student', 'Support', 'Viewer'];
 }
 
 module.exports = {

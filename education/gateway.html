@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="education" data-omni-workspace>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title data-i18n="education_title">Education Gateway — OmniStore ERP</title>
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../platform/platform.css">
+  <link rel="stylesheet" href="../platform/omni-design.css">
+  <link rel="stylesheet" href="../platform/education/education.css">
+</head>
+<body>
+  <div class="os-shell">
+    <!-- Topbar -->
+    <header class="topbar os-topbar">
+      <div class="brand os-brand">
+        <span class="mark os-brand-mark">◈</span>
+        <span class="name os-brand-name" data-i18n="app_name">متجر omni</span>
+      </div>
+      <button class="os-mobile-menu-btn" aria-label="قائمة" title="قائمة">☰</button>
+      <div class="tenant-context" id="tenantContext">
+        <span class="label">الشركة:</span>
+        <span class="value" id="tenantName">—</span>
+      </div>
+      <div class="user-area">
+        <span class="welcome" id="userWelcome">مرحباً، صاحب العمل</span>
+        <button class="btn-logout os-btn os-btn-outline os-btn-sm" id="logoutBtn">تسجيل خروج</button>
+      </div>
+      <div class="os-lang-theme">
+        <div class="os-lang-toggle">
+          <button class="os-lang-btn os-active" data-lang="ar" data-i18n="lang_ar">العربية</button>
+          <button class="os-lang-btn" data-lang="en" data-i18n="lang_en">English</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="os-sidebar-overlay"></div>
+
+    <nav class="edu-drawer" id="edu-drawer" role="navigation" aria-label="Education menu">
+      <div class="edu-drawer-header"><h2 data-i18n="education_title">Education</h2></div>
+      <div class="edu-drawer-body">
+        <a class="edu-nav-btn" href="#dashboard" data-edu-page="dashboard" data-i18n="nav_dashboard">Dashboard</a>
+        <a class="edu-nav-btn" href="#students" data-edu-page="students" data-i18n="nav_students">Students</a>
+        <a class="edu-nav-btn" href="#teachers" data-edu-page="teachers" data-i18n="nav_teachers">Teachers</a>
+        <a class="edu-nav-btn" href="#centers" data-edu-page="centers" data-i18n="nav_centers">Centers</a>
+        <a class="edu-nav-btn" href="#programs" data-edu-page="programs" data-i18n="nav_programs">Programs</a>
+        <a class="edu-nav-btn" href="#courses" data-edu-page="courses" data-i18n="nav_courses">Courses</a>
+        <a class="edu-nav-btn" href="#classes" data-edu-page="classes" data-i18n="nav_classes">Classes</a>
+        <a class="edu-nav-btn" href="#roster" data-edu-page="roster" data-i18n="nav_roster">Roster</a>
+        <a class="edu-nav-btn" href="#enrollments" data-edu-page="enrollments" data-i18n="nav_enrollments">Enrollments</a>
+        <a class="edu-nav-btn" href="#assignments" data-edu-page="assignments" data-i18n="nav_assignments">Assignments</a>
+        <a class="edu-nav-btn" href="#attendance" data-edu-page="attendance" data-i18n="nav_attendance">Attendance</a>
+        <a class="edu-nav-btn" href="#register" data-edu-page="register" data-i18n="nav_register">Class Register</a>
+        <a class="edu-nav-btn" href="#schedule" data-edu-page="schedule" data-i18n="nav_schedule">Schedule</a>
+        <a class="edu-nav-btn" href="#calendar" data-edu-page="calendar" data-i18n="nav_calendar">Calendar</a>
+        <a class="edu-nav-btn" href="#grading" data-edu-page="grading" data-i18n="nav_grading">Grading</a>
+        <a class="edu-nav-btn" href="#bookings" data-edu-page="bookings" data-i18n="nav_bookings">Bookings</a>
+        <a class="edu-nav-btn" href="#ratings" data-edu-page="ratings" data-i18n="nav_ratings">Ratings</a>
+        <a class="edu-nav-btn" href="#academic-years" data-edu-page="academic-years" data-i18n="nav_academic_years">Academic Years</a>
+        <a class="edu-nav-btn" href="#terms" data-edu-page="terms" data-i18n="nav_terms">Terms</a>
+        <a class="edu-nav-btn" href="#subjects" data-edu-page="subjects" data-i18n="nav_subjects">Subjects</a>
+        <a class="edu-nav-btn" href="#groups" data-edu-page="groups" data-i18n="nav_groups">Groups</a>
+        <hr class="edu-drawer-sep">
+        <a class="edu-nav-btn" href="#report-attendance" data-edu-page="report-attendance" data-i18n="nav_report_attendance">Attendance report</a>
+        <a class="edu-nav-btn" href="#report-grading" data-edu-page="report-grading" data-i18n="nav_report_grading">Grading report</a>
+        <a class="edu-nav-btn" href="#report-sessions" data-edu-page="report-sessions" data-i18n="nav_report_sessions">Session report</a>
+        <hr class="edu-drawer-sep">
+        <a class="edu-nav-btn" href="#center" data-edu-page="center" data-i18n="nav_center_workspace">Center Workspace</a>
+        <a class="edu-nav-btn" href="#teacher" data-edu-page="teacher" data-i18n="nav_teacher_workspace">Teacher Workspace</a>
+        <a class="edu-nav-btn" href="#student" data-edu-page="student" data-i18n="nav_student_workspace">Student Workspace</a>
+        <hr class="edu-drawer-sep">
+        <a class="edu-nav-btn" href="#settings" data-edu-page="settings" data-i18n="nav_settings">Settings</a>
+      </div>
+    </nav>
+
+    <div class="edu-overlay" id="edu-overlay" aria-hidden="true"></div>
+
+    <nav class="edu-drawer" id="edu-drawer" role="navigation" aria-label="Education menu" aria-hidden="true">
+      <div class="edu-drawer-header"><h2 data-i18n="education_title">Education</h2></div>
+      <div class="edu-drawer-body">
+        <a class="edu-nav-btn" href="#dashboard" data-edu-page="dashboard" data-i18n="nav_dashboard">Dashboard</a>
+        <a class="edu-nav-btn" href="#students" data-edu-page="students" data-i18n="nav_students">Students</a>
+        <a class="edu-nav-btn" href="#teachers" data-edu-page="teachers" data-i18n="nav_teachers">Teachers</a>
+        <a class="edu-nav-btn" href="#centers" data-edu-page="centers" data-i18n="nav_centers">Centers</a>
+        <a class="edu-nav-btn" href="#programs" data-edu-page="programs" data-i18n="nav_programs">Programs</a>
+        <a class="edu-nav-btn" href="#courses" data-edu-page="courses" data-i18n="nav_courses">Courses</a>
+        <a class="edu-nav-btn" href="#classes" data-edu-page="classes" data-i18n="nav_classes">Classes</a>
+        <a class="edu-nav-btn" href="#roster" data-edu-page="roster" data-i18n="nav_roster">Roster</a>
+        <a class="edu-nav-btn" href="#enrollments" data-edu-page="enrollments" data-i18n="nav_enrollments">Enrollments</a>
+        <a class="edu-nav-btn" href="#assignments" data-edu-page="assignments" data-i18n="nav_assignments">Assignments</a>
+        <a class="edu-nav-btn" href="#attendance" data-edu-page="attendance" data-i18n="nav_attendance">Attendance</a>
+        <a class="edu-nav-btn" href="#register" data-edu-page="register" data-i18n="nav_register">Class Register</a>
+        <a class="edu-nav-btn" href="#schedule" data-edu-page="schedule" data-i18n="nav_schedule">Schedule</a>
+        <a class="edu-nav-btn" href="#calendar" data-edu-page="calendar" data-i18n="nav_calendar">Calendar</a>
+        <a class="edu-nav-btn" href="#grading" data-edu-page="grading" data-i18n="nav_grading">Grading</a>
+        <a class="edu-nav-btn" href="#bookings" data-edu-page="bookings" data-i18n="nav_bookings">Bookings</a>
+        <a class="edu-nav-btn" href="#ratings" data-edu-page="ratings" data-i18n="nav_ratings">Ratings</a>
+        <a class="edu-nav-btn" href="#academic-years" data-edu-page="academic-years" data-i18n="nav_academic_years">Academic Years</a>
+        <a class="edu-nav-btn" href="#terms" data-edu-page="terms" data-i18n="nav_terms">Terms</a>
+        <a class="edu-nav-btn" href="#subjects" data-edu-page="subjects" data-i18n="nav_subjects">Subjects</a>
+        <a class="edu-nav-btn" href="#groups" data-edu-page="groups" data-i18n="nav_groups">Groups</a>
+        <hr class="edu-drawer-sep">
+        <a class="edu-nav-btn" href="#report-attendance" data-edu-page="report-attendance" data-i18n="nav_report_attendance">Attendance report</a>
+        <a class="edu-nav-btn" href="#report-grading" data-edu-page="report-grading" data-i18n="nav_report_grading">Grading report</a>
+        <a class="edu-nav-btn" href="#report-sessions" data-edu-page="report-sessions" data-i18n="nav_report_sessions">Session report</a>
+        <hr class="edu-drawer-sep">
+        <a class="edu-nav-btn" href="#center" data-edu-page="center" data-i18n="nav_center_workspace">Center Workspace</a>
+        <a class="edu-nav-btn" href="#teacher" data-edu-page="teacher" data-i18n="nav_teacher_workspace">Teacher Workspace</a>
+        <a class="edu-nav-btn" href="#student" data-edu-page="student" data-i18n="nav_student_workspace">Student Workspace</a>
+        <a class="edu-nav-btn" href="#settings" data-edu-page="settings" data-i18n="nav_settings">Settings</a>
+      </div>
+    </nav>
+
+    <div class="edu-dialog-overlay" id="edu-form-overlay" role="dialog" aria-modal="true" aria-labelledby="edu-form-title" aria-hidden="true">
+      <div class="edu-dialog">
+        <div class="edu-dialog-header">
+          <h2 class="edu-dialog-title" id="edu-form-title">Education</h2>
+          <button class="edu-dialog-close" type="button" id="edu-form-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="edu-dialog-body">
+          <p id="edu-confirm-message"></p>
+        </div>
+        <div class="edu-dialog-footer">
+          <button class="edu-btn edu-btn-outline" type="button" id="edu-form-cancel" data-i18n="cancel">Cancel</button>
+          <button class="edu-btn edu-btn-primary" type="submit" form="edu-form" id="edu-form-submit" data-i18n="save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="edu-dialog-overlay" id="edu-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="edu-confirm-title" aria-hidden="true">
+      <div class="edu-dialog">
+        <div class="edu-dialog-header">
+          <h2 class="edu-dialog-title" id="edu-confirm-title">Confirm</h2>
+          <button class="edu-dialog-close" type="button" id="edu-confirm-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="edu-dialog-body">
+          <p id="edu-confirm-message"></p>
+        </div>
+        <div class="edu-dialog-footer">
+          <button class="edu-btn edu-btn-outline" type="button" id="edu-confirm-cancel" data-i18n="cancel">Cancel</button>
+          <button class="edu-btn edu-btn-primary" type="button" id="edu-confirm-ok" data-i18n="confirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../platform/omni-i18n.js"></script>
+    <script src="../platform/education/education.dict.js"></script>
+    <script src="../platform/education/education.js"></script>
+    <script src="../platform/education/gateway.js"></script>
+</body>
+</html>
