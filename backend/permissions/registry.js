@@ -246,7 +246,11 @@ function realPermissions() {
 }
 
 function knownRoles() {
+<<<<<<< HEAD
   return ['Owner', 'Admin', 'CenterOwner', 'Manager', 'Teacher', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Student', 'Support', 'Viewer', 'Sudo'];
+=======
+  return ['Owner', 'Admin', 'CenterOwner', 'Manager', 'Teacher', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Sales', 'Student', 'Support', 'Viewer'];
+>>>>>>> ff51e14 (sync feature branch with origin/main)
 }
 
 module.exports = {
