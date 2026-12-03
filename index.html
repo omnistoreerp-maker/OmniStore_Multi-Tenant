@@ -6089,11 +6089,100 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
     </div>
 
-    <!-- PHASE 34.1 PLACEHOLDER MODULES (nav placeholders only — engines NOT implemented) -->
+    <!-- PHASE 34.1 PLAYSTATION MODULE — real UI wired to /api/v1/playstation backend -->
     <div class="page" id="page-playstation">
-      <div class="page-header"><div><div class="page-title">🎮 PlayStation</div><div style="font-size:.78rem;color:var(--text2)">وحدة قادمة — مكان مؤقت في القائمة فقط</div></div></div>
-      <div class="alert alert-info" style="margin:16px 0;font-size:.85rem">🚧 هذه الوحدة ضمن خارطة طريق OmniStore وستتوفر في إصدار لاحق. متاحة حالياً كمكان مؤقت فقط.</div>
+      <div class="page-header">
+        <div class="table-actions">
+          <input id="psDeviceSearch" class="search-input" placeholder="بحث حسب الاسم/الموديل/السلسلة..." oninput="debounceUiSearch('playstationDevices', this.value, renderPlaystationPage)" style="width:280px">
+          <button class="btn btn-accent btn-sm" onclick="openModal('psDeviceModal')">➕ إضافة جهاز</button>
+          <button class="btn btn-outline btn-sm" onclick="renderPlaystationPage()">🔄 تحديث</button>
+        </div>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:12px 0">
+        <div class="stat-card">
+          <div class="stat-value" id="psStatDevices">0</div>
+          <div class="stat-label">أجهزة</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="psStatAvailable">0</div>
+          <div class="stat-label">متاح</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="psStatOccupied">0</div>
+          <div class="stat-label">مشغول</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="psStatMaintenance">0</div>
+          <div class="stat-label">صيانة</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="psStatSessions">0</div>
+          <div class="stat-label">جلسات نشطة</div>
+        </div>
+      </div>
+      <div class="table-responsive" style="margin-bottom:16px">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th><th>اسم الجهاز</th><th>الموديل</th><th>النوع</th><th>الشبكة</th><th>الحالة</th><th>السعر/الساعة</th><th>الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="psDevicesTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="d6-section-title">🕹️ الجلسات <span>إدارة الجلسات والمدفوعات</span></div>
+      <div class="table-responsive" style="margin-bottom:16px">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th><th>العميل</th><th>الجهاز</th><th>وقت البدء</th><th>المدة</th><th>الرصيد</th><th>الحالة</th><th>الإجراء</th>
+            </tr>
+          </thead>
+          <tbody id="psSessionsTbody"></tbody>
+        </table>
+      </div>
     </div>
+
+    <!-- PlayStation Device Modal -->
+    <div class="modal-overlay" id="psDeviceModal"><div class="modal modal-lg">
+      <div class="modal-title">➕ جهاز PlayStation جديد<button class="modal-close" onclick="closeModal('psDeviceModal')">&times;</button></div>
+      <div class="grid-2">
+        <div class="form-group"><label>المنصة</label><select id="psDevicePlatform"><option value="ps5">PlayStation 5</option><option value="ps4">PlayStation 4</option></select></div>
+        <div class="form-group"><label>الموديل</label><input type="text" id="psDeviceModel" placeholder="مثال: Slim / Pro"></div>
+        <div class="form-group"><label>اسم العرض</label><input type="text" id="psDeviceDisplayName" placeholder="مثال: جهاز الصالة 1"></div>
+        <div class="form-group"><label>الرقم التسلسلي</label><input type="text" id="psDeviceSerial" placeholder="سيريال الجهاز"></div>
+        <div class="form-group"><label>عنوان الشبكة (IP/MAC)</label><input type="text" id="psDeviceNetworkAddress" placeholder="192.168.1.50"></div>
+        <div class="form-group"><label>الملف السعري</label><select id="psDevicePricingProfile"></select></div>
+      </div>
+      <input type="hidden" id="psDeviceEditId">
+      <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('psDeviceModal')">إلغاء</button><button class="btn btn-accent" onclick="savePsDevice()">💾 حفظ الجهاز</button></div>
+    </div></div>
+
+    <!-- PlayStation Session Modal -->
+    <div class="modal-overlay" id="psSessionModal"><div class="modal modal-lg">
+      <div class="modal-title">🕹️ جلسة لعب جديدة<button class="modal-close" onclick="closeModal('psSessionModal')">&times;</button></div>
+      <div class="grid-2">
+        <div class="form-group"><label>العميل</label><input type="text" id="psSessionCustomer" placeholder="اسم العميل"></div>
+        <div class="form-group"><label>الجهاز</label><select id="psSessionDevice"></select></div>
+        <div class="form-group"><label>المدة المتوقعة (ساعات)</label><input type="number" id="psSessionDuration" min="1" value="1"></div>
+        <div class="form-group"><label>سعر الساعة</label><input type="number" id="psSessionRate" min="0" step="0.25"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('psSessionModal')">إلغاء</button><button class="btn btn-accent" onclick="createPsSession()">🕹️ بدء الجلسة</button></div>
+    </div></div>
+
+    <!-- PlayStation Pricing Modal -->
+    <div class="modal-overlay" id="psPricingModal"><div class="modal modal-lg">
+      <div class="modal-title">💰 ملف سعري جديد<button class="modal-close" onclick="closeModal('psPricingModal')">&times;</button></div>
+      <div class="grid-2">
+        <div class="form-group"><label>اسم الملف</label><input type="text" id="psPricingName" placeholder="ساعة عادية"></div>
+        <div class="form-group"><label>السعر لكل ساعة</label><input type="number" id="psPricingRate" min="0" step="0.25"></div>
+        <div class="form-group"><label>المنصة</label><select id="psPricingPlatform"><option value="ps5">PlayStation 5</option><option value="ps4">PlayStation 4</option></select></div>
+        <div class="form-group"><label>الحد الأدنى للساعات</label><input type="number" id="psPricingMinHours" min="1" value="1"></div>
+      </div>
+      <input type="hidden" id="psPricingEditId">
+      <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('psPricingModal')">إلغاء</button><button class="btn btn-accent" onclick="savePsPricing()">💾 حفظ التسعيرة</button></div>
+    </div></div>
     <div class="page" id="page-car-rental">
       <div class="page-header"><div><div class="page-title">🚗 تأجير السيارات</div><div style="font-size:.78rem;color:var(--text2)">وحدة قادمة — مكان مؤقت في القائمة فقط</div></div></div>
       <div class="alert alert-info" style="margin:16px 0;font-size:.85rem">🚧 هذه الوحدة ضمن خارطة طريق OmniStore وستتوفر في إصدار لاحق. متاحة حالياً كمكان مؤقت فقط.</div>
@@ -17718,6 +17807,7 @@ function canAccessPage(page) {
   if (page === 'live-sync') return !!currentUser;
   if (page === 'pwa') return !!currentUser;
   if (page === 'game-hosting') return !!currentUser;
+  if (page === 'playstation') return can('manageSettings');
   if (can('all')) return true;
   if (page === 'backup') return can('manageSettings') || can('backupExport') || can('backupRestore');
   if (page === 'employees' || page === 'hr') return can('manageEmployees') || can('viewOwnAttendance');
@@ -21455,6 +21545,7 @@ function showPage(page, options = {}) {
   if (page === 'financial') renderFinancial();
   if (page === 'financial-center') renderFinancialCenter();
   if (page === 'fixed-assets') renderFixedAssetsPage();
+  if (page === 'playstation') renderPlaystationPage();
   if (requestedPage === 'customer-accounts') setTimeout(() => document.getElementById('arApCustomerSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   if (requestedPage === 'supplier-accounts') setTimeout(() => document.getElementById('arApSupplierSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   if (page === 'quotations') renderQuotations();
@@ -46222,7 +46313,286 @@ function populateCenterDropdown(selectId) {
   window.submitProvision = submitProvision;
   window.lifecycleAction = lifecycleAction;
   window.state = state;
+
+// ===== PlayStation (Device-2 Batch 1) — real UI wired to /api/v1/playstation =====
+(function() {
+  var el = function(id) { return document.getElementById(id); };
+  var psState = {
+    devices: [],
+    sessions: [],
+    pricing: [],
+    selectedDevice: null,
+    selectedSession: null,
+    loading: false,
+    error: null
+  };
+
+  function psBadge(status) {
+    var cls = 'badge badge-gray';
+    if (status === 'available') cls = 'badge badge-green';
+    if (status === 'occupied') cls = 'badge badge-orange';
+    if (status === 'maintenance') cls = 'badge badge-yellow';
+    if (status === 'offline') cls = 'badge badge-red';
+    if (status === 'disabled') cls = 'badge badge-gray';
+    return '<span class="' + cls + '">' + escapeHtml(String(status || '-')) + '</span>';
+  }
+
+  async function loadPsData() {
+    psState.loading = true;
+    renderPlaystationPage();
+    try {
+      var devicesRes = await backendApi.playstation.devices.list();
+      if (devicesRes && devicesRes.ok) psState.devices = devicesRes.data.devices || [];
+    } catch (e) { psState.error = e.message || 'Failed to load devices'; }
+    try {
+      var pricingRes = await backendApi.playstation.pricing.list();
+      if (pricingRes && pricingRes.ok) psState.pricing = pricingRes.data.pricing || [];
+    } catch (e) { psState.error = e.message || 'Failed to load pricing'; }
+    try {
+      var sessionsRes = await backendApi.playstation.sessions.list({ status: 'active' });
+      if (sessionsRes && sessionsRes.ok) psState.sessions = sessionsRes.data.sessions || [];
+    } catch (e) { psState.error = e.message || 'Failed to load sessions'; }
+    psState.loading = false;
+    renderPlaystationPage();
+  }
+
+  function renderPlaystationPage() {
+    var devTbody = el('psDevicesTbody');
+    var sessTbody = el('psSessionsTbody');
+    if (!devTbody && !sessTbody) return;
+
+    var total = psState.devices.length;
+    var available = psState.devices.filter(function(d) { return d.status === 'available'; }).length;
+    var occupied = psState.devices.filter(function(d) { return d.status === 'occupied'; }).length;
+    var maintenance = psState.devices.filter(function(d) { return d.status === 'maintenance'; }).length;
+    var activeSessions = psState.sessions.filter(function(s) { return s.status === 'active'; }).length;
+
+    var statDevices = el('psStatDevices');
+    var statAvailable = el('psStatAvailable');
+    var statOccupied = el('psStatOccupied');
+    var statMaintenance = el('psStatMaintenance');
+    var statSessions = el('psStatSessions');
+    if (statDevices) statDevices.textContent = total;
+    if (statAvailable) statAvailable.textContent = available;
+    if (statOccupied) statOccupied.textContent = occupied;
+    if (statMaintenance) statMaintenance.textContent = maintenance;
+    if (statSessions) statSessions.textContent = activeSessions;
+
+    if (devTbody) {
+      var search = el('psDeviceSearch') ? el('psDeviceSearch').value.toLowerCase() : '';
+      devTbody.innerHTML = psState.devices.filter(function(d) {
+        if (!search) return true;
+        var hay = String(d.display_name || '') + ' ' + String(d.model || '') + ' ' + String(d.serial || '') + ' ' + String(d.network_address || '');
+        return hay.toLowerCase().indexOf(search) >= 0;
+      }).map(function(d, i) {
+        return '<tr style="border-bottom:1px solid var(--border)">'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + (i + 1) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem;font-weight:600">' + escapeHtml(d.display_name || '-') + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + escapeHtml(d.model || '-') + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + escapeHtml((d.platform || 'ps5').toUpperCase()) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem;direction:ltr;font-family:monospace">' + escapeHtml(d.network_address || '-') + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + psBadge(d.status) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem;direction:ltr">' + escapeHtml(String(d.pricing_profile_id || '-')) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">'
+          + '<button class="btn btn-sm btn-outline" onclick="editPsDevice(\'' + escapeHtml(d.id) + '\')">✏️</button> '
+          + '<button class="btn btn-sm btn-outline" onclick="transitionPsDevice(\'' + escapeHtml(d.id) + '\',\'' + escapeHtml(d.status) + '\')">' + (d.status === 'available' ? 'مشغول' : 'متاح') + '</button> '
+          + (can('deleteData') ? '<button class="btn btn-sm btn-danger" onclick="deletePsDevice(\'' + escapeHtml(d.id) + '\')">🗑️</button>' : '')
+          + '</td>'
+          + '</tr>';
+      }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text2)">لا توجد أجهزة PlayStation</td></tr>';
+    }
+
+    if (sessTbody) {
+      sessTbody.innerHTML = psState.sessions.map(function(s, i) {
+        return '<tr style="border-bottom:1px solid var(--border)">'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + (i + 1) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + escapeHtml(s.customer_name || '-') + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + escapeHtml(s.device_name || '-') + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem;direction:ltr">' + escapeHtml(new Date(s.createdAt || Date.now()).toLocaleString('ar-EG')) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem;direction:ltr">' + escapeHtml(String(s.duration_minutes || 0)) + ' دقيقة</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem;direction:ltr">' + formatMoney(s.total_amount || 0) + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">' + psBadge(s.status || 'active') + '</td>'
+          + '<td style="padding:8px 4px;font-size:.85rem">'
+          + (s.status === 'active' ? '<button class="btn btn-sm btn-outline" onclick="stopPsSession(\'' + escapeHtml(s.id) + '\')">إيقاف</button>' : '')
+          + ' ' + (s.status === 'active' ? '<button class="btn btn-sm btn-accent" onclick="finalizePsSession(\'' + escapeHtml(s.id) + '\')">تسديد</button>' : '')
+          + '</td>'
+          + '</tr>';
+      }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text2)">لا توجد جلسات نشطة</td></tr>';
+    }
+
+    var psDeviceModal = el('psDeviceModal');
+    var psPricingSelect = el('psDevicePricingProfile');
+    var psSessionDevice = el('psSessionDevice');
+    if (psPricingSelect) {
+      psPricingSelect.innerHTML = psState.pricing.map(function(p) {
+        return '<option value="' + escapeHtml(p.id || '') + '">' + escapeHtml(p.name || p.id || '') + ' — ' + formatMoney(p.rate_per_hour || 0) + '/ساعة</option>';
+      }).join('');
+    }
+    if (psSessionDevice) {
+      var availableDevices = psState.devices.filter(function(d) { return d.status === 'available'; });
+      psSessionDevice.innerHTML = availableDevices.map(function(d) {
+        return '<option value="' + escapeHtml(d.id) + '">' + escapeHtml(d.display_name || d.model || '') + '</option>';
+      }).join('');
+    }
+  }
+
+  async function savePsDevice() {
+    var platform = el('psDevicePlatform') ? el('psDevicePlatform').value : 'ps5';
+    var model = el('psDeviceModel') ? el('psDeviceModel').value : '';
+    var displayName = el('psDeviceDisplayName') ? el('psDeviceDisplayName').value : '';
+    var serial = el('psDeviceSerial') ? el('psDeviceSerial').value : '';
+    var networkAddress = el('psDeviceNetworkAddress') ? el('psDeviceNetworkAddress').value : '';
+    var pricingProfileId = el('psDevicePricingProfile') ? el('psDevicePricingProfile').value : '';
+    var editId = el('psDeviceEditId') ? el('psDeviceEditId').value : '';
+
+    if (!model || !displayName || !networkAddress) { showToast('يرجى تعبئة الحقول الإلزامية', 'error'); return; }
+
+    var data = {
+      platform: platform,
+      model: model,
+      display_name: displayName,
+      serial: serial || null,
+      network_address: networkAddress,
+      pricing_profile_id: pricingProfileId || null
+    };
+
+    var res;
+    if (editId) {
+      res = await backendApi.playstation.devices.update(editId, data);
+    } else {
+      res = await backendApi.playstation.devices.create(data);
+    }
+
+    if (!res || !res.ok) {
+      showToast(res && res.message ? res.message : 'فشل حفظ الجهاز', 'error');
+      return;
+    }
+    showToast('تم حفظ الجهاز بنجاح', 'success');
+    closeModal('psDeviceModal');
+    el('psDeviceEditId').value = '';
+    el('psDevicePlatform').value = 'ps5';
+    el('psDeviceModel').value = '';
+    el('psDeviceDisplayName').value = '';
+    el('psDeviceSerial').value = '';
+    el('psDeviceNetworkAddress').value = '';
+    el('psDevicePricingProfile').value = '';
+    loadPsData();
+  }
+
+  window.editPsDevice = function(id) {
+    var d = psState.devices.find(function(x) { return x.id === id; });
+    if (!d) return;
+    el('psDeviceEditId').value = d.id;
+    el('psDevicePlatform').value = d.platform || 'ps5';
+    el('psDeviceModel').value = d.model || '';
+    el('psDeviceDisplayName').value = d.display_name || '';
+    el('psDeviceSerial').value = d.serial || '';
+    el('psDeviceNetworkAddress').value = d.network_address || '';
+    el('psDevicePricingProfile').value = d.pricing_profile_id || '';
+    openModal('psDeviceModal');
+  };
+
+  window.deletePsDevice = function(id) {
+    if (!confirm('تأكيد حذف الجهاز؟')) return;
+    backendApi.playstation.devices.delete(id).then(function(res) {
+      if (res && res.ok) { showToast('تم الحذف', 'success'); loadPsData(); }
+      else { showToast(res && res.message ? res.message : 'فشل الحذف', 'error'); }
+    }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
+  };
+
+  window.transitionPsDevice = function(id, currentStatus) {
+    var target = currentStatus === 'available' ? 'occupied' : 'available';
+    backendApi.playstation.devices.transition(id, target).then(function(res) {
+      if (res && res.ok) { showToast('تم تحديث الحالة', 'success'); loadPsData(); }
+      else { showToast(res && res.message ? res.message : 'فشل التحديث', 'error'); }
+    }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
+  };
+
+  async function createPsSession() {
+    var customer = el('psSessionCustomer') ? el('psSessionCustomer').value : '';
+    var deviceId = el('psSessionDevice') ? el('psSessionDevice').value : '';
+    var duration = el('psSessionDuration') ? parseInt(el('psSessionDuration').value, 10) || 1 : 1;
+    var rate = el('psSessionRate') ? parseFloat(el('psSessionRate').value) || 0 : 0;
+
+    if (!customer || !deviceId) { showToast('يرجى اختيار العميل والجهاز', 'error'); return; }
+
+    var res = await backendApi.playstation.sessions.create({
+      customer_name: customer,
+      device_id: deviceId,
+      duration_minutes: duration * 60,
+      rate_per_hour: rate
+    });
+
+    if (!res || !res.ok) { showToast(res && res.message ? res.message : 'فشل إنشاء الجلسة', 'error'); return; }
+    showToast('تم بدء الجلسة', 'success');
+    closeModal('psSessionModal');
+    el('psSessionCustomer').value = '';
+    el('psSessionDuration').value = '1';
+    el('psSessionRate').value = '';
+    loadPsData();
+  }
+
+  window.stopPsSession = function(id) {
+    backendApi.playstation.sessions.stop(id).then(function(res) {
+      if (res && res.ok) { showToast('تم إيقاف الجلسة', 'success'); loadPsData(); }
+      else { showToast(res && res.message ? res.message : 'فشل الإيقاف', 'error'); }
+    }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
+  };
+
+  window.finalizePsSession = function(id) {
+    var key = 'ps-' + id + '-' + Date.now();
+    backendApi.playstation.sessions.finalizePayment(id, key).then(function(res) {
+      if (res && res.ok) { showToast('تم تسديد المدفوعات', 'success'); loadPsData(); }
+      else if (res && res.recovery_required) { showToast('يتطلب استعادة مالية — يرجى التواصل مع الدعم', 'warning'); loadPsData(); }
+      else { showToast(res && res.message ? res.message : 'فشل التسديد', 'error'); }
+    }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
+  };
+
+  async function loadPsPricing() {
+    try {
+      var res = await backendApi.playstation.pricing.list();
+      if (res && res.ok) psState.pricing = res.data.pricing || [];
+    } catch (e) {}
+  }
+
+  window.openPsPricingModal = function() {
+    el('psPricingEditId').value = '';
+    el('psPricingName').value = '';
+    el('psPricingRate').value = '';
+    el('psPricingPlatform').value = 'ps5';
+    el('psPricingMinHours').value = '1';
+    openModal('psPricingModal');
+  };
+
+  async function savePsPricing() {
+    var name = el('psPricingName') ? el('psPricingName').value : '';
+    var rate = el('psPricingRate') ? parseFloat(el('psPricingRate').value) || 0 : 0;
+    var platform = el('psPricingPlatform') ? el('psPricingPlatform').value : 'ps5';
+    var minHours = el('psPricingMinHours') ? parseInt(el('psPricingMinHours').value, 10) || 1 : 1;
+    var editId = el('psPricingEditId') ? el('psPricingEditId').value : '';
+
+    if (!name) { showToast('يرجى إدخال اسم الملف السعري', 'error'); return; }
+
+    var data = { name: name, rate_per_hour: rate, platform: platform, min_hours: minHours };
+    var res;
+    if (editId) res = await backendApi.playstation.pricing.update(editId, data);
+    else res = await backendApi.playstation.pricing.create(data);
+
+    if (!res || !res.ok) { showToast(res && res.message ? res.message : 'فشل الحفظ', 'error'); return; }
+    showToast('تم حفظ التسعيرة', 'success');
+    closeModal('psPricingModal');
+    loadPsPricing();
+    loadPsData();
+  }
+
+  window.renderPlaystationPage = renderPlaystationPage;
+  window.loadPsData = loadPsData;
+  window.savePsDevice = savePsDevice;
+  window.createPsSession = createPsSession;
+  window.openPsPricingModal = openPsPricingModal;
+  window.savePsPricing = savePsPricing;
 })();
+
 </script>
 <script src="platform/js/route-by-role.js"></script>
 <script src="platform/ui/omnistore-workspace.js"></script>
