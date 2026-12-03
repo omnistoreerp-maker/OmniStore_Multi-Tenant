@@ -203,3 +203,27 @@ body {
     padding: 4px 0;
   }
 }
+@media (max-width: 1024px) {
+  .os-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    transform: none;
+    z-index: 1000;
+    box-shadow: var(--shadow);
+  }
+  .os-sidebar:not(.os-open) {
+    display: none;
+  }
+  .os-sidebar.os-open {
+    display: flex;
+    transform: none;
+  }
+  .os-main {
+    padding: 16px;
+  }
+  .os-mobile-menu-btn {
+    display: block;
+  }
+}

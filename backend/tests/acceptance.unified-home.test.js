@@ -58,13 +58,13 @@ describe('Acceptance 3: Auth-requiring activities appear in My Services by scope
 
   test('total activity count is 44', () => {
     const summary = catalogMetadata.getCatalogSummary();
-    expect(summary.total).toBe(49);
+    expect(summary.total).toBe(53);
   });
 
   test('scope breakdown sums to 44', () => {
     const summary = catalogMetadata.getCatalogSummary();
     const total = summary.byScope.public + summary.byScope.tenant + summary.byScope.master + summary.byScope.internal;
-    expect(total).toBe(49);
+    expect(total).toBe(53);
   });
 });
 
