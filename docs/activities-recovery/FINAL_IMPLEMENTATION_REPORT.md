@@ -38,11 +38,12 @@ No merge or deploy has been performed. PR #117 is left OPEN pending explicit app
 - `backend/routes/playstation.erp.routes.js` — mounted at `/api/v1/erp/playstation`; middleware `[requireAuth, requirePermission('playstation.manage'), limiter]`
 - `backend/tests/playstation.erp.security.test.js` — 32-test security matrix (auth boundaries, RBAC, tenant isolation, branch isolation, session lifecycle, pricing CRUD)
 - `tests/e2e/playstation-erp-e2e.js` — 19-check Playwright E2E (device create, pricing create, session create/start/pause/resume/extend/stop, finalize payment, idempotency, conflict)
+- `.github/workflows/ci.yml` — added `Playwright — PlayStation ERP E2E` step to the `e2e` job (boots real backend against isolated temp data dir, drives full lifecycle, fails job on any failure)
 - `docs/activities-recovery/OPEN_SOURCE_EVALUATION.md`
 - `docs/activities-recovery/FINAL_IMPLEMENTATION_REPORT.md`
 
 ### Modified Files
-- `index.html` — Game Hosting IIFE syntax fix; `backendApi.playstation.*` paths changed from `/playstation/` to `/erp/playstation/`; pricing modal fields updated (`rate_per_hour`/`min_hours` → `rate_per_minute`/`minimum_minutes` + `rounding_minutes`); session modal uses `customer_id` select + duration minutes + state-based action buttons (start/pause/resume/extend/stop/finalizePayment); `backendApi.playstation.sessions` gained `pause`/`resume`/`extend` methods
+- `index.html` — Game Hosting IIFE syntax fix; `backendApi.playstation.*` paths changed from `/playstation/` to `/erp/playstation/`; pricing modal fields updated (`rate_per_hour`/`min_hours` → `rate_per_minute`/`minimum_minutes` + `rounding_minutes`); session modal uses `customer_id` select + duration minutes + state-based action buttons (start/pause/resume/extend/stop/finalizePayment); `backendApi.playstation.sessions` gained `pause`/`resume`/`extend` methods; `loadPsData()` now loads **all** session states (pending/active/paused/completed/unpaid) instead of only `active`; added session status filter dropdown (all/pending/active/paused/completed/unpaid) so sessions never disappear before the operator can act; stats show total sessions with active count
 - `backend/services/playstationSessions.service.js` — added `'paused'` state; `pause()`/`resume()`/`extend()`; `stop()`/`cancel()` subtract `pausedTotalMinutes` from billed duration
 - `backend/services/playstationDevices.service.js` — (existing; validated create/update/transition)
 - `backend/services/playstationPricing.service.js` — (existing; server-side pricing + charge calculation)
@@ -66,6 +67,7 @@ No merge or deploy has been performed. PR #117 is left OPEN pending explicit app
 | Full backend Jest suite | 5052 passed, 12 skipped, 280 suites |
 | `tests/e2e/playstation-erp-e2e.js` | 19/19 passing |
 | `index.html` inline JS syntax validation | 0 errors across all inline scripts |
+| CI (`ci.yml` `e2e` job — includes PlayStation E2E) | Not yet run on GitHub (no status on `bd953dfddf`) |
 | Lint / build | No lint or build script configured (plain Node/Express) |
 
 ### Security Test Matrix Breakdown (32 tests)

@@ -6134,6 +6134,18 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="d6-section-title">🕹️ الجلسات <span>إدارة الجلسات والمدفوعات</span></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+        <label style="font-size:.85rem;color:var(--text2)">الحالة:</label>
+        <select id="psSessionFilter" onchange="psState.sessionFilter=this.value; renderPlaystationPage()" style="padding:6px 10px;font-size:.85rem;border:1px solid var(--border);border-radius:4px;background:var(--surface)">
+          <option value="all">الكل</option>
+          <option value="pending">pending (معلقة)</option>
+          <option value="active">active (نشطة)</option>
+          <option value="paused">paused (موقوفة مؤقتاً)</option>
+          <option value="completed">completed (مكتملة)</option>
+          <option value="unpaid">unpaid (غير مدفوعة)</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="loadPsData()">🔄 تحديث البيانات</button>
+      </div>
       <div class="table-responsive" style="margin-bottom:16px">
         <table class="table">
           <thead>
@@ -46334,7 +46346,8 @@ function populateCenterDropdown(selectId) {
     selectedDevice: null,
     selectedSession: null,
     loading: false,
-    error: null
+    error: null,
+    sessionFilter: 'all'
   };
 
   function psBadge(status) {
@@ -46378,7 +46391,7 @@ function populateCenterDropdown(selectId) {
       if (pricingRes && pricingRes.ok) psState.pricing = pricingRes.data.pricing || [];
     } catch (e) { psState.error = e.message || 'Failed to load pricing'; }
     try {
-      var sessionsRes = await backendApi.playstation.sessions.list({ status: 'active' });
+      var sessionsRes = await backendApi.playstation.sessions.list();
       if (sessionsRes && sessionsRes.ok) psState.sessions = sessionsRes.data.sessions || [];
     } catch (e) { psState.error = e.message || 'Failed to load sessions'; }
     try {
@@ -46399,6 +46412,7 @@ function populateCenterDropdown(selectId) {
     var occupied = psState.devices.filter(function(d) { return d.status === 'occupied'; }).length;
     var maintenance = psState.devices.filter(function(d) { return d.status === 'maintenance'; }).length;
     var activeSessions = psState.sessions.filter(function(s) { return s.status === 'active'; }).length;
+    var totalSessions = psState.sessions.length;
 
     var statDevices = el('psStatDevices');
     var statAvailable = el('psStatAvailable');
@@ -46409,7 +46423,7 @@ function populateCenterDropdown(selectId) {
     if (statAvailable) statAvailable.textContent = available;
     if (statOccupied) statOccupied.textContent = occupied;
     if (statMaintenance) statMaintenance.textContent = maintenance;
-    if (statSessions) statSessions.textContent = activeSessions;
+    if (statSessions) statSessions.textContent = totalSessions + ' (' + activeSessions + ' نشط)';
 
     if (devTbody) {
       var search = el('psDeviceSearch') ? el('psDeviceSearch').value.toLowerCase() : '';
@@ -46436,7 +46450,11 @@ function populateCenterDropdown(selectId) {
     }
 
     if (sessTbody) {
-      sessTbody.innerHTML = psState.sessions.map(function(s, i) {
+      var filteredSessions = psState.sessions.filter(function(s) {
+        if (psState.sessionFilter === 'all') return true;
+        return String(s.status || '') === String(psState.sessionFilter);
+      });
+      sessTbody.innerHTML = filteredSessions.map(function(s, i) {
         return '<tr style="border-bottom:1px solid var(--border)">'
           + '<td style="padding:8px 4px;font-size:.85rem">' + (i + 1) + '</td>'
           + '<td style="padding:8px 4px;font-size:.85rem">' + escapeHtml(s.customer_name || s.customer_id || '-') + '</td>'
