@@ -470,6 +470,8 @@ body {
   .header-actions {
     min-width: 0;
     gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .modal-body {
     flex-direction: column;
