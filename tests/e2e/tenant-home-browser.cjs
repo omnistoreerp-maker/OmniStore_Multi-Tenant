@@ -8,7 +8,8 @@
 // origin, and verifies:
 //   - Tenant Owner signs in via the actual login UI and reaches tenant-owner.html
 //   - Tenant Admin signs in via the actual login UI and reaches tenant-admin.html
-//   - Platform Master stays on existing index.html behavior
+//   - Platform Master signs in via the actual UI, gets MASTER_OWNER from
+//     GET /api/v1/platform/me, and reaches master-control-center.html
 //   - Viewer cannot reach tenant home (403 on API, no navigation)
 //   - Arabic RTL through real language attributes (default page language)
 //   - Desktop and mobile viewports
@@ -382,10 +383,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     loginPosted = true;
     await page4.click('#loginBtn');
     const platformMeResponse = await platformMeResponsePromise.catch(() => null);
-    // Wait for Master to be routed to master-control-center.html by doLogin().
-    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
-    masterPlatformMeStatus = null;
-    masterPlatformRole = null;
+    // Read response body immediately on arrival, BEFORE navigation discards it.
     var masterPlatformMeParseError = null;
     if (platformMeResponse) {
       masterPlatformMeStatus = platformMeResponse.status();
@@ -406,6 +404,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
         check('Master platform/me response body readable', false, masterPlatformMeParseError);
       }
     }
+    // Wait for Master to be routed to master-control-center.html by doLogin().
+    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
     // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER, from the actual response body.
     check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
