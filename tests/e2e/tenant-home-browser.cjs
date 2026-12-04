@@ -250,10 +250,10 @@ async function loginViaUi(page, username, expectedUrlContains) {
   await page.fill('#loginPass', PW);
   await page.click('#loginBtn');
   // Wait for navigation: the page's doLogin() redirects Owner/Admin to their
-  // tenant home, or keeps others on index.html. Prefer bounded waitForURL
-  // over fixed sleeps.
+  // tenant home, or keeps others on index.html. Use bounded, condition-based
+  // waits instead of fixed sleeps or silently swallowed timeouts.
   if (expectedUrlContains) {
-    await page.waitForURL(function (url) { return url.includes(expectedUrlContains); }, { timeout: 10000 }).catch(function () {});
+    await page.waitForURL(function (url) { return String(url).includes(expectedUrlContains); }, { timeout: 15000 });
   } else {
     // Wait for any navigation away from the login screen or a stable state.
     await page.waitForTimeout(1000);
@@ -289,8 +289,15 @@ async function loginViaUi(page, username, expectedUrlContains) {
     });
     page.on('requestfailed', req => { const f = req.failure(); if (f && f.errorText !== 'net::ERR_ABORTED') errors.push('REQFAIL: ' + req.url() + ' -> ' + f.errorText); });
     await loginViaUi(page, 'e2eOwner', '/tenant-owner.html');
-    await page.waitForTimeout(500);
-    check('Owner navigates to tenant-owner.html after login', page.url().includes('/tenant-owner.html'));
+    // Condition-based wait: ensure the Owner page URL is stable and the Owner
+    // workspace document is fully loaded before asserting.
+    await page.waitForURL(function (url) { return String(url).includes('/tenant-owner.html'); }, { timeout: 15000 });
+    await page.waitForSelector('.hero-section', { state: 'visible', timeout: 10000 });
+    const ownerFinalUrl = page.url();
+    console.log('DIAG Owner final URL:', ownerFinalUrl);
+    console.log('DIAG Owner html dir:', await page.locator('html').getAttribute('dir'));
+    console.log('DIAG Owner html lang:', await page.locator('html').getAttribute('lang'));
+    check('Owner navigates to tenant-owner.html after login', ownerFinalUrl.includes('/tenant-owner.html'), 'actual URL: ' + ownerFinalUrl);
     check('Owner home dir=rtl (Arabic)', await page.locator('html').getAttribute('dir') === 'rtl');
     check('Owner home lang=ar', await page.locator('html').getAttribute('lang') === 'ar');
     check('Owner home has business overview section', await page.locator('.hero-section').isVisible());
@@ -384,7 +391,13 @@ async function loginViaUi(page, username, expectedUrlContains) {
         var body = await platformMeResponse.json();
         check('Master platform/me response envelope success', body.success === true, 'success=' + String(body.success));
         check('Master platform/me response data keys', body.data && Object.keys(body.data).length > 0, String(body.data ? Object.keys(body.data).join(',') : '(no data)'));
-        if (body && body.data) masterPlatformRole = body.data.platformRole;
+        if (body && body.data) {
+          masterPlatformRole = body.data.platformRole;
+          // Safe diagnostics: no passwords, tokens, refresh tokens, cookies, or secrets.
+          console.log('DIAG platform/me data keys:', Object.keys(body.data || {}).join(','));
+          console.log('DIAG platform/me username:', String(body.data.username));
+          console.log('DIAG platform/me platformRole:', String(body.data.platformRole));
+        }
       } catch (_) {}
     }
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
@@ -462,8 +475,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await preparePage(page7b, 'digitronics');
     await page7b.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
     await loginViaUi(page7b, 'e2eBranchManager', '/branchmanager-workspace.html');
-    // Wait for the authenticated BranchManager workspace to render.
-    await page7b.waitForTimeout(500);
+    // Condition-based wait: ensure the BranchManager workspace is rendered.
+    await page7b.waitForFunction(() => { const el = document.getElementById('ctxRole'); return el && el.textContent.trim() === 'BranchManager'; }, { timeout: 10000 }).catch(() => {});
     check('BranchManager navigates to branchmanager-workspace.html after login', page7b.url().includes('/branchmanager-workspace.html'));
     check('BranchManager not on index.html', !page7b.url().includes('/index.html'));
     check('BranchManager not on tenant-owner.html', !page7b.url().includes('/tenant-owner.html'));
@@ -527,8 +540,11 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page6.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
     await page6.setViewportSize({ width: 375, height: 812 });
     await loginViaUi(page6, 'e2eOwner');
-    await page6.waitForTimeout(1000);
-    check('Owner navigates to tenant-owner.html on mobile', page6.url().includes('/tenant-owner.html'));
+    // Condition-based wait: ensure the Owner page URL is stable on mobile.
+    await page6.waitForURL(function (url) { return String(url).includes('/tenant-owner.html'); }, { timeout: 15000 });
+    const ownerMobileUrl = page6.url();
+    console.log('DIAG Owner mobile final URL:', ownerMobileUrl);
+    check('Owner navigates to tenant-owner.html on mobile', ownerMobileUrl.includes('/tenant-owner.html'), 'actual URL: ' + ownerMobileUrl);
     check('Owner home KPI cards visible on mobile', await page6.locator('.kpi-card').count() > 0);
     await page6.close();
   }
@@ -692,8 +708,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await context.clearCookies();
     await preparePage(page15, 'digitronics');
     await page15.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page15, 'e2eOwner');
-    await page15.waitForTimeout(1000);
+    await loginViaUi(page15, 'e2eOwner', '/tenant-owner.html');
     await page15.setViewportSize({ width: 1920, height: 1080 });
     await page15.waitForTimeout(500);
     const sidebar = await page15.locator('.os-sidebar').first();
@@ -715,8 +730,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await context.clearCookies();
     await preparePage(page16, 'digitronics');
     await page16.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
-    await loginViaUi(page16, 'e2eOwner');
-    await page16.waitForTimeout(1000);
+    await loginViaUi(page16, 'e2eOwner', '/tenant-owner.html');
     await page16.setViewportSize({ width: 375, height: 812 });
     await page16.waitForTimeout(500);
     const sidebar = await page16.locator('.os-sidebar').first();
@@ -744,7 +758,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await preparePage(page17, 'digitronics');
     await page17.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'networkidle' });
     await loginViaUi(page17, 'e2eCashier');
-    await page17.waitForTimeout(1000);
+    await page17.waitForURL('**/employee-workspace.html', { timeout: 15000 }).catch(() => {});
     check('Cashier reaches employee workspace', page17.url().includes('/employee-workspace.html'));
     // Cashier should see Sales and Customers quick actions
     check('Cashier sees Sales quick action', await page17.locator('.os-quick-item[data-role="Cashier"]').count() >= 2);

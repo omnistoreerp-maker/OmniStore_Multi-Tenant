@@ -1,15 +1,23 @@
 'use strict';
 // E2E test fixture setup — creates users, centers, teachers, students via
 // real backend services (not HTTP). Runs against the isolated test data dir.
-process.env.PORT = '3099';
-process.env.DIGITRONICS_DATA_DIR = 'C:\\Users\\hp\\AppData\\Local\\Temp\\kilo\\omnistore-e2e-test-data';
-process.env.NODE_ENV = 'development';
-
+//
+// PORTABLE: DIGITRONICS_DATA_DIR may be passed from the environment; when absent
+// a fresh mkdtemp directory under os.tmpdir() is created. PORT and NODE_ENV
+// accept externally-supplied values with safe test defaults. Never writes to
+// backend/data or any user-permanent directory.
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
-// Ensure test data dir exists
-const dataDir = process.env.DIGITRONICS_DATA_DIR;
+process.env.PORT = process.env.PORT || '3099';
+process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+
+let dataDir = process.env.DIGITRONICS_DATA_DIR;
+if (!dataDir) {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omnistore-e2e-fixtures-'));
+  process.env.DIGITRONICS_DATA_DIR = dataDir;
+}
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
 // Copy companies.json to test data dir (2 active companies for tenant isolation)
@@ -68,6 +76,18 @@ console.log('Center B:', centerB.id, centerB.centerCode);
 console.log('=== Linking users to centers ===');
 centerService.linkUser(ctx(TENANT_A), centerA.id, ownerA.id);
 centerService.linkUser(ctx(TENANT_B), centerB.id, ownerB.id);
+
+// Dedicated center for membership-revocation E2E test: a Cashier linked to it.
+const centerA2 = centerService.createCenter(ctx(TENANT_A), {
+  centerCode: 'CTR-A2',
+  name: 'Revocation Test Center',
+  description: 'Center used for membership revocation E2E test',
+  status: 'active'
+});
+const cashierA = createUser('cashierA', 'Pass1234!', 'Cashier A', 'Cashier', [TENANT_A]);
+centerService.linkUser(ctx(TENANT_A), centerA2.id, cashierA.id);
+console.log('Center A2:', centerA2.id, centerA2.centerCode);
+console.log('Cashier A:', cashierA.username, '-> linked to', centerA2.id);
 
 console.log('=== Creating teachers ===');
 const teacherA = teacherService.createTeacher(ctx(TENANT_A), {
