@@ -64,6 +64,10 @@ const REAL_GROUPS = [
       'education.teachers.view', 'education.teachers.edit',
       'education.terms.view', 'education.terms.edit'
     ]
+  },
+  {
+    group: 'playstation',
+    permissions: ['playstation.manage']
   }
 ];
 
