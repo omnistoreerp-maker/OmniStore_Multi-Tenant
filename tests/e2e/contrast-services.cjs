@@ -13,8 +13,16 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = path.resolve("E:\\Projects\\OmniStore-Activities-Recovery-mainline");
+// OS-independent repository root: two levels up from tests/e2e/
+const ROOT = path.resolve(__dirname, "../..");
+const SERVICES_HTML = path.join(ROOT, "services.html");
 const PORT = 18961;
+
+// Verify the target page exists before starting the server.
+if (!fs.existsSync(SERVICES_HTML)) {
+  console.error(`FATAL: services.html not found at ${SERVICES_HTML}`);
+  process.exit(2);
+}
 
 function parseRgb(css) {
   const m = css.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+)?\s*\)/i);
@@ -40,6 +48,19 @@ function contrast(fg, bg) {
 }
 
 // Each case: { label, fgSel, bgSel, minRatio, isLarge }
+// fg/bg derive from the 9 --svc-* tokens aliased in platform/services.css
+// to omni-unified.css design tokens:
+//
+//   --svc-surface-2 -> --omni-surface-alt   (backgrounds)
+//   --svc-text      -> --omni-text-primary  (primary text)
+//   --svc-text2     -> --omni-text-secondary (secondary text)
+//   --svc-border    -> --omni-border        (borders)
+//   --svc-primary   -> --omni-primary       (brand/primary)
+//   --svc-radius    -> --omni-radius-md     (border radius)
+//   --svc-gap       -> --omni-space-md      (spacing)
+//   --svc-pad       -> --omni-space-lg      (padding)
+//   --svc-shadow-1/2/3 -> --omni-shadow-sm/md/lg (shadows)
+//   --svc-dur       -> --omni-transition    (transitions)
 const CASES = [
   { label: "body text on body bg", fgSel: "body", bgSel: "body", minRatio: 4.5, isLarge: false },
   { label: "topbar brand name on topbar bg", fgSel: ".brand .name", bgSel: ".topbar", minRatio: 4.5, isLarge: true },
@@ -88,7 +109,12 @@ async function runDir(dir, lang) {
   await new Promise((r) => server.listen(PORT, r));
 
   try {
-    await page.goto(`http://127.0.0.1:${PORT}/services.html`, { waitUntil: "networkidle" });
+    const response = await page.goto(`http://127.0.0.1:${PORT}/services.html`, { waitUntil: "networkidle" });
+    if (!response || !response.ok()) {
+      failures.push(`page.goto() returned ${response ? response.status() : "no response"} for services.html`);
+      return failures;
+    }
+
     await page.waitForTimeout(1000);
     await page.$eval("[data-omni-ui]", (el, p) => { el.dir = p.dir; el.lang = p.lang; }, { dir: dir, lang: lang });
     await page.$eval("html", (el, p) => { el.dir = p.dir; el.lang = p.lang; }, { dir: dir, lang: lang });
