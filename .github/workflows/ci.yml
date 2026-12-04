@@ -180,6 +180,13 @@ jobs:
         working-directory: .
         run: node tests/e2e/visual-smoke.cjs 18950
 
+      # Contrast regression: verifies WCAG AA contrast on services.html in
+      # both RTL and LTR, preventing split-theme variable references from
+      # producing light text on light backgrounds (P2).
+      - name: Playwright — Services contrast regression (fail on failure)
+        working-directory: .
+        run: node tests/e2e/contrast-services.cjs
+
       - name: Playwright — index.html (fail on failure)
         run: node verify.js index.html 18940
 

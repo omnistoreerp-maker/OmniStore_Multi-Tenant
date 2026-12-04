@@ -6,23 +6,24 @@
 :root {
   --svc-bg: var(--omni-bg);
   --svc-surface: var(--omni-surface);
-  --svc-surface-2: var(--omni-surface-2);
-  --svc-text: var(--omni-text);
-  --svc-text2: var(--omni-muted);
+  --svc-surface-2: var(--omni-surface-alt);
+  --svc-text: var(--omni-text-primary);
+  --svc-text2: var(--omni-text-secondary);
   --svc-border: var(--omni-border);
   --svc-primary: var(--omni-primary);
   --svc-primary-strong: var(--omni-primary-strong);
   --svc-success: var(--omni-success);
   --svc-warning: var(--omni-warning);
   --svc-danger: var(--omni-danger);
-  --svc-radius: var(--omni-radius);
+  --svc-radius: var(--omni-radius-md);
   --svc-radius-sm: var(--omni-radius-sm);
-  --svc-gap: var(--omni-gap);
-  --svc-pad: var(--omni-pad);
-  --svc-shadow-1: var(--omni-shadow-1);
-  --svc-shadow-2: var(--omni-shadow-2);
+  --svc-gap: var(--omni-space-md);
+  --svc-pad: var(--omni-space-lg);
+  --svc-shadow-1: var(--omni-shadow-sm);
+  --svc-shadow-2: var(--omni-shadow-md);
+  --svc-shadow-3: var(--omni-shadow-lg);
   --svc-font: var(--omni-font);
-  --svc-dur: var(--omni-dur);
+  --svc-dur: var(--omni-transition);
 }
 
 html[dir="rtl"] {
