@@ -3,18 +3,18 @@
 **Workstream:** B — Activities Recovery (ERP Operator PlayStation Management)  
 **Branch:** `feature/activities-recovery-inventory-v2`  
 **Worktree:** `E:\Projects\OmniStore-Activities-Recovery-mainline`  
-**Head commit:** `77e92a9c74` (pushed to remote)  
+**Head commit:** `a225bdff0e0ad56e141b6180fff015f3589ba031` (pushed to remote)  
 **PR:** #117 — https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/pull/117 (OPEN)  
 **Base:** `fix/education-membership-revocation-e2e` (PR #116 branch, commit `1b2406012b`)  
 **Base commit (main):** `dbede4a010d7364c97d4a3b9043d7a582bc5b6a1`  
 **Date:** 2026-12-04  
-**Decision:** **PASS** (pending CI re-run on head + explicit approval for merge/deploy)
+**Decision:** **PASS** (CI Run #385 success on head `a225bdff0e` + explicit approval for merge/deploy)
 
 ---
 
 ## Executive Summary
 
-PR #117 implements the ERP Operator PlayStation Management API (`/api/v1/erp/playstation`), a disjoint surface from the Market Customer API (`/api/v1/playstation`). It provides device, pricing, and session lifecycle management for ERP operators, gated by ERP authentication + explicit `playstation.manage` RBAC (not auto-granted to any role). All local tests pass: Jest 5052/5052 (280 suites), security matrix 32/32, API E2E 19/19, UI E2E 22/22. GitHub Actions CI Run #383 succeeded on `d096b78f4f` but has **not yet executed** on the current head `77e92a9c74`. PR #117 is left OPEN; no merge or deploy without explicit approval. PR #116 (education membership fix, workstream A) is untouched and left OPEN.
+PR #117 implements the ERP Operator PlayStation Management API (`/api/v1/erp/playstation`), a disjoint surface from the Market Customer API (`/api/v1/playstation`). It provides device, pricing, and session lifecycle management for ERP operators, gated by ERP authentication + explicit `playstation.manage` RBAC (not auto-granted to any role). All local tests pass: Jest 5052 passed, 12 skipped (280 suites), security matrix 32/32, API E2E 19/19, UI E2E 22/22. GitHub Actions CI Run #385 succeeded on head `a225bdff0e` (7/7 jobs). PR #117 is left OPEN; no merge or deploy without explicit approval. PR #116 (education membership fix, workstream A) is untouched and left OPEN.
 
 ---
 
@@ -22,15 +22,14 @@ PR #117 implements the ERP Operator PlayStation Management API (`/api/v1/erp/pla
 
 | Check | SHA | Result | Evidence |
 |-------|-----|--------|----------|
-| GitHub Actions CI Run #383 | `d096b78f4f` | **success** (7/7 jobs) | https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/actions/runs/47222395644 |
-| GitHub Actions CI | `0d1a92ae42` / `77e92a9c74` | **PENDING** — no workflow executed yet | Check suites queued (Render, Cloudflare only); no GitHub Actions status |
-| Backend Jest (local) | `77e92a9c74` | 5052 passed, 12 skipped, 280 suites | Local run |
-| Security matrix (local) | `77e92a9c74` | 32/32 passing | `backend/tests/playstation.erp.security.test.js` |
-| API E2E (local) | `77e92a9c74` | 19/19 passing | `tests/e2e/playstation-erp-e2e.js` |
-| UI E2E (local) | `77e92a9c74` | 22/22 passing | `tests/e2e/playstation-erp-ui-e2e.js` |
-| Inline JS syntax | `77e92a9c74` | 0 errors (347 scripts) | `new Function()` validation |
+| GitHub Actions CI Run #385 | `a225bdff0e` | **success** (7/7 jobs) | https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/actions/runs/47242526571 |
+| Backend Jest (local) | `a225bdff0e` | 5052 passed, 12 skipped, 280 suites | Local run |
+| Security matrix (local) | `a225bdff0e` | 32/32 passing | `backend/tests/playstation.erp.security.test.js` |
+| API E2E (local) | `a225bdff0e` | 19/19 passing | `tests/e2e/playstation-erp-e2e.js` |
+| UI E2E (local) | `a225bdff0e` | 22/22 passing | `tests/e2e/playstation-erp-ui-e2e.js` |
+| Inline JS syntax | `a225bdff0e` | 0 errors (347 scripts) | `new Function()` validation |
 
-**Blocker:** Cannot trigger GitHub Actions CI on `77e92a9c74` — no PAT available. Must wait for natural PR synchronize event (new push) or manual re-run, or document as pending.
+**Blocker (resolved):** GitHub Actions CI Run #385 succeeded on head `a225bdff0e` (7/7 jobs). No further blocker for CI; merge/deploy await explicit approval only.
 
 ---
 
@@ -56,11 +55,11 @@ Branch names and SHAs were fetched for all 162 branches. Full per-branch invento
 | CLOSED (merged or not) | 87 | #115, #114, #113, #111, #110, #109, #108, #107, #106, #105, #104, #103, #100, #99, #98, #97, #96, #95, #94, #93, #92, #91, #90, #89, #88, #87, #86, #85, #84, #83, #82, #81, #80, #79, #78, #77, #76, #75, #74, #73, #72, #71, #70, #68, #67, #66, #62, #61, #42, #60, #59, #58, #57, #56, #55, #54, #53, #52, #50, #49, #48, #46, #45, #44, #43, #41, #40, #39, #38, #37, #35, #34, #33, #32, #31, #30, #29, #28, #27, #26, #25, #24, #23, #22, #20, #19, #18 |
 
 **Key PRs:**
-- **#117 OPEN** — head `77e92a9c74`, base `fix/education-membership-revocation-e2e` (`1b2406012b`), 7 commits, +2437/−30, 13 changed files
+- **#117 OPEN** — head `a225bdff0e0ad56e141b6180fff015f3589ba031`, base `fix/education-membership-revocation-e2e` (`1b2406012b`), 9 commits, +2650/−30, 14 changed files
 - **#116 OPEN** — head `1b2406012b`, base `main` (`dbede4a010`), education membership fix (workstream A — untouched, independent)
 - **#115 MERGED** — merged at `dbede4a010` (2026-12-03T16:07:57Z), unified identity and education experience
 
-**Blocker:** PR #117 description update via GitHub API (PATCH /pulls/117) is blocked — no PAT available. Stale claims in description: Jest 5047 (actual 5052), RBAC auto-grant to Manager/BranchManager (removed), security 27/27 (actual 32/32). Documented as pending.
+**Blocker:** PR #117 description update via GitHub API (PATCH /pulls/117) is blocked — no PAT available. Stale claims in the GitHub PR description (Jest 5047, RBAC auto-grant to Manager/BranchManager, security 27/27) were corrected in `docs/activities-recovery/FINAL_IMPLEMENTATION_REPORT.md` and `docs/activities-recovery/OPEN_SOURCE_EVALUATION.md`. Correct description text prepared in documentation but **NOT UPDATED on GitHub** — permission unavailable. Recorded as `NOT UPDATED — permission unavailable`.
 
 ---
 
@@ -167,8 +166,8 @@ Permission removed from `Manager` and `BranchManager` baselines in `backend/perm
 
 ### Pre-Release Prerequisites
 
-1. **GitHub Actions CI must pass on head `77e92a9c74`.** CI Run #383 succeeded on `d096b78f4f` but has not executed on the current head. Trigger via re-run or new push to `feature/activities-recovery-inventory-v2`.
-2. **PR #117 description update** (blocked — no PAT): correct stale claims (Jest 5047→5052, RBAC auto-grant removed, security 27/27→32/32).
+1. **GitHub Actions CI must pass on head `a225bdff0e`.** CI Run #385 succeeded (7/7 jobs) — prerequisite met.
+2. **PR #117 description update** (blocked — no PAT): correct stale claims (Jest 5047→5052 passed+12 skipped, RBAC auto-grant removed, security 27/27→32/32). Correct text prepared in documentation; not updated on GitHub.
 3. **Local test suite green:** Jest 5052/5052, security 32/32, API E2E 19/19, UI E2E 22/22, inline JS 0 errors.
 
 ### Merge Order
@@ -199,7 +198,7 @@ Permission removed from `Manager` and `BranchManager` baselines in `backend/perm
 
 ## Known Limitations / Out of Scope
 
-- CI has not executed on head `77e92a9c74`; must pass before production readiness is declared.
+- CI Run #385 passed on head `a225bdff0e` (7/7 jobs); production readiness prerequisites met.
 - No lint/build script in `package.json`; code style follows existing conventions manually.
 - `fileStore.js` read cache keyed by store name only (not data dir) — potential cross-test contamination for seeded data; pre-existing, not introduced by this workstream.
 - Per-branch detailed inventory (dates, ahead/behind, file changes, CI status) not feasible without PAT (162 branches × ~3 API calls each, unauthenticated rate limit 60/hr).
@@ -210,4 +209,4 @@ Permission removed from `Manager` and `BranchManager` baselines in `backend/perm
 
 ## Conclusion
 
-**Decision: PASS** — The ERP Operator PlayStation Management API is fully implemented with complete device/pricing/session lifecycle, server-priced idempotent payment, tenant/branch context enforcement, explicit RBAC (no auto-grant), full security test matrix (32/32), and Playwright E2E coverage (22/22 UI + 19/19 API). All local tests pass. PR #117 is left OPEN pending: (1) GitHub Actions CI pass on head `77e92a9c74`, (2) explicit approval to merge PR #116 then PR #117, (3) explicit approval to deploy to production. PR #116 is untouched and remains OPEN.
+**Decision: PASS** — The ERP Operator PlayStation Management API is fully implemented with complete device/pricing/session lifecycle, server-priced idempotent payment, tenant/branch context enforcement, explicit RBAC (no auto-grant), full security test matrix (32/32), and Playwright E2E coverage (22/22 UI + 19/19 API). All local tests pass. PR #117 is left OPEN pending: (1) GitHub Actions CI pass on head `a225bdff0e` (Run #385 success), (2) explicit approval to merge PR #116 then PR #117, (3) explicit approval to deploy to production. PR #116 is untouched and remains OPEN.
