@@ -8,7 +8,8 @@
 // origin, and verifies:
 //   - Tenant Owner signs in via the actual login UI and reaches tenant-owner.html
 //   - Tenant Admin signs in via the actual login UI and reaches tenant-admin.html
-//   - Platform Master stays on existing index.html behavior
+  //   - Platform Master signs in via the actual UI, gets MASTER_OWNER from
+  //     GET /api/v1/platform/me, and reaches master-control-center.html
 //   - Viewer cannot reach tenant home (403 on API, no navigation)
 //   - Arabic RTL through real language attributes (default page language)
 //   - Desktop and mobile viewports
