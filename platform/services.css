@@ -461,6 +461,16 @@ body {
   .service-grid {
     grid-template-columns: 1fr;
   }
+  .topbar {
+    min-width: 0;
+  }
+  .brand {
+    min-width: 0;
+  }
+  .header-actions {
+    min-width: 0;
+    gap: 8px;
+  }
   .modal-body {
     flex-direction: column;
     gap: 16px;

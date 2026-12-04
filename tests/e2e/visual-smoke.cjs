@@ -240,6 +240,23 @@ function isExpectedApi404(url) {
   async function runCase(pageName, viewportName, dir, lang, isNarrow) {
     const caseName = pageName + " " + viewportName + " " + dir;
 
+    // Save a diagnostic FAIL screenshot when an assertion fails, so CI
+    // captures visual evidence even for non-passing cases.
+    async function failScreenshot() {
+      try {
+        const screenshotDir = path.join(SCREENSHOT_DIR, viewportName, dir);
+        fs.mkdirSync(screenshotDir, { recursive: true });
+        const screenshotPath = path.join(screenshotDir, pageName + "-" + viewportName + "-" + dir + "-FAIL.png");
+        await page.screenshot({ path: screenshotPath, fullPage: true });
+      } catch (e) {}
+    }
+
+    async function fail(reason) {
+      await failScreenshot();
+      record(caseName, false, reason);
+      return;
+    }
+
     try {
       // Reset error tracking before navigation
       const errorsBefore = pageConsoleErrors.length;
@@ -254,7 +271,7 @@ function isExpectedApi404(url) {
 
       // Check HTTP success
       if (!response || !response.ok()) {
-        record(caseName, false, "HTTP " + (response ? response.status() : "no response"));
+        await fail("HTTP " + (response ? response.status() : "no response"));
         return;
       }
 
@@ -282,7 +299,7 @@ function isExpectedApi404(url) {
         return el ? el.lang : document.documentElement.lang;
       });
       if (actualDir !== dir || actualLang !== lang) {
-        record(caseName, false, "lang/dir mismatch on [data-omni-ui]: got dir=" + actualDir + " lang=" + actualLang + " expected dir=" + dir + " lang=" + lang);
+        await fail("lang/dir mismatch on [data-omni-ui]: got dir=" + actualDir + " lang=" + actualLang + " expected dir=" + dir + " lang=" + lang);
         return;
       }
 
@@ -302,15 +319,15 @@ function isExpectedApi404(url) {
         return { loaded: true, sheetAvailable, href: omniLink.href };
       });
       if (!cssInfo.loaded) {
-        record(caseName, false, "omni-unified.css link element not found");
+        await fail("omni-unified.css link element not found");
         return;
       }
       if (omniCssResponseStatus !== null && omniCssResponseStatus < 200) {
-        record(caseName, false, "omni-unified.css response status: " + omniCssResponseStatus);
+        await fail("omni-unified.css response status: " + omniCssResponseStatus);
         return;
       }
       if (!cssInfo.sheetAvailable) {
-        record(caseName, false, "omni-unified.css link.sheet not available");
+        await fail("omni-unified.css link.sheet not available");
         return;
       }
 
@@ -333,16 +350,52 @@ function isExpectedApi404(url) {
         return true;
       }, dir);
       if (!computedOk) {
-        record(caseName, false, "Computed styles not applied on [data-omni-ui]");
+        await fail("Computed styles not applied on [data-omni-ui]");
         return;
       }
 
       // Check for horizontal overflow
-      const hasOverflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+      const overflowDiag = await page.evaluate(() => {
+        const diag = {
+          docScrollWidth: document.documentElement.scrollWidth,
+          docClientWidth: document.documentElement.clientWidth,
+          bodyScrollWidth: document.body.scrollWidth,
+          innerWidth: window.innerWidth,
+          hasOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          overflowingElements: [],
+        };
+        if (diag.hasOverflow) {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
+            acceptNode: (node) => {
+              const rect = node.getBoundingClientRect();
+              const style = window.getComputedStyle(node);
+              if (rect.right > window.innerWidth || rect.left < 0) {
+                return NodeFilter.FILTER_ACCEPT;
+              }
+              return NodeFilter.FILTER_SKIP;
+            }
+          });
+          let node;
+          while ((node = walker.nextNode())) {
+            const rect = node.getBoundingClientRect();
+            const cs = window.getComputedStyle(node);
+            diag.overflowingElements.push({
+              selector: node.tagName.toLowerCase() + (node.id ? "#" + node.id : "") + (node.className ? "." + String(node.className).trim().split(/\s+/).join(".") : ""),
+              rectRight: Math.round(rect.right * 100) / 100,
+              rectLeft: Math.round(rect.left * 100) / 100,
+              overflowX: cs.overflowX,
+              whiteSpace: cs.whiteSpace,
+              width: cs.width,
+              minWidth: cs.minWidth,
+              maxWidth: cs.maxWidth,
+            });
+          }
+        }
+        return diag;
       });
-      if (hasOverflow) {
-        record(caseName, false, "Horizontal overflow detected");
+      if (overflowDiag.hasOverflow) {
+        const detail = "Horizontal overflow detected | docScrollWidth=" + overflowDiag.docScrollWidth + " docClientWidth=" + overflowDiag.docClientWidth + " innerWidth=" + overflowDiag.innerWidth + " bodyScrollWidth=" + overflowDiag.bodyScrollWidth + " overflowing=" + JSON.stringify(overflowDiag.overflowingElements.slice(0, 5)).slice(0, 400);
+        await fail(detail);
         return;
       }
 
@@ -356,7 +409,7 @@ function isExpectedApi404(url) {
           });
         });
         if (!logoOk) {
-          record(caseName, false, "OmniStore logo not loaded (img.complete/naturalWidth check)");
+          await fail("OmniStore logo not loaded (img.complete/naturalWidth check)");
           return;
         }
       }
@@ -370,7 +423,7 @@ function isExpectedApi404(url) {
           return !!document.querySelector(".omni-lang, .os-lang-toggle, [data-omni-lang-slot]");
         });
         if (!hasSwitcher) {
-          record(caseName, false, "Language switcher element not found");
+          await fail("Language switcher element not found");
           return;
         }
       }
@@ -386,7 +439,7 @@ function isExpectedApi404(url) {
           !e.includes("Catalog load error")
         );
         if (relevantErrors.length > 0) {
-          record(caseName, false, "JS errors: " + relevantErrors.join("; ").slice(0, 200));
+          await fail("JS errors: " + relevantErrors.join("; ").slice(0, 200));
           return;
         }
       }
@@ -394,7 +447,7 @@ function isExpectedApi404(url) {
       // Check static resource 404s that occurred during this page load
       const new404s = resource404s.slice(resource404sBefore);
       if (new404s.length > 0) {
-        record(caseName, false, "Static resource 404s: " + new404s.join(", ").slice(0, 200));
+        await fail("Static resource 404s: " + new404s.join(", ").slice(0, 200));
         return;
       }
 
@@ -406,7 +459,7 @@ function isExpectedApi404(url) {
 
       record(caseName, true, "Screenshot saved");
     } catch (err) {
-      record(caseName, false, err.message);
+      await fail(err.message);
     }
   }
 
