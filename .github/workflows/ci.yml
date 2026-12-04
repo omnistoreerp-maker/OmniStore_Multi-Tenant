@@ -156,6 +156,18 @@ jobs:
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
         run: node tests/e2e/playstation-erp-e2e.js
 
+      # PlayStation ERP UI E2E: real browser clicks and form filling against the
+      # same real backend. Opens the PlayStation page, adds a device and pricing
+      # through modals, creates a session, runs start/pause/resume/extend/stop,
+      # finalizes payment, and uses the session filter. Verifies no fatal JS
+      # errors and no failed API requests. Fails the job if any check fails.
+      - name: Playwright — PlayStation ERP UI E2E (real clicks, fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-erp-ui-e2e.js
+
       - name: Playwright — OmniStore tenant home (fail on failure)
         working-directory: .
         run: node tests/e2e/tenant-home-browser.cjs

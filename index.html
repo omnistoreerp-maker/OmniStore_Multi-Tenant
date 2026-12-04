@@ -46349,6 +46349,7 @@ function populateCenterDropdown(selectId) {
     error: null,
     sessionFilter: 'all'
   };
+  window.psState = psState;
 
   function psBadge(status) {
     var cls = 'badge badge-gray';
@@ -46384,19 +46385,19 @@ function populateCenterDropdown(selectId) {
     renderPlaystationPage();
     try {
       var devicesRes = await backendApi.playstation.devices.list();
-      if (devicesRes && devicesRes.ok) psState.devices = devicesRes.data.devices || [];
+      if (devicesRes && devicesRes.success) psState.devices = devicesRes.data.devices || [];
     } catch (e) { psState.error = e.message || 'Failed to load devices'; }
     try {
       var pricingRes = await backendApi.playstation.pricing.list();
-      if (pricingRes && pricingRes.ok) psState.pricing = pricingRes.data.pricing || [];
+      if (pricingRes && pricingRes.success) psState.pricing = pricingRes.data.pricing || [];
     } catch (e) { psState.error = e.message || 'Failed to load pricing'; }
     try {
       var sessionsRes = await backendApi.playstation.sessions.list();
-      if (sessionsRes && sessionsRes.ok) psState.sessions = sessionsRes.data.sessions || [];
+      if (sessionsRes && sessionsRes.success) psState.sessions = sessionsRes.data.sessions || [];
     } catch (e) { psState.error = e.message || 'Failed to load sessions'; }
     try {
-      var customersRes = await backendApi.customers.list();
-      if (customersRes && customersRes.ok) psState.customers = customersRes.data.customers || [];
+      var customersRes = await backendApi.customers.getAll();
+      if (customersRes && customersRes.success) psState.customers = customersRes.data.customers || [];
     } catch (e) { /* customers optional */ }
     psState.loading = false;
     renderPlaystationPage();
@@ -46518,7 +46519,7 @@ function populateCenterDropdown(selectId) {
       res = await backendApi.playstation.devices.create(data);
     }
 
-    if (!res || !res.ok) {
+    if (!res || !res.success) {
       showToast(res && res.message ? res.message : 'فشل حفظ الجهاز', 'error');
       return;
     }
@@ -46550,7 +46551,7 @@ function populateCenterDropdown(selectId) {
   window.deletePsDevice = function(id) {
     if (!confirm('تأكيد حذف الجهاز؟')) return;
     backendApi.playstation.devices.delete(id).then(function(res) {
-      if (res && res.ok) { showToast('تم الحذف', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم الحذف', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل الحذف', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
@@ -46558,7 +46559,7 @@ function populateCenterDropdown(selectId) {
   window.transitionPsDevice = function(id, currentStatus) {
     var target = currentStatus === 'available' ? 'occupied' : 'available';
     backendApi.playstation.devices.transition(id, target).then(function(res) {
-      if (res && res.ok) { showToast('تم تحديث الحالة', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم تحديث الحالة', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل التحديث', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
@@ -46583,7 +46584,7 @@ function populateCenterDropdown(selectId) {
       duration_minutes: duration
     });
 
-    if (!res || !res.ok) { showToast(res && res.message ? res.message : 'فشل إنشاء الجلسة', 'error'); return; }
+    if (!res || !res.success) { showToast(res && res.message ? res.message : 'فشل إنشاء الجلسة', 'error'); return; }
     showToast('تم إنشاء الجلسة (Pending)', 'success');
     closeModal('psSessionModal');
     el('psSessionCustomer').value = '';
@@ -46594,21 +46595,21 @@ function populateCenterDropdown(selectId) {
 
   window.startPsSession = function(id) {
     backendApi.playstation.sessions.start(id).then(function(res) {
-      if (res && res.ok) { showToast('بدأت الجلسة — نشطة', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('بدأت الجلسة — نشطة', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل بدء الجلسة', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
 
   window.pausePsSession = function(id) {
     backendApi.playstation.sessions.pause(id).then(function(res) {
-      if (res && res.ok) { showToast('تم إيقاف الجلسة مؤقتاً', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم إيقاف الجلسة مؤقتاً', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل الإيقاف المؤقت', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
 
   window.resumePsSession = function(id) {
     backendApi.playstation.sessions.resume(id).then(function(res) {
-      if (res && res.ok) { showToast('تم استئناف الجلسة', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم استئناف الجلسة', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل الاستئناف', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
@@ -46619,14 +46620,14 @@ function populateCenterDropdown(selectId) {
     var add = parseInt(minutes.trim(), 10);
     if (!add || add < 1) { showToast('أدخل عدد دقائق صحيح', 'error'); return; }
     backendApi.playstation.sessions.extend(id, { additionalMinutes: add }).then(function(res) {
-      if (res && res.ok) { showToast('تم تمديد الجلسة', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم تمديد الجلسة', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل التمديد', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
 
   window.stopPsSession = function(id) {
     backendApi.playstation.sessions.stop(id).then(function(res) {
-      if (res && res.ok) { showToast('تم إنهاء الجلسة — غير مدفوعة', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم إنهاء الجلسة — غير مدفوعة', 'success'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل الإنهاء', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
   };
@@ -46634,7 +46635,7 @@ function populateCenterDropdown(selectId) {
   window.finalizePsSession = function(id) {
     var key = 'ps-pay-' + id;
     backendApi.playstation.sessions.finalizePayment(id, key).then(function(res) {
-      if (res && res.ok) { showToast('تم تسديد المدفوعات', 'success'); loadPsData(); }
+      if (res && res.success) { showToast('تم تسديد المدفوعات', 'success'); loadPsData(); }
       else if (res && res.recovery_required) { showToast('يتطلب استعادة مالية — يرجى التواصل مع الدعم', 'warning'); loadPsData(); }
       else { showToast(res && res.message ? res.message : 'فشل التسديد', 'error'); }
     }).catch(function() { showToast('خطأ في الشبكة', 'error'); });
@@ -46643,7 +46644,7 @@ function populateCenterDropdown(selectId) {
   async function loadPsPricing() {
     try {
       var res = await backendApi.playstation.pricing.list();
-      if (res && res.ok) psState.pricing = res.data.pricing || [];
+      if (res && res.success) psState.pricing = res.data.pricing || [];
     } catch (e) {}
   }
 
@@ -46678,7 +46679,7 @@ function populateCenterDropdown(selectId) {
     if (editId) res = await backendApi.playstation.pricing.update(editId, data);
     else res = await backendApi.playstation.pricing.create(data);
 
-    if (!res || !res.ok) { showToast(res && res.message ? res.message : 'فشل الحفظ', 'error'); return; }
+    if (!res || !res.success) { showToast(res && res.message ? res.message : 'فشل الحفظ', 'error'); return; }
     showToast('تم حفظ التسعيرة', 'success');
     closeModal('psPricingModal');
     loadPsPricing();
