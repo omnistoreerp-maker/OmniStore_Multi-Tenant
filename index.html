@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-omni-section="main" data-omni-tone="light">
+<html lang="ar" dir="rtl" data-omni-section="main" data-omni-tone="light" data-omni-ui>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="icons/digitronics-icon-192.svg">
 <link rel="stylesheet" href="platform/omni-design.css">
 <link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
+<link rel="stylesheet" href="platform/omni-unified.css">
 <script src="platform/omni-i18n.js"></script>
 <script src="platform/i18n/index.dict.js"></script>
 <script src="platform/google-link.js?v=20261014"></script>
@@ -160,12 +161,17 @@ body.accent-orange{--accent:#ea580c;--accent2:#c2410c;--accent-color:#ea580c;}
 
 /* Sidebar Logo */
 .sidebar-logo{
-  padding:14px 16px;font-size:1.15rem;font-weight:900;
-  color:var(--accent);text-shadow:0 0 20px rgba(0,102,255,0.5);
-  display:none;border-bottom:1px solid rgba(255,255,255,0.15);
+  padding:14px 16px;
+  display:flex;align-items:center;gap:8px;
+  border-bottom:1px solid rgba(255,255,255,0.15);
   width:100%;position:relative;z-index:1;
 }
-.sidebar.expanded .sidebar-logo{display:flex;align-items:center;gap:8px;}
+.sidebar-logo .omni-brand-mark{
+  width:32px;height:32px;
+}
+.sidebar-logo img{
+  display:block;width:100%;height:100%;
+}
 
 /* Nav Icon Buttons — iOS Dock style */
 .nav-icon-btn{
@@ -8399,7 +8405,7 @@ function applyBusinessBranding() {
   const safeLogo = safeBusinessLogoDataUrl(omni.business.company_logo || profile.logoDataUrl);
   const logoHtml = safeLogo
     ? `<img src="${safeLogo}" alt="" style="width:34px;height:34px;object-fit:contain;border-radius:8px"><span>OmniStore ERP</span>`
-    : '<span>◈ OmniStore ERP</span>';
+    : `<img src="brand/logo/omnistore-logo-connected-o.svg" alt="OmniStore" style="width:34px;height:34px;object-fit:contain;border-radius:8px"><span>OmniStore ERP</span>`;
   document.querySelectorAll('.login-logo,.sidebar-logo').forEach(el => {
     el.innerHTML = logoHtml + (name ? `<small style="display:block;font-size:.58em;color:var(--text2)">${escapeHtml(name)}</small>` : '');
   });

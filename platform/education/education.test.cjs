@@ -821,6 +821,7 @@ check('the page never derives a teacher or student identity from the access toke
 // ---------------------------------------------------------------------------
 check('the education page reaches no surface this device does not own', () => {
   const owned = ['platform/platform.css', 'platform/omni-design.css', 'platform/omni-i18n.js',
+    'platform/omni-unified.css', // shared presentation/design system stylesheet, not an Education API or surface
     'platform/education/education.css', 'platform/education/education.dict.js',
     'platform/education/education.js', 'manifest.json', 'icons/', '../business.html'];
   const re = /(?:src|href)\s*=\s*["']([^"':#]+)["']/gi;

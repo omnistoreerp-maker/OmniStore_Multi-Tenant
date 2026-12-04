@@ -172,6 +172,21 @@ jobs:
         working-directory: .
         run: node tests/e2e/tenant-home-browser.cjs
 
+      # Visual Identity smoke test: verifies unified design system across all
+      # 16 pages on Desktop 1440x900 and Mobile 390x844 with RTL/LTR matrix.
+      # Screenshots saved to tests/e2e/test-results/visual-identity/ and
+      # uploaded as CI artifact.
+      - name: Playwright — Visual identity smoke test (fail on failure)
+        working-directory: .
+        run: node tests/e2e/visual-smoke.cjs 18950
+
+      # Contrast regression: verifies WCAG AA contrast on services.html in
+      # both RTL and LTR, preventing split-theme variable references from
+      # producing light text on light backgrounds (P2).
+      - name: Playwright — Services contrast regression (fail on failure)
+        working-directory: .
+        run: node tests/e2e/contrast-services.cjs
+
       - name: Playwright — index.html (fail on failure)
         run: node verify.js index.html 18940
 
@@ -195,6 +210,15 @@ jobs:
         with:
           name: playwright-results
           path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload visual identity screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-identity-screenshots
+          path: tests/e2e/test-results/visual-identity/
           if-no-files-found: ignore
           retention-days: 14
 
