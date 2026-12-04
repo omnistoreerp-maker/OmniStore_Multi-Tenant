@@ -10,7 +10,7 @@
 // Defaults: --dir ../data (backend/data), --out ../backups (backend/backups)
 const path = require('path');
 const fs = require('fs');
-const lib = require('./lib/backupRestore');
+const { runBackup } = require('./lib/backupRestore');
 
 const isPosix = process.platform !== 'win32';
 
