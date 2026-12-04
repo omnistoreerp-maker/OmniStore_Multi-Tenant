@@ -6,9 +6,6 @@
    Scoped to [data-omni-ui] — does NOT affect legacy pages.
    ============================================================ */
 
-/* ── Tabler v1.8.0 core (MIT) — base tokens, utilities, components ── */
-@import "master/tabler.min.css";
-
 /* ── OmniStore brand tokens (single source of truth) ── */
 [data-omni-ui] {
   /* Brand */
@@ -163,7 +160,7 @@
   color: inherit;
 }
 
-/── Typography ──
+/* ── Typography ── */
 [data-omni-ui] h1,
 [data-omni-ui] h2,
 [data-omni-ui] h3,
@@ -179,7 +176,7 @@
 [data-omni-ui] h3 { font-size: 1.25rem; }
 [data-omni-ui] p { color: var(--omni-text-secondary); }
 
-/── Skip link ──
+/* ── Skip link ── */
 [data-omni-ui] .omni-skip-link {
   position: fixed;
   top: var(--omni-space-sm);
@@ -201,14 +198,14 @@
   outline-offset: 2px;
 }
 
-/── Focus ──
+/* ── Focus ── */
 [data-omni-ui] :focus-visible {
   outline: 2px solid var(--omni-primary);
   outline-offset: 2px;
   border-radius: var(--omni-radius-sm);
 }
 
-/── Brand mark ──
+/* ── Brand mark ── */
 [data-omni-ui] .omni-brand {
   display: inline-flex;
   align-items: center;
@@ -230,7 +227,7 @@
   flex-shrink: 0;
 }
 
-/── Buttons ──
+/* ── Buttons ── */
 [data-omni-ui] .omni-btn {
   display: inline-flex;
   align-items: center;
@@ -294,7 +291,7 @@
   cursor: not-allowed;
 }
 
-/── Cards ──
+/* ── Cards ── */
 [data-omni-ui] .omni-card {
   background: var(--omni-surface);
   border: 1px solid var(--omni-border);
@@ -308,7 +305,7 @@
   transition: all var(--omni-transition);
 }
 
-/── Badges ──
+/* ── Badges ── */
 [data-omni-ui] .omni-badge {
   display: inline-flex;
   align-items: center;
@@ -323,7 +320,7 @@
 [data-omni-ui] .omni-badge-info { background: var(--omni-info-light); color: var(--omni-info); }
 [data-omni-ui] .omni-badge-soon { background: var(--omni-surface-alt); color: var(--omni-text-muted); }
 
-/── Forms ──
+/* ── Forms ── */
 [data-omni-ui] .omni-form-group {
   margin-bottom: var(--omni-space-md);
   text-align: right;
@@ -355,7 +352,7 @@
   border-color: var(--omni-primary);
 }
 
-/── KPI Grid ──
+/* ── KPI Grid ── */
 [data-omni-ui] .omni-kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -369,7 +366,7 @@
   box-shadow: var(--omni-shadow-sm);
 }
 
-/── Empty / Loading / Error states ──
+/* ── Empty / Loading / Error states ── */
 [data-omni-ui] .omni-empty-state {
   display: flex;
   flex-direction: column;
@@ -406,7 +403,7 @@
 [data-omni-ui] .omni-alert-warning { background: var(--omni-warning-light); color: var(--omni-warning); border: 1px solid var(--omni-warning); }
 [data-omni-ui] .omni-alert-danger { background: var(--omni-danger-light); color: var(--omni-danger); border: 1px solid var(--omni-danger); }
 
-/── Language switcher ──
+/* ── Language switcher ── */
 [data-omni-ui] .omni-lang {
   display: inline-flex;
   direction: ltr;
@@ -439,7 +436,7 @@
   box-shadow: 0 4px 12px var(--omni-primary-light);
 }
 
-/── Table ──
+/* ── Table ── */
 [data-omni-ui] .omni-table {
   width: 100%;
   border-collapse: collapse;
@@ -456,13 +453,13 @@
   color: var(--omni-text-primary);
 }
 
-/── Responsive ──
+/* ── Responsive ── */
 @media (max-width: 640px) {
   [data-omni-ui] .omni-kpi-grid { grid-template-columns: 1fr; }
   [data-omni-ui] .omni-btn-lg { width: 100%; }
 }
 
-/── Dark theme ──
+/* ── Dark theme ── */
 [data-omni-ui][data-theme="dark"] {
   --omni-surface: #0f172a;
   --omni-surface-alt: #1e293b;
@@ -487,7 +484,7 @@
   border-color: var(--omni-border);
 }
 
-/── RTL logical property fallbacks ──
+/* ── RTL logical property fallbacks ── */
 [data-omni-ui][dir="rtl"] .omni-text-left { text-align: right !important; }
 [data-omni-ui][dir="ltr"] .omni-text-left { text-align: left !important; }
 [data-omni-ui][dir="rtl"] .omni-text-right { text-align: left !important; }
