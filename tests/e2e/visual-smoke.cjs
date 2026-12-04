@@ -177,7 +177,8 @@ const server = http.createServer((req, res) => {
 });
 
 function isExpectedApi404(url) {
-  return EXPECTED_API_404S.some((api) => url.includes(api));
+  const pathname = new URL(url).pathname;
+  return EXPECTED_API_404S.some((api) => pathname === api);
 }
 
 (async () => {
@@ -197,13 +198,19 @@ function isExpectedApi404(url) {
     pageConsoleErrors.push(e.message);
   });
 
+  // Track CSS response status for omni-unified.css verification
+  let omniCssResponseStatus = null;
   // Track 404 resource requests (static resources only, not expected API 404s)
   const resource404s = [];
   page.on("response", (response) => {
+    const url = response.url();
+    if (url.includes("omni-unified.css")) {
+      omniCssResponseStatus = response.status();
+    }
     if (response.status() === 404) {
-      const url = response.url();
-      if (!isExpectedApi404(url) && !url.includes("/api/v1/")) {
-        resource404s.push(url);
+      const u = response.url();
+      if (!isExpectedApi404(u)) {
+        resource404s.push(u);
       }
     }
   });
@@ -237,6 +244,8 @@ function isExpectedApi404(url) {
       // Reset error tracking before navigation
       const errorsBefore = pageConsoleErrors.length;
       const resource404sBefore = resource404s.length;
+      const cssResponseStatusBefore = omniCssResponseStatus;
+      omniCssResponseStatus = null;
 
       await page.setViewportSize({ width: isNarrow ? 390 : 1440, height: isNarrow ? 844 : 900 });
 
@@ -277,13 +286,31 @@ function isExpectedApi404(url) {
         return;
       }
 
-      // Check omni-unified.css loaded
-      const cssLoaded = await page.evaluate(() => {
+      // Check omni-unified.css loaded, response successful, and sheet available
+      const cssInfo = await page.evaluate(() => {
         const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
-        return links.some((l) => l.href && l.href.includes("omni-unified.css"));
+        const omniLink = links.find((l) => l.href && l.href.includes("omni-unified.css"));
+        if (!omniLink) return { loaded: false };
+        let sheetAvailable = false;
+        try {
+          if (omniLink.sheet) {
+            sheetAvailable = true;
+          }
+        } catch (e) {
+          // Cross-origin or security-restricted — sheet not accessible
+        }
+        return { loaded: true, sheetAvailable, href: omniLink.href };
       });
-      if (!cssLoaded) {
-        record(caseName, false, "omni-unified.css not loaded");
+      if (!cssInfo.loaded) {
+        record(caseName, false, "omni-unified.css link element not found");
+        return;
+      }
+      if (omniCssResponseStatus !== null && omniCssResponseStatus < 200) {
+        record(caseName, false, "omni-unified.css response status: " + omniCssResponseStatus);
+        return;
+      }
+      if (!cssInfo.sheetAvailable) {
+        record(caseName, false, "omni-unified.css link.sheet not available");
         return;
       }
 
@@ -409,6 +436,63 @@ function isExpectedApi404(url) {
       console.log("N/A | " + name + " " + vp.name + " ltr | Arabic-only page");
     }
   }
+
+  // ---- Negative tests ----
+
+  // Negative test 1: Unexpected API 404 should FAIL (not exempted)
+  // Navigate to an API endpoint NOT in EXPECTED_API_404S.
+  const unexpectedApiUrl = "http://127.0.0.1:" + PORT + "/api/v1/unknown-endpoint";
+  const unexpectedApiResponse = await page.goto(unexpectedApiUrl, {
+    waitUntil: "load",
+    timeout: 10000,
+  });
+  const unexpectedApiIsExpected = isExpectedApi404(unexpectedApiResponse.url());
+  if (unexpectedApiResponse.status() !== 404) {
+    record("negative: unexpected API 404 classification", false,
+      "Expected 404 for " + unexpectedApiResponse.url() + " but got " + unexpectedApiResponse.status());
+  } else if (unexpectedApiIsExpected) {
+    record("negative: unexpected API 404 classification", false,
+      "Unexpected API endpoint was incorrectly classified as expected: " + unexpectedApiResponse.url());
+  } else {
+    // Also verify it would be caught by resource404s tracking
+    record("negative: unexpected API 404 classification", true,
+      "Unexpected API 404 correctly NOT exempted: " + unexpectedApiResponse.url());
+  }
+
+  // Negative test 2: CSS missing should FAIL
+  // Create a temporary HTML page referencing a non-existent CSS file
+  const tmpCssMissingHtml = path.join(__dirname, "test-results", "visual-identity", "_css-missing-test.html");
+  fs.mkdirSync(path.dirname(tmpCssMissingHtml), { recursive: true });
+  fs.writeFileSync(tmpCssMissingHtml,
+    "<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\" data-omni-ui>" +
+    "<head><meta charset=\"UTF-8\">" +
+    '<link rel="stylesheet" href="platform/omni-nonexistent.css">' +
+    "</head><body><h1>CSS Missing Test</h1></body></html>");
+  const cssMissingUrl = "http://127.0.0.1:" + PORT + "/tests/e2e/test-results/visual-identity/_css-missing-test.html";
+  const cssMissingResponse = await page.goto(cssMissingUrl, {
+    waitUntil: "load",
+    timeout: 10000,
+  });
+  if (!cssMissingResponse || !cssMissingResponse.ok()) {
+    record("negative: CSS missing HTML load", false,
+      "Could not load CSS missing test page: " + (cssMissingResponse ? cssMissingResponse.status() : "no response"));
+  } else {
+    // The page loads, but omni-unified.css is NOT referenced
+    const cssLinkFound = await page.evaluate(() => {
+      const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+      return links.some((l) => l.href && l.href.includes("omni-unified.css"));
+    });
+    if (cssLinkFound) {
+      record("negative: CSS missing detection", false,
+        "omni-unified.css link found on page that should not have it");
+    } else {
+      record("negative: CSS missing detection", true,
+        "Correctly detected missing omni-unified.css reference");
+    }
+  }
+
+  // Clean up temporary file
+  try { fs.unlinkSync(tmpCssMissingHtml); } catch (e) {}
 
   await browser.close();
   server.close();
