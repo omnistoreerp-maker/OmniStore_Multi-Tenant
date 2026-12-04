@@ -64,12 +64,13 @@ No merge or deploy has been performed. PR #117 is left OPEN pending explicit app
 
 | Suite | Result |
 |---|---|
-| `backend/tests/playstation.erp.security.test.js` | 32/32 passing |
-| Full backend Jest suite | 5052 passed, 12 skipped, 280 suites |
-| `tests/e2e/playstation-erp-e2e.js` | 19/19 passing |
-| `tests/e2e/playstation-erp-ui-e2e.js` | 22/22 passing |
-| `index.html` inline JS syntax validation | 0 errors across all inline scripts |
-| CI (`ci.yml` `e2e` job — includes PlayStation API E2E + Playwright UI E2E) | Not yet run on GitHub (no status on `2c3975cbd7`) |
+| `backend/tests/playstation.erp.security.test.js` | 32/32 passing (local) |
+| Full backend Jest suite | 5052 passed, 12 skipped, 280 suites (local) |
+| `tests/e2e/playstation-erp-e2e.js` | 19/19 passing (local) |
+| `tests/e2e/playstation-erp-ui-e2e.js` | 22/22 passing (local) |
+| `index.html` inline JS syntax validation | 0 errors across all inline scripts (local) |
+| GitHub Actions CI Run #383 | **success** on `d096b78f4f` (PR #117) — https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/actions/runs/47222395644 |
+| GitHub Actions CI on `1142cc8ec4` | NOT YET RUN — check suites queued (Render, Cloudflare), no GitHub Actions workflow executed |
 | Lint / build | No lint or build script configured (plain Node/Express) |
 
 ### Security Test Matrix Breakdown (32 tests)
@@ -91,7 +92,8 @@ Evaluated MAGNOS (jrdpimentel/MAGNOS, ASP.NET Core/WPF/SignalR, MIT) and gaming-
 
 ## 6. Known Limitations / Out of Scope
 
-- Production deployment not performed (`omnistore@192.168.1.64` SSH timed out / HTTPS 530; read-only access). Head commit `adeb7f792f` not deployed.
+- Production deployment not performed. PR #117 is not merged, not deployed.
+- CI Run #383 succeeded on `d096b78f4f`; GitHub Actions has not yet executed on the current HEAD `1142cc8ec4` (docs-only commits after the last CI run). CI must be triggered (re-run or new push) before production readiness can be declared.
 - No lint/build script in `package.json`; code style follows existing conventions manually.
 - `fileStore.js` read cache keyed by store name only (not data dir) — potential cross-test contamination for seeded data; pre-existing, not introduced by this workstream.
 - PR #117 left OPEN; no merge/deploy without explicit approval.
@@ -99,6 +101,7 @@ Evaluated MAGNOS (jrdpimentel/MAGNOS, ASP.NET Core/WPF/SignalR, MIT) and gaming-
 
 ## 7. Next Steps (Pending Approval)
 
-1. PR #117 is already created and OPEN against the base branch — no action needed.
-2. Keep PR #116 (education membership fix) OPEN; independent of this workstream.
-3. On explicit approval: merge and deploy to `omnistore@192.168.1.64` (service `omnistore.service`, port 3001).
+1. Trigger GitHub Actions CI on current HEAD `1142cc8ec4` (re-run or new push to `feature/activities-recovery-inventory-v2`) — required before production readiness can be declared. CI Run #383 succeeded on `d096b78f4f`.
+2. PR #117 is already created and OPEN against the base branch `fix/education-membership-revocation-e2e` (PR #116).
+3. Keep PR #116 (education membership fix) OPEN; independent of this workstream.
+4. On explicit approval: merge PR #116 first, then PR #117, then deploy to production.
