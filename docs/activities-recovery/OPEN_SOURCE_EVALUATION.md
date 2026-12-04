@@ -112,5 +112,5 @@ Weak reference. Covers basic session + machine tracking but lacks pause/resume/e
 - `backend/controllers/playstation.erp.controller.js` — ERP API layer
 - `backend/services/playstationSessions.service.js` — session lifecycle + server-priced payment
 - `backend/services/playstationPricing.service.js` — server-side pricing
-- `backend/tests/playstation.erp.security.test.js` — security test matrix (27/27 passing)
+- `backend/tests/playstation.erp.security.test.js` — security test matrix (32/32 passing)
 - `backend/permissions/registry.js` — `playstation.manage` RBAC grant
