@@ -1,9 +1,7 @@
 /* ============================================================
    OmniStore Unified Design System — omni-unified.css
-   Brand tokens sourced from brand/design-system/tokens.json.
-   Tabler v1.8.0 (MIT) vendored component foundation.
-   Static HTML/JS/CSS only. No framework. RTL-first (ar).
-   Scoped to [data-omni-ui] — does NOT affect legacy pages.
+   Custom CSS component foundation scoped to [data-omni-ui].
+   No Tabler, no external framework, no vendored components.
    ============================================================ */
 
 /* ── OmniStore brand tokens (single source of truth) ── */
@@ -100,6 +98,9 @@
   --omni-logo-viewbox: 0 0 200 200;
   --omni-logo-safe-area: 16px;
   --omni-logo-min-width: 32px;
+
+  /* Border */
+  --omni-border: #e5e7eb;
 
   /* Direction */
   direction: rtl;
