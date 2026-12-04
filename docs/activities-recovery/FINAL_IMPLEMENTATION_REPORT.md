@@ -4,7 +4,7 @@
 **Branch:** `feature/activities-recovery-inventory-v2`  
 **Worktree:** `E:\Projects\OmniStore-Activities-Recovery-mainline`  
 **Base commit:** `dbede4a010d7364c97d4a3b9043d7a582bc5b6a1`  
-**Head commit:** `adeb7f792f3dcb5446c76ddcf48e80fc57482bd8`  
+**Head commit:** `2c3975cbd7`  
 **PR:** #117 — https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/pull/117 (OPEN)  
 **Date:** 2026-12-03  
 **Decision:** **PASS**
@@ -38,12 +38,13 @@ No merge or deploy has been performed. PR #117 is left OPEN pending explicit app
 - `backend/routes/playstation.erp.routes.js` — mounted at `/api/v1/erp/playstation`; middleware `[requireAuth, requirePermission('playstation.manage'), limiter]`
 - `backend/tests/playstation.erp.security.test.js` — 32-test security matrix (auth boundaries, RBAC, tenant isolation, branch isolation, session lifecycle, pricing CRUD)
 - `tests/e2e/playstation-erp-e2e.js` — 19-check Playwright E2E (device create, pricing create, session create/start/pause/resume/extend/stop, finalize payment, idempotency, conflict)
+- `tests/e2e/playstation-erp-ui-e2e.js` — 22-check Playwright UI E2E (real browser clicks: device modal save, pricing modal save, session create/start/pause/resume/extend/stop/finalize, session filter; verifies no fatal JS errors and no failed PlayStation API requests)
 - `.github/workflows/ci.yml` — added `Playwright — PlayStation ERP E2E` step to the `e2e` job (boots real backend against isolated temp data dir, drives full lifecycle, fails job on any failure)
 - `docs/activities-recovery/OPEN_SOURCE_EVALUATION.md`
 - `docs/activities-recovery/FINAL_IMPLEMENTATION_REPORT.md`
 
 ### Modified Files
-- `index.html` — Game Hosting IIFE syntax fix; `backendApi.playstation.*` paths changed from `/playstation/` to `/erp/playstation/`; pricing modal fields updated (`rate_per_hour`/`min_hours` → `rate_per_minute`/`minimum_minutes` + `rounding_minutes`); session modal uses `customer_id` select + duration minutes + state-based action buttons (start/pause/resume/extend/stop/finalizePayment); `backendApi.playstation.sessions` gained `pause`/`resume`/`extend` methods; `loadPsData()` now loads **all** session states (pending/active/paused/completed/unpaid) instead of only `active`; added session status filter dropdown (all/pending/active/paused/completed/unpaid) so sessions never disappear before the operator can act; stats show total sessions with active count
+- `index.html` — Game Hosting IIFE syntax fix; `backendApi.playstation.*` paths changed from `/playstation/` to `/erp/playstation/`; pricing modal fields updated (`rate_per_hour`/`min_hours` → `rate_per_minute`/`minimum_minutes` + `rounding_minutes`); session modal uses `customer_id` select + duration minutes + state-based action buttons (start/pause/resume/extend/stop/finalizePayment); `backendApi.playstation.sessions` gained `pause`/`resume`/`extend` methods; `loadPsData()` now loads **all** session states (pending/active/paused/completed/unpaid) instead of only `active`; added session status filter dropdown (all/pending/active/paused/completed/unpaid) so sessions never disappear before the operator can act; stats show total sessions with active count; **fixed API response checks `.ok` → `.success`** across all PlayStation frontend functions (savePsDevice, savePsPricing, createPsSession, start/pause/resume/extend/stop/finalizePsSession, delete/transitionPsDevice, loadPsData, loadPsPricing); **exposed `window.psState`** so inline HTML onchange handlers (session filter) work; **fixed `backendApi.customers.list()` → `backendApi.customers.getAll()`** (list() doesn't exist) so customer select options populate in the session modal
 - `backend/services/playstationSessions.service.js` — added `'paused'` state; `pause()`/`resume()`/`extend()`; `stop()`/`cancel()` subtract `pausedTotalMinutes` from billed duration
 - `backend/services/playstationDevices.service.js` — (existing; validated create/update/transition)
 - `backend/services/playstationPricing.service.js` — (existing; server-side pricing + charge calculation)
@@ -66,8 +67,9 @@ No merge or deploy has been performed. PR #117 is left OPEN pending explicit app
 | `backend/tests/playstation.erp.security.test.js` | 32/32 passing |
 | Full backend Jest suite | 5052 passed, 12 skipped, 280 suites |
 | `tests/e2e/playstation-erp-e2e.js` | 19/19 passing |
+| `tests/e2e/playstation-erp-ui-e2e.js` | 22/22 passing |
 | `index.html` inline JS syntax validation | 0 errors across all inline scripts |
-| CI (`ci.yml` `e2e` job — includes PlayStation E2E) | Not yet run on GitHub (no status on `bd953dfddf`) |
+| CI (`ci.yml` `e2e` job — includes PlayStation API E2E + Playwright UI E2E) | Not yet run on GitHub (no status on `2c3975cbd7`) |
 | Lint / build | No lint or build script configured (plain Node/Express) |
 
 ### Security Test Matrix Breakdown (32 tests)
