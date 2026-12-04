@@ -353,6 +353,12 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterPlatformMeStatus = null;
     var masterPlatformRole = null;
     var loginPosted = false;
+    // Deferred promise resolved with the /api/v1/platform/me response body text
+    // as soon as the response arrives (body read starts inside the handler).
+    var masterPlatformMeBodyResolve = null;
+    var masterPlatformMeBodyPromise = new Promise((resolve) => {
+      masterPlatformMeBodyResolve = resolve;
+    });
     // Register response listener BEFORE submitting login so no response is missed.
     page4.on('response', res => {
       var url = res.url();
@@ -363,6 +369,15 @@ async function loginViaUi(page, username, expectedUrlContains) {
       if (status >= 400 && status < 600) {
         errors4.push('RESP: ' + url + ' -> ' + status);
       }
+      if (!loginPosted) return;
+      if (url.indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET') {
+        masterPlatformMeStatus = status;
+        // Start reading body immediately; resolve deferred with the text.
+        res.text().then(
+          function (text) { masterPlatformMeBodyResolve(text); },
+          function () { masterPlatformMeBodyResolve(null); }
+        );
+      }
     });
     await context.clearCookies();
     await preparePage(page4, undefined);
@@ -370,31 +385,28 @@ async function loginViaUi(page, username, expectedUrlContains) {
     // Fill and submit login.
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
-    // Click login, then capture the authenticated GET /api/v1/platform/me response
-    // BEFORE waiting for navigation, so the response body is available even if
-    // the page navigates away immediately after doLogin() processes it.
-    const platformMeResponsePromise = page4.waitForResponse(
-      res => {
-        if (!loginPosted) return false;
-        return res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET';
-      },
-      { timeout: 15000 }
-    );
     loginPosted = true;
     await page4.click('#loginBtn');
-    const platformMeResponse = await platformMeResponsePromise.catch(() => null);
-    // Read response body immediately on arrival, BEFORE navigation discards it.
+    // Wait for Master to be routed to master-control-center.html by doLogin().
+    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
+    // Wait for the platform/me response body (capture started on arrival; bounded timeout).
+    var bodyText = null;
+    try {
+      bodyText = await Promise.race([
+        masterPlatformMeBodyPromise,
+        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('platform/me body timeout')); }, 15000); })
+      ]);
+    } catch (e) {
+      bodyText = null;
+    }
     var masterPlatformMeParseError = null;
-    if (platformMeResponse) {
-      masterPlatformMeStatus = platformMeResponse.status();
+    if (bodyText) {
       try {
-        var bodyText = await platformMeResponse.text();
         var body = JSON.parse(bodyText);
         check('Master platform/me response envelope success', body.success === true, 'success=' + String(body.success));
         check('Master platform/me response data keys', body.data && Object.keys(body.data).length > 0, String(body.data ? Object.keys(body.data).join(',') : '(no data)'));
         if (body && body.data) {
           masterPlatformRole = body.data.platformRole;
-          // Safe diagnostics: no passwords, tokens, refresh tokens, cookies, or secrets.
           console.log('DIAG platform/me data keys:', Object.keys(body.data || {}).join(','));
           console.log('DIAG platform/me username:', String(body.data.username));
           console.log('DIAG platform/me platformRole:', String(body.data.platformRole));
@@ -403,11 +415,11 @@ async function loginViaUi(page, username, expectedUrlContains) {
         masterPlatformMeParseError = 'read/parse failed: ' + String(e.message).slice(0, 200);
         check('Master platform/me response body readable', false, masterPlatformMeParseError);
       }
+    } else {
+      masterPlatformMeParseError = 'no /api/v1/platform/me GET response body captured';
+      check('Master platform/me response body readable', false, masterPlatformMeParseError);
     }
-    // Wait for Master to be routed to master-control-center.html by doLogin().
-    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
-    // Assert platform identity: HTTP 200 with platformRole MASTER_OWNER, from the actual response body.
     check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
     check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole + (masterPlatformMeParseError ? ' | parseError=' + masterPlatformMeParseError : ''));
     // Wait for server-authoritative platform identity to load and nav to rebuild.
