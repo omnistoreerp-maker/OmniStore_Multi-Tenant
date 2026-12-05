@@ -458,8 +458,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'car_rental.view',
     destination: 'services/car-rental/index.html',
-    state: STATE_READY,
-    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation'
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation (entry page only; full ERP workflow not yet implemented)'
   },
   {
     id: 'tourism_business',
@@ -472,8 +472,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'tourism.view',
     destination: 'services/tourism/index.html',
-    state: STATE_READY,
-    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation'
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation (entry page only; full ERP workflow not yet implemented)'
   },
   {
     id: 'contracting_finishing',
@@ -486,8 +486,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'contracting.view',
     destination: 'services/contracting/index.html',
-    state: STATE_READY,
-    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation'
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation (entry page only; full ERP workflow not yet implemented)'
   },
   {
     id: 'playstation',
