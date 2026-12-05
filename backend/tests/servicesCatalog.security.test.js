@@ -776,12 +776,12 @@ describe('GET /api/v1/services/catalog — API response minimization', () => {
 
 describe('GET /api/v1/services/catalog — service metadata integrity', () => {
   test('reported totals match metadata counts() and statusCounts()', () => {
-    expect(META_COUNTS.tenant).toBe(33);
+    expect(META_COUNTS.tenant).toBe(39);
     expect(META_COUNTS.master).toBe(8);
     expect(META_COUNTS.internal).toBe(7);
-    expect(META_COUNTS.total).toBe(48);
-    expect(META_STATUS.READY).toBe(9);
-    expect(META_STATUS.PARTIAL).toBe(16);
+    expect(META_COUNTS.total).toBe(54);
+    expect(META_STATUS.READY).toBe(14);
+    expect(META_STATUS.PARTIAL).toBe(17);
     expect(META_STATUS.BACKEND_ONLY).toBe(7);
     expect(META_STATUS.NOT_VERIFIED).toBe(16);
     expect(META_STATUS.READY + META_STATUS.PARTIAL + META_STATUS.BACKEND_ONLY + META_STATUS.NOT_VERIFIED).toBe(META_COUNTS.total);

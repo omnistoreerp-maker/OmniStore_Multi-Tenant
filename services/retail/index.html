@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="services" data-omni-workspace data-omni-ui>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة النشاط التجاري — OmniStore</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../platform/platform.css">
+<link rel="stylesheet" href="../platform/omni-design.css">
+<link rel="stylesheet" href="../platform/omni-unified.css">
+<style>
+  .retail-shell { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .retail-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .retail-title { font-size: 24px; font-weight: 800; color: var(--omni-text); margin: 0; }
+  .retail-subtitle { font-size: 14px; color: var(--omni-muted); margin-top: 4px; }
+  .retail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .retail-card { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 20px; }
+  .retail-card h3 { margin: 0 0 8px 0; font-size: 16px; color: var(--omni-text); }
+  .retail-card p { margin: 0 0 12px 0; font-size: 13px; color: var(--omni-muted); }
+  .retail-badge { display: inline-block; font-size: 11px; padding: 4px 8px; border-radius: 6px; background: var(--omni-primary); color: #fff; }
+  .retail-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .retail-table th { text-align: right; padding: 10px; font-size: 13px; color: var(--omni-muted); border-bottom: 1px solid var(--omni-border); }
+  .retail-table td { padding: 10px; font-size: 13px; color: var(--omni-text); border-bottom: 1px solid var(--omni-border); }
+  .retail-table tr:hover { background: var(--omni-surface-2); }
+  .btn-primary { background: var(--omni-primary); color: #fff; border: none; padding: 10px 20px; border-radius: var(--omni-radius-sm); cursor: pointer; font-size: 14px; }
+  .btn-primary:hover { background: var(--omni-primary-strong); }
+  .btn-ghost { background: transparent; color: var(--omni-text); border: 1px solid var(--omni-border); padding: 10px 20px; border-radius: var(--omni-radius-sm); cursor: pointer; font-size: 14px; }
+  .btn-ghost:hover { background: var(--omni-surface-2); }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--omni-muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; display: block; }
+  .loading { text-align: center; padding: 40px; color: var(--omni-muted); }
+  .alert { padding: 12px 16px; border-radius: var(--omni-radius-sm); margin-bottom: 16px; font-size: 13px; }
+  .alert-error { background: rgba(248, 113, 113, 0.1); color: var(--omni-danger); border: 1px solid rgba(248, 113, 113, 0.2); }
+  .alert-success { background: rgba(52, 211, 153, 0.1); color: var(--omni-success); border: 1px solid rgba(52, 211, 153, 0.2); }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--omni-text); }
+  .form-input { width: 100%; padding: 10px; border: 1px solid var(--omni-border); border-radius: var(--omni-radius-sm); background: var(--omni-surface-2); color: var(--omni-text); font-size: 13px; box-sizing: border-box; }
+  .form-input:focus { outline: none; border-color: var(--omni-primary); }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .kpi-row { display: flex; gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 20px; flex: 1; min-width: 180px; }
+  .kpi-value { font-size: 28px; font-weight: 800; color: var(--omni-text); margin: 0; }
+  .kpi-label { font-size: 12px; color: var(--omni-muted); margin-top: 4px; }
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 7, 22, 0.6); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 24px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 16px 0; font-size: 18px; color: var(--omni-text); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  @media (max-width: 768px) { .retail-shell { padding: 12px; } .kpi-row { flex-direction: column; } .retail-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <div class="retail-shell">
+    <header class="retail-header">
+      <div>
+        <h1 class="retail-title" id="pageTitle">إدارة النشاط التجاري</h1>
+        <p class="retail-subtitle" id="pageSubtitle">إدارة المخزون، المبيعات، العملاء، والموردين.</p>
+      </div>
+      <div class="actions">
+        <button class="btn-ghost" onclick="location.href='../index.html'">العودة للوحة القيادة</button>
+      </div>
+    </header>
+
+    <div id="alertContainer"></div>
+
+    <div class="kpi-row" id="kpiRow">
+      <div class="kpi-card"><p class="kpi-value" id="kpiProducts">—</p><p class="kpi-label">المنتجات</p></div>
+      <div class="kpi-card"><p class="kpi-value" id="kpiSales">—</p><p class="kpi-label">المبيعات</p></div>
+      <div class="kpi-card"><p class="kpi-value" id="kpiCustomers">—</p><p class="kpi-label">العملاء</p></div>
+      <div class="kpi-card"><p class="kpi-value" id="kpiSuppliers">—</p><p class="kpi-label">الموردون</p></div>
+    </div>
+
+    <section>
+      <h2 style="font-size:18px;font-weight:800;color:var(--omni-text);margin-bottom:12px;">إدارة المنتجات</h2>
+      <div class="actions" style="margin-bottom:12px;">
+        <button class="btn-primary" onclick="openProductModal()">إضافة منتج جديد</button>
+      </div>
+      <table class="retail-table" id="productsTable">
+        <thead>
+          <tr>
+            <th>المنتج</th>
+            <th>التصنيف</th>
+            <th>الماركة</th>
+            <th>المخزون</th>
+            <th>السعر</th>
+            <th>الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="productsBody"></tbody>
+      </table>
+    </section>
+
+    <section style="margin-top:24px;">
+      <h2 style="font-size:18px;font-weight:800;color:var(--omni-text);margin-bottom:12px;">العملاء</h2>
+      <div class="actions" style="margin-bottom:12px;">
+        <button class="btn-primary" onclick="openCustomerModal()">إضافة عميل جديد</button>
+      </div>
+      <table class="retail-table" id="customersTable">
+        <thead>
+          <tr>
+            <th>اسم العميل</th>
+            <th>الهاتف</th>
+            <th>المدينة</th>
+            <th>الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="customersBody"></tbody>
+      </table>
+    </section>
+
+    <section style="margin-top:24px;">
+      <h2 style="font-size:18px;font-weight:800;color:var(--omni-text);margin-bottom:12px;">المبيعات الحديثة</h2>
+      <table class="retail-table" id="salesTable">
+        <thead>
+          <tr>
+            <th>رقم الفاتورة</th>
+            <th>العميل</th>
+            <th>التاريخ</th>
+            <th>المبلغ</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </section>
+
+    <div id="productModal" class="modal-overlay">
+      <div class="modal">
+        <h3 id="modalProductTitle">إضافة منتج</h3>
+        <form id="productForm">
+          <div class="form-group">
+            <label class="form-label">اسم المنتج</label>
+            <input type="text" class="form-input" id="inputProductName" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">التصنيف</label>
+            <input type="text" class="form-input" id="inputProductCategory" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الماركة</label>
+            <input type="text" class="form-input" id="inputProductBrand" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">السعر</label>
+            <input type="number" class="form-input" id="inputProductPrice" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الكمية في المخزون</label>
+            <input type="number" class="form-input" id="inputProductStock" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" onclick="closeProductModal()">إلغاء</button>
+            <button type="submit" class="btn-primary">حفظ المنتج</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="customerModal" class="modal-overlay">
+      <div class="modal">
+        <h3 id="modalCustomerTitle">إضافة عميل</h3>
+        <form id="customerForm">
+          <div class="form-group">
+            <label class="form-label">اسم العميل</label>
+            <input type="text" class="form-input" id="inputCustomerName" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">رقم الهاتف</label>
+            <input type="text" class="form-input" id="inputCustomerPhone" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المدينة</label>
+            <input type="text" class="form-input" id="inputCustomerCity" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" onclick="closeCustomerModal()">إلغاء</button>
+            <button type="submit" class="btn-primary">حفظ العميل</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  const API_BASE = '/api/v1';
+  const urlParams = new URLSearchParams(window.location.search);
+  const category = urlParams.get('category') || 'general';
+  const categoryNames = {
+    computer_shop: 'إدارة محلات الكمبيوتر',
+    mobile_shop: 'إدارة محلات التليفونات',
+    spare_parts: 'إدارة محلات قطع الغيار والإكسسوارات',
+    electrical_shop: 'إدارة محلات الكهرباء'
+  };
+
+  document.getElementById('pageTitle').textContent = categoryNames[category] || 'إدارة النشاط التجاري';
+  document.getElementById('pageSubtitle').textContent = 'إدارة المخزون، المبيعات، العملاء، والموردين لنشاط ' + (categoryNames[category] || 'التجاري');
+
+  let products = [];
+  let customers = [];
+  let sales = [];
+
+  function showAlert(msg, type) {
+    const container = document.getElementById('alertContainer');
+    const div = document.createElement('div');
+    div.className = 'alert alert-' + type;
+    div.textContent = msg;
+    container.appendChild(div);
+    setTimeout(() => div.remove(), 5000);
+  }
+
+  async function loadStats() {
+    try {
+      const res = await fetch(API_BASE + '/inventory/stats', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById('kpiProducts').textContent = data.count !== null ? data.count : '—';
+      }
+    } catch (e) {}
+  }
+
+  async function loadProducts() {
+    try {
+      const res = await fetch(API_BASE + '/inventory?category=' + encodeURIComponent(category), { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        products = data.items || data.products || [];
+        renderProducts();
+      } else if (res.status === 403) {
+        showAlert('لا تملك صلاحية عرض المنتجات', 'error');
+      }
+    } catch (e) {
+      document.getElementById('productsBody').innerHTML = '<tr><td colspan="6" class="empty-state"><span class="empty-icon">⚠️</span><p>تعذر تحميل المنتجات</p></td></tr>';
+    }
+  }
+
+  async function loadCustomers() {
+    try {
+      const res = await fetch(API_BASE + '/customers', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        customers = data.items || data.customers || [];
+        renderCustomers();
+      } else if (res.status === 403) {
+        showAlert('لا تملك صلاحية عرض العملاء', 'error');
+      }
+    } catch (e) {
+      document.getElementById('customersBody').innerHTML = '<tr><td colspan="4" class="empty-state"><span class="empty-icon">⚠️</span><p>تعذر تحميل العملاء</p></td></tr>';
+    }
+  }
+
+  async function loadSales() {
+    try {
+      const res = await fetch(API_BASE + '/sales', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        sales = data.items || data.sales || [];
+        renderSales();
+      } else if (res.status === 403) {
+        showAlert('لا تملك صلاحية عرض المبيعات', 'error');
+      }
+    } catch (e) {
+      document.getElementById('salesBody').innerHTML = '<tr><td colspan="5" class="empty-state"><span class="empty-icon">⚠️</span><p>تعذر تحميل المبيعات</p></td></tr>';
+    }
+  }
+
+  function renderProducts() {
+    const tbody = document.getElementById('productsBody');
+    if (!products || products.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><span class="empty-icon">📦</span><p>لا توجد منتجات مضافة بعد</p></td></tr>';
+      return;
+    }
+    tbody.innerHTML = products.map(p => `
+      <tr>
+        <td>${escapeHtml(p.name || '—')}</td>
+        <td>${escapeHtml(p.category || '—')}</td>
+        <td>${escapeHtml(p.brand || '—')}</td>
+        <td>${p.stock !== undefined ? p.stock : '—'}</td>
+        <td>${p.price !== undefined ? p.price : '—'}</td>
+        <td><button class="btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="editProduct('${escapeHtml(p.id || '')}')">تعديل</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderCustomers() {
+    const tbody = document.getElementById('customersBody');
+    if (!customers || customers.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty-state"><span class="empty-icon">👥</span><p>لا توجد عملاء مضافين بعد</p></td></tr>';
+      return;
+    }
+    tbody.innerHTML = customers.map(c => `
+      <tr>
+        <td>${escapeHtml(c.name || '—')}</td>
+        <td>${escapeHtml(c.phone || '—')}</td>
+        <td>${escapeHtml(c.city || '—')}</td>
+        <td><button class="btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="editCustomer('${escapeHtml(c.id || '')}')">تعديل</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderSales() {
+    const tbody = document.getElementById('salesBody');
+    if (!sales || sales.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><span class="empty-icon">💰</span><p>لا توجد مبيعات مسجلة بعد</p></td></tr>';
+      return;
+    }
+    tbody.innerHTML = sales.slice(0, 10).map(s => `
+      <tr>
+        <td>${escapeHtml(s.id || '—')}</td>
+        <td>${escapeHtml(s.customerName || '—')}</td>
+        <td>${escapeHtml(s.date || '—')}</td>
+        <td>${s.total !== undefined ? s.total : '—'}</td>
+        <td><span class="retail-badge">${escapeHtml(s.status || 'مكتمل')}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function openProductModal() {
+    document.getElementById('productModal').style.display = 'flex';
+  }
+  function closeProductModal() {
+    document.getElementById('productModal').style.display = 'none';
+  }
+  function openCustomerModal() {
+    document.getElementById('customerModal').style.display = 'flex';
+  }
+  function closeCustomerModal() {
+    document.getElementById('customerModal').style.display = 'none';
+  }
+
+  document.getElementById('productForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: document.getElementById('inputProductName').value,
+      category: document.getElementById('inputProductCategory').value,
+      brand: document.getElementById('inputProductBrand').value,
+      price: Number(document.getElementById('inputProductPrice').value) || 0,
+      stock: Number(document.getElementById('inputProductStock').value) || 0
+    };
+    try {
+      const res = await fetch(API_BASE + '/inventory', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        closeProductModal();
+        document.getElementById('productForm').reset();
+        showAlert('تم إضافة المنتج بنجاح', 'success');
+        loadProducts();
+        loadStats();
+      } else {
+        showAlert('فشل إضافة المنتج', 'error');
+      }
+    } catch (err) {
+      showAlert('خطأ في الاتصال بالخادم', 'error');
+    }
+  });
+
+  document.getElementById('customerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: document.getElementById('inputCustomerName').value,
+      phone: document.getElementById('inputCustomerPhone').value,
+      city: document.getElementById('inputCustomerCity').value
+    };
+    try {
+      const res = await fetch(API_BASE + '/customers', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        closeCustomerModal();
+        document.getElementById('customerForm').reset();
+        showAlert('تم إضافة العميل بنجاح', 'success');
+        loadCustomers();
+      } else {
+        showAlert('فشل إضافة العميل', 'error');
+      }
+    } catch (err) {
+      showAlert('خطأ في الاتصال بالخادم', 'error');
+    }
+  });
+
+  window.editProduct = function (id) { showAlert('تعديل المنتج ' + id + ' — سيتم تنفيذه في الإصدار التالي', 'success'); };
+  window.editCustomer = function (id) { showAlert('تعديل العميل ' + id + ' — سيتم تنفيذه في الإصدار التالي', 'success'); };
+
+  window.addEventListener('click', (e) => {
+    if (e.target === document.getElementById('productModal')) closeProductModal();
+    if (e.target === document.getElementById('customerModal')) closeCustomerModal();
+  });
+
+  loadStats();
+  loadProducts();
+  loadCustomers();
+  loadSales();
+
+})();
+</script>
+</body>
+</html>
