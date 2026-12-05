@@ -204,7 +204,7 @@
     <div class="ts-modal" id="tsModal">
       <button class="ts-modal-close" onclick="tsCloseModal()">×</button>
       <h3 id="tsModalTitle">نموذج</h3>
-      <form id="tsModalForm"></form>
+      <form id="tsModalForm" class="ts-submit-locked"></form>
       <div class="ts-modal-actions">
         <button type="button" class="ts-btn ts-btn-ghost" onclick="tsCloseModal()">إلغاء</button>
         <button type="submit" class="ts-btn ts-btn-primary">حفظ</button>
@@ -213,7 +213,7 @@
   </div>
 
   <script>
-    const API = '/api/v1/touring';
+    const API = '/api/v1/tourism';
     let currentTab = 'crm';
 
     function tsSwitchTab(tab) {
@@ -615,6 +615,23 @@
     }
 
     tsLoadData('crm');
+
+    // Global duplicate submission prevention
+    document.addEventListener('submit', function(e) {
+      const form = e.target;
+      if (!form || !form.classList.contains('ts-submit-locked')) return;
+      if (form.dataset.submitting === 'true') { e.preventDefault(); return false; }
+      form.dataset.submitting = 'true';
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+      const originalHandler = form.onsubmit;
+      if (originalHandler) {
+        Promise.resolve(originalHandler.call(form, e)).finally(() => {
+          form.dataset.submitting = 'false';
+          if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; }
+        });
+      }
+    });
   </script>
 </body>
 </html>

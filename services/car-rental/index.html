@@ -239,7 +239,7 @@
     <div class="cr-modal" id="crModal">
       <button class="cr-modal-close" onclick="crCloseModal()">×</button>
       <h3 id="crModalTitle">نموذج</h3>
-      <form id="crModalForm"></form>
+      <form id="crModalForm" class="cr-submit-locked"></form>
       <div class="cr-modal-actions">
         <button type="button" class="cr-btn cr-btn-ghost" onclick="crCloseModal()">إلغاء</button>
         <button type="submit" class="cr-btn cr-btn-primary">حفظ</button>
@@ -796,6 +796,23 @@
 
     // Initialize
     crLoadData('vehicles');
+
+    // Global duplicate submission prevention
+    document.addEventListener('submit', function(e) {
+      const form = e.target;
+      if (!form || !form.classList.contains('cr-submit-locked')) return;
+      if (form.dataset.submitting === 'true') { e.preventDefault(); return false; }
+      form.dataset.submitting = 'true';
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+      const originalHandler = form.onsubmit;
+      if (originalHandler) {
+        Promise.resolve(originalHandler.call(form, e)).finally(() => {
+          form.dataset.submitting = 'false';
+          if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; }
+        });
+      }
+    });
   </script>
 </body>
 </html>

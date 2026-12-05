@@ -240,7 +240,7 @@
     <div class="cn-modal" id="cnModal">
       <button class="cn-modal-close" onclick="cnCloseModal()">×</button>
       <h3 id="cnModalTitle">نموذج</h3>
-      <form id="cnModalForm"></form>
+      <form id="cnModalForm" class="cn-submit-locked"></form>
       <div class="cn-modal-actions">
         <button type="button" class="cn-btn cn-btn-ghost" onclick="cnCloseModal()">إلغاء</button>
         <button type="submit" class="cn-btn cn-btn-primary">حفظ</button>
@@ -719,6 +719,23 @@
     }
 
     cnLoadData('projects');
+
+    // Global duplicate submission prevention
+    document.addEventListener('submit', function(e) {
+      const form = e.target;
+      if (!form || !form.classList.contains('cn-submit-locked')) return;
+      if (form.dataset.submitting === 'true') { e.preventDefault(); return false; }
+      form.dataset.submitting = 'true';
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+      const originalHandler = form.onsubmit;
+      if (originalHandler) {
+        Promise.resolve(originalHandler.call(form, e)).finally(() => {
+          form.dataset.submitting = 'false';
+          if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; }
+        });
+      }
+    });
   </script>
 </body>
 </html>
