@@ -168,6 +168,29 @@ jobs:
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
         run: node tests/e2e/playstation-erp-ui-e2e.js
 
+      # PlayStation concurrency test: two concurrent start requests on the same
+      # device must serialize via AsyncLock so exactly one active session exists
+      # per device. Boots the real Express app against an isolated temp data dir;
+      # never touches backend/data or production data. Fails the job on failure.
+      - name: Playwright — PlayStation concurrency test (fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-concurrent-test.js
+
+      # PlayStation RTL/LTR responsive test: verifies computed direction,
+      # horizontal overflow, element visibility and button/table usability across
+      # RTL desktop, LTR desktop, tablet and mobile viewports. Uses an isolated
+      # Chromium context; reads index.html only; never touches backend/data or
+      # production data. Fails the job on failure.
+      - name: Playwright — PlayStation RTL/LTR responsive test (fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-rtl-responsive-test.js
+
       - name: Playwright — OmniStore tenant home (fail on failure)
         working-directory: .
         run: node tests/e2e/tenant-home-browser.cjs
