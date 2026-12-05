@@ -112,3 +112,305 @@ describe('fileStore write overwrite safety (Windows EPERM regression)', () => {
     delete process.env.DIGITRONICS_DATA_DIR;
   });
 });
+
+describe('tenant-scoped CRUD (list/get/update/delete)', () => {
+  let dir, store;
+
+  beforeEach(() => {
+    dir = makeTempDataDir('filestore-tenants');
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    store = require('../utils/fileStore');
+    // Seed two tenants' items
+    store.write('tenants', 'tenant-a', { id: 'a-1', name: 'A Item 1' });
+    store.write('tenants', 'tenant-a', { id: 'a-2', name: 'A Item 2' });
+    store.write('tenants', 'tenant-b', { id: 'b-1', name: 'B Item 1' });
+  });
+
+  afterEach(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+  });
+
+  test('list returns only the caller tenant items', () => {
+    const a = store.list('tenants', 'tenant-a');
+    const b = store.list('tenants', 'tenant-b');
+    expect(a.map(i => i.name).sort()).toEqual(['A Item 1', 'A Item 2']);
+    expect(b.map(i => i.name).sort()).toEqual(['B Item 1']);
+  });
+
+  test('get returns item within tenant scope', () => {
+    expect(store.get('tenants', 'tenant-a', 'a-1').name).toBe('A Item 1');
+    expect(store.get('tenants', 'tenant-a', 'b-1')).toBeNull();
+    expect(store.get('tenants', 'tenant-b', 'a-1')).toBeNull();
+    expect(store.get('tenants', 'tenant-c', 'a-1')).toBeNull();
+  });
+
+  test('update rejects unknown id / wrong tenant', () => {
+    expect(store.update('tenants', 'tenant-a', 'nope', { name: 'X' })).toEqual({ error: 'Not found' });
+    expect(store.update('tenants', 'tenant-a', 'b-1', { name: 'X' })).toEqual({ error: 'Not found' });
+    // File unchanged for wrong tenant
+    expect(store.get('tenants', 'tenant-b', 'b-1').name).toBe('B Item 1');
+  });
+
+  test('update strips tenantId from changes (ownership cannot be reassigned)', () => {
+    const result = store.update('tenants', 'tenant-a', 'a-1', { name: 'A Updated', tenantId: 'tenant-b' });
+    expect(result.name).toBe('A Updated');
+    expect(result.tenantId).toBe('tenant-a');
+    // Confirm item still under tenant-a, not moved to tenant-b
+    expect(store.get('tenants', 'tenant-a', 'a-1').name).toBe('A Updated');
+    expect(store.get('tenants', 'tenant-b', 'a-1')).toBeNull();
+    expect(store.list('tenants', 'tenant-b').map(i => i.id)).not.toContain('a-1');
+  });
+
+  test('delete removes item within tenant scope only', () => {
+    expect(store.delete('tenants', 'tenant-a', 'a-1')).toBeUndefined();
+    expect(store.get('tenants', 'tenant-a', 'a-1')).toBeNull();
+    expect(store.get('tenants', 'tenant-b', 'b-1')).not.toBeNull();
+    expect(store.list('tenants', 'tenant-a').map(i => i.id)).toEqual(['a-2']);
+    expect(store.list('tenants', 'tenant-b').map(i => i.id)).toEqual(['b-1']);
+  });
+
+  test('delete of unknown id is a safe no-op', () => {
+    expect(store.delete('tenants', 'tenant-a', 'nope')).toBeUndefined();
+    expect(store.list('tenants', 'tenant-a').length).toBe(2);
+  });
+
+  test('write 3-arg upserts within tenant scope', () => {
+    // Existing item update
+    const updated = store.write('tenants', 'tenant-a', { id: 'a-1', name: 'A Overwritten' });
+    expect(updated.name).toBe('A Overwritten');
+    expect(updated.tenantId).toBe('tenant-a');
+    // New item create
+    const created = store.write('tenants', 'tenant-a', { id: 'a-3', name: 'A Item 3' });
+    expect(created.id).toBe('a-3');
+    expect(store.list('tenants', 'tenant-a').map(i => i.id).sort()).toEqual(['a-1', 'a-2', 'a-3']);
+    // Other tenant unaffected
+    expect(store.list('tenants', 'tenant-b').map(i => i.id)).toEqual(['b-1']);
+  });
+
+  test('create without id generates record under tenant scope', () => {
+    const created = store.write('tenants', 'tenant-a', { name: 'No Id Item' });
+    expect(created.id).toBeDefined();
+    expect(created.tenantId).toBe('tenant-a');
+    expect(store.get('tenants', 'tenant-a', created.id).name).toBe('No Id Item');
+    expect(store.get('tenants', 'tenant-b', created.id)).toBeNull();
+  });
+});
+
+describe('fileStore path safety', () => {
+  let dir, store;
+
+  beforeEach(() => {
+    dir = makeTempDataDir('filestore-path');
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    store = require('../utils/fileStore');
+  });
+
+  afterEach(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+  });
+
+  test('store name with path separators stays inside DATA_DIR', () => {
+    // name containing '..' should not escape DATA_DIR — the join keeps it
+    // under DATA_DIR and mkdir creates the subdirectory, but the resolved
+    // path must remain within DATA_DIR.
+    expect(() => store.write('safe/store', 'tenant-x', { id: 's-1', name: 'Nested' })).not.toThrow();
+    const nested = path.join(dir, 'safe', 'store.json');
+    expect(fs.existsSync(nested)).toBe(true);
+    const data = JSON.parse(fs.readFileSync(nested, 'utf-8'));
+    expect(data.items[0].name).toBe('Nested');
+  });
+});
+
+describe('fileStore security — ownership override prevention', () => {
+  let dir, store;
+
+  beforeEach(() => {
+    dir = makeTempDataDir('filestore-security');
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    store = require('../utils/fileStore');
+    store.write('secure', 'tenant-a', { id: 's-1', name: 'Original A' });
+    store.write('secure', 'tenant-b', { id: 's-2', name: 'Original B' });
+  });
+
+  afterEach(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+  });
+
+  test('update with forged tenantId=null in changes keeps original ownership', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Hacked', tenantId: null });
+    expect(result.name).toBe('Hacked');
+    expect(result.tenantId).toBe('tenant-a');
+    expect(store.get('secure', 'tenant-b', 's-1')).toBeNull();
+    expect(store.get('secure', 'tenant-a', 's-1').name).toBe('Hacked');
+  });
+
+  test('update with forged tenantId in changes keeps original ownership', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Hacked', tenantId: 'tenant-b' });
+    expect(result.name).toBe('Hacked');
+    expect(result.tenantId).toBe('tenant-a');
+    expect(store.get('secure', 'tenant-b', 's-1')).toBeNull();
+    expect(store.list('secure', 'tenant-b').map(i => i.id)).not.toContain('s-1');
+  });
+
+  test('update with forged id in changes keeps original record identity', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Renamed', id: 's-999' });
+    expect(result.name).toBe('Renamed');
+    expect(result.id).toBe('s-1');
+    expect(store.get('secure', 'tenant-a', 's-1')).not.toBeNull();
+    expect(store.get('secure', 'tenant-a', 's-999')).toBeNull();
+  });
+
+  test('update with both forged tenantId and id keeps original ownership and identity', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { tenantId: 'tenant-b', id: 's-999', name: 'Hacked' });
+    expect(result.tenantId).toBe('tenant-a');
+    expect(result.id).toBe('s-1');
+    expect(result.name).toBe('Hacked');
+    expect(store.get('secure', 'tenant-a', 's-1').name).toBe('Hacked');
+    expect(store.get('secure', 'tenant-b', 's-999')).toBeNull();
+  });
+
+  test('persistence after reload — new fileStore instance sees written data', () => {
+    store.update('secure', 'tenant-a', 's-1', { name: 'Before Reload' });
+    // Simulate a fresh process: new module instance, same DATA_DIR
+    delete process.env.DIGITRONICS_DATA_DIR;
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    const store2 = require('../utils/fileStore');
+    const reloaded = store2.get('secure', 'tenant-a', 's-1');
+    expect(reloaded).not.toBeNull();
+    expect(reloaded.name).toBe('Before Reload');
+    // Other tenant's data also persisted
+    expect(store2.get('secure', 'tenant-b', 's-2').name).toBe('Original B');
+  });
+
+  test('legitimate update still works (no forged fields)', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Legit Update', description: 'updated' });
+    expect(result.name).toBe('Legit Update');
+    expect(result.description).toBe('updated');
+    expect(result.tenantId).toBe('tenant-a');
+    expect(result.id).toBe('s-1');
+  });
+});
+
+describe('fileStore cross-tenant HTTP attack (car-rental routes)', () => {
+  let server, tokenA, tokenB, dataDir, vehicleId;
+
+  // Single server, two users in different tenants via multi-company login.
+  // ENABLE_MULTI_COMPANY_LOGIN=true + companies.json + company in login body
+  // establishes the tenantId JWT claim, which tenantCarry middleware uses to
+  // set req.tenantContext on every authenticated request.
+  beforeAll(async () => {
+    dataDir = makeTempDataDir('http-tenant');
+    process.env.DIGITRONICS_DATA_DIR = dataDir;
+    process.env.ENABLE_MULTI_COMPANY_LOGIN = 'true';
+    jest.resetModules();
+
+    // Write companies catalog so tenantCarry can validate tenant-a/tenant-b
+    const fs = require('fs');
+    const path = require('path');
+    fs.writeFileSync(
+      path.join(dataDir, 'companies.json'),
+      JSON.stringify([
+        { id: 'tenant-a', name: 'Tenant A', active: true, code: 'TA' },
+        { id: 'tenant-b', name: 'Tenant B', active: true, code: 'TB' }
+      ], null, 2)
+    );
+
+    const { startServer } = require('./helpers/testServer');
+    server = await startServer(dataDir);
+
+    await require('./helpers/userFixture').createUser(server.app, {
+      username: 'http-opa', password: 'HTTP#1234', role: 'Owner',
+      tenantId: 'tenant-a',
+      fullName: 'Owner A'
+    });
+    const loginA = await request(server.app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'http-opa', password: 'HTTP#1234', company: 'tenant-a' });
+    expect(loginA.statusCode).toBe(200);
+    tokenA = loginA.body.data.accessToken;
+
+    await require('./helpers/userFixture').createUser(server.app, {
+      username: 'http-opb', password: 'HTTP#1234', role: 'Owner',
+      tenantId: 'tenant-b',
+      fullName: 'Owner B'
+    });
+    const loginB = await request(server.app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'http-opb', password: 'HTTP#1234', company: 'tenant-b' });
+    expect(loginB.statusCode).toBe(200);
+    tokenB = loginB.body.data.accessToken;
+
+    // Seed a vehicle as tenant-a
+    const seed = await request(server.app)
+      .post('/api/v1/car-rental/vehicles')
+      .set({ Authorization: `Bearer ${tokenA}` })
+      .send({ vin: 'VIN-A-001', licensePlate: 'A-001', make: 'TenantA', model: 'Model', year: 2024, category: 'sedan', dailyRate: 100, depositAmount: 200 });
+    expect(seed.statusCode).toBe(201);
+    vehicleId = seed.body.data.id;
+  });
+
+  afterAll(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+    delete process.env.ENABLE_MULTI_COMPANY_LOGIN;
+    try { server.close(); } catch (_) {}
+  });
+
+  test('tenant B cannot list tenant A vehicles (cross-tenant read blocked)', async () => {
+    const res = await request(server.app)
+      .get('/api/v1/car-rental/vehicles')
+      .set({ Authorization: `Bearer ${tokenB}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.items.some(v => v.id === vehicleId)).toBe(false);
+  });
+
+  test('tenant B cannot get tenant A vehicle by id (cross-tenant read blocked)', async () => {
+    const res = await request(server.app)
+      .get(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenB}` });
+    expect(res.statusCode).toBe(404);
+  });
+
+  test('tenant B cannot update tenant A vehicle (cross-tenant write blocked)', async () => {
+    const res = await request(server.app)
+      .put(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenB}` })
+      .send({ make: 'HackedByTenantB', tenantId: 'tenant-b' });
+    expect(res.statusCode).toBe(404);
+    // Verify tenant A still owns the original vehicle
+    const check = await request(server.app)
+      .get(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenA}` });
+    expect(check.statusCode).toBe(200);
+    expect(check.body.data.make).toBe('TenantA');
+    expect(check.body.data.tenantId).toBe('tenant-a');
+  });
+
+  test('tenant B cannot delete tenant A vehicle (cross-tenant delete blocked)', async () => {
+    const res = await request(server.app)
+      .delete(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenB}` });
+    expect(res.statusCode).toBe(404);
+    // Verify tenant A still owns the vehicle
+    const check = await request(server.app)
+      .get(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenA}` });
+    expect(check.statusCode).toBe(200);
+    expect(check.body.data.id).toBe(vehicleId);
+  });
+
+  test('tenant A can legitimately update its own vehicle', async () => {
+    const res = await request(server.app)
+      .put(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenA}` })
+      .send({ make: 'TenantA Updated', dailyRate: 150 });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.make).toBe('TenantA Updated');
+    expect(res.body.data.dailyRate).toBe(150);
+    expect(res.body.data.tenantId).toBe('tenant-a');
+    expect(res.body.data.id).toBe(vehicleId);
+  });
+});

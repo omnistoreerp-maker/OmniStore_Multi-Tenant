@@ -138,5 +138,6 @@ router.get('/stats', requireAuth, requirePermission('vouchers.view'), ctrl.getSt
 router.get('/:id', requireAuth, requirePermission('vouchers.view'), ctrl.getById);
 router.put('/:id', requireAuth, requirePermission('vouchers.edit'), ctrl.update);
 router.delete('/:id', requireAuth, requirePermission('vouchers.delete'), ctrl.remove);
+router.post('/:id/reverse', requireAuth, requirePermission('vouchers.edit'), ctrl.reverse);
 
 module.exports = router;

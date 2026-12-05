@@ -8,10 +8,15 @@ router.get('/projects', requirePermission('contracting.projects.view'), asyncHan
 router.post('/projects', requirePermission('contracting.projects.create'), asyncHandler(ctrl.createProject));
 router.put('/projects/:id', requirePermission('contracting.projects.edit'), asyncHandler(ctrl.updateProject));
 router.delete('/projects/:id', requirePermission('contracting.projects.delete'), asyncHandler(ctrl.deleteProject));
+router.post('/projects/:id/activate', requirePermission('contracting.projects.edit'), asyncHandler(ctrl.activateProject));
 
 // BOQ
 router.get('/boq', requirePermission('contracting.boq.view'), asyncHandler(ctrl.listBoq));
 router.post('/boq', requirePermission('contracting.boq.create'), asyncHandler(ctrl.createBoq));
+
+// Work Orders
+router.get('/work_orders', requirePermission('contracting.projects.view'), asyncHandler(ctrl.listWorkOrders));
+router.post('/work_orders', requirePermission('contracting.projects.edit'), asyncHandler(ctrl.createWorkOrder));
 
 // Materials
 router.get('/materials', requirePermission('contracting.materials.view'), asyncHandler(ctrl.listMaterials));

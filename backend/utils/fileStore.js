@@ -20,6 +20,16 @@ let _dirEnsured = false;
 // refreshed after every successful write and invalidated on failure.
 const _cache = new Map();
 
+// Normalize a store document to { items: [...] } shape. Legacy callers that
+// write whole documents (e.g. voucher repository) keep their own shape;
+// this normalizer is only used by the tenant-scoped CRUD methods below.
+function _normalizeStore(data) {
+  if (!data || typeof data !== 'object') return { items: [] };
+  if (Array.isArray(data)) return { items: data };
+  if (!Array.isArray(data.items)) data.items = [];
+  return data;
+}
+
 const fileStore = {
   _ensureDir() {
     if (_dirEnsured) return;
@@ -79,7 +89,68 @@ const fileStore = {
     }
   },
 
-  write(name, data) {
+  // Persist a normalized store document to disk. Internal helper used by
+  // the tenant-scoped write/update/delete methods. Does NOT touch the
+  // read cache directly — callers that need cache consistency should use
+  // the public write() method.
+  _persistStore(name, store) {
+    this._ensureDir();
+    const filePath = this._path(name);
+    // Ensure the parent directory exists (e.g. car_rental/, tourism/).
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const tmpPath = filePath + '.tmp';
+    try {
+      fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
+      if (fs.existsSync(filePath)) {
+        try { fs.unlinkSync(filePath); } catch (_) {}
+      }
+      fs.renameSync(tmpPath, filePath);
+      const stat = fs.statSync(filePath);
+      _cache.set(name, { data: store, mtimeMs: stat.mtimeMs, size: stat.size });
+      return true;
+    } catch (err) {
+      logger.error(`fileStore._persistStore('${name}') failed:`, err.message);
+      try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
+      return false;
+    }
+  },
+
+  // Legacy 2-arg mode: write entire `data` as file content (unchanged).
+  // Tenant-scoped 3-arg mode: write(name, tenantId, data) — read the store,
+  // add/update `data` (keyed by data.id) within the tenant scope, persist.
+  write(name, arg2, arg3) {
+    // Tenant-scoped mode: write(storeName, tenantId, item)
+    if (arg3 !== undefined) {
+      const tenantId = arg2;
+      const data = arg3;
+      const store = _normalizeStore(this.read(name));
+      const items = store.items;
+      const itemId = data && data.id ? String(data.id) : null;
+      const record = { ...data, tenantId };
+      let result;
+      if (!itemId) {
+        // Generate a stable server-side id when the caller supplies none.
+        record.id = `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      if (itemId) {
+        const idx = items.findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
+        if (idx >= 0) {
+          items[idx] = { ...items[idx], ...record };
+          result = items[idx];
+        } else {
+          items.push(record);
+          result = record;
+        }
+      } else {
+        items.push(record);
+        result = record;
+      }
+      this._persistStore(name, store);
+      return result;
+    }
+    // Legacy mode: write(name, data)
+    const data = arg2;
     this._ensureDir();
     const filePath = this._path(name);
     const tmpPath = filePath + '.tmp';
@@ -89,7 +160,6 @@ const fileStore = {
         try { fs.unlinkSync(filePath); } catch (_) {}
       }
       fs.renameSync(tmpPath, filePath);
-      // Cache only what was durably written.
       const stat = fs.statSync(filePath);
       _cache.set(name, { data, mtimeMs: stat.mtimeMs, size: stat.size });
       return true;
@@ -99,6 +169,47 @@ const fileStore = {
       try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
       return false;
     }
+  },
+
+  // List all items in a store filtered by tenantId. Returns an array.
+  list(name, tenantId) {
+    const store = _normalizeStore(this.read(name));
+    return (store.items || []).filter(item => item.tenantId === tenantId);
+  },
+
+  // Get a single item by id within a tenant scope. Returns the item or null.
+  get(name, tenantId, id) {
+    const store = _normalizeStore(this.read(name));
+    const itemId = String(id);
+    const found = (store.items || []).find(i => String(i.id) === itemId && i.tenantId === tenantId);
+    return found || null;
+  },
+
+  // Update an item by id within a tenant scope. Returns the updated item,
+  // or { error: 'Not found' } when no matching item exists.
+  // tenantId and id are stripped from `changes` so a PATCH cannot reassign
+  // record ownership to another tenant or change record identity.
+  update(name, tenantId, id, changes) {
+    const store = _normalizeStore(this.read(name));
+    const itemId = String(id);
+    const idx = (store.items || []).findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
+    if (idx < 0) return { error: 'Not found' };
+    const safeChanges = { ...changes };
+    delete safeChanges.tenantId;
+    delete safeChanges.id;
+    store.items[idx] = { ...store.items[idx], ...safeChanges };
+    this._persistStore(name, store);
+    return store.items[idx];
+  },
+
+  // Delete an item by id within a tenant scope. No-op when not found.
+  delete(name, tenantId, id) {
+    const store = _normalizeStore(this.read(name));
+    const itemId = String(id);
+    const idx = (store.items || []).findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
+    if (idx < 0) return;
+    store.items.splice(idx, 1);
+    this._persistStore(name, store);
   },
 
   // Writes are synchronous and write-through, so there is never anything
