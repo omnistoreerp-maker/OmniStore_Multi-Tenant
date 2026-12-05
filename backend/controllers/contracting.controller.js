@@ -80,7 +80,14 @@ async function createProject(req, res) {
 async function updateProject(req, res) {
   try {
     const tenantId = _tenantId(req);
-    const result = await fileStore.update(`${STORE}/projects`, tenantId, req.params.id, req.body);
+    const allowedFields = [
+      'name', 'description', 'endDate', 'budgetAmount', 'location', 'siteWarehouseId'
+    ];
+    const changes = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) changes[field] = req.body[field];
+    }
+    const result = await fileStore.update(`${STORE}/projects`, tenantId, req.params.id, changes);
     if (result.error === 'Not found') return error(res, 'Project not found', 404);
     try { eventBus.publish('contracting.project.updated', { ...result, tenantId }); } catch (_) {}
     success(res, result, 'Project updated');

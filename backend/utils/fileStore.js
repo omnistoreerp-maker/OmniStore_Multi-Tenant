@@ -129,6 +129,10 @@ const fileStore = {
       const itemId = data && data.id ? String(data.id) : null;
       const record = { ...data, tenantId };
       let result;
+      if (!itemId) {
+        // Generate a stable server-side id when the caller supplies none.
+        record.id = `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
       if (itemId) {
         const idx = items.findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
         if (idx >= 0) {
@@ -183,12 +187,17 @@ const fileStore = {
 
   // Update an item by id within a tenant scope. Returns the updated item,
   // or { error: 'Not found' } when no matching item exists.
+  // tenantId and id are stripped from `changes` so a PATCH cannot reassign
+  // record ownership to another tenant or change record identity.
   update(name, tenantId, id, changes) {
     const store = _normalizeStore(this.read(name));
     const itemId = String(id);
     const idx = (store.items || []).findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
     if (idx < 0) return { error: 'Not found' };
-    store.items[idx] = { ...store.items[idx], ...changes };
+    const safeChanges = { ...changes };
+    delete safeChanges.tenantId;
+    delete safeChanges.id;
+    store.items[idx] = { ...store.items[idx], ...safeChanges };
     this._persistStore(name, store);
     return store.items[idx];
   },

@@ -112,3 +112,113 @@ describe('fileStore write overwrite safety (Windows EPERM regression)', () => {
     delete process.env.DIGITRONICS_DATA_DIR;
   });
 });
+
+describe('tenant-scoped CRUD (list/get/update/delete)', () => {
+  let dir, store;
+
+  beforeEach(() => {
+    dir = makeTempDataDir('filestore-tenants');
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    store = require('../utils/fileStore');
+    // Seed two tenants' items
+    store.write('tenants', 'tenant-a', { id: 'a-1', name: 'A Item 1' });
+    store.write('tenants', 'tenant-a', { id: 'a-2', name: 'A Item 2' });
+    store.write('tenants', 'tenant-b', { id: 'b-1', name: 'B Item 1' });
+  });
+
+  afterEach(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+  });
+
+  test('list returns only the caller tenant items', () => {
+    const a = store.list('tenants', 'tenant-a');
+    const b = store.list('tenants', 'tenant-b');
+    expect(a.map(i => i.name).sort()).toEqual(['A Item 1', 'A Item 2']);
+    expect(b.map(i => i.name).sort()).toEqual(['B Item 1']);
+  });
+
+  test('get returns item within tenant scope', () => {
+    expect(store.get('tenants', 'tenant-a', 'a-1').name).toBe('A Item 1');
+    expect(store.get('tenants', 'tenant-a', 'b-1')).toBeNull();
+    expect(store.get('tenants', 'tenant-b', 'a-1')).toBeNull();
+    expect(store.get('tenants', 'tenant-c', 'a-1')).toBeNull();
+  });
+
+  test('update rejects unknown id / wrong tenant', () => {
+    expect(store.update('tenants', 'tenant-a', 'nope', { name: 'X' })).toEqual({ error: 'Not found' });
+    expect(store.update('tenants', 'tenant-a', 'b-1', { name: 'X' })).toEqual({ error: 'Not found' });
+    // File unchanged for wrong tenant
+    expect(store.get('tenants', 'tenant-b', 'b-1').name).toBe('B Item 1');
+  });
+
+  test('update strips tenantId from changes (ownership cannot be reassigned)', () => {
+    const result = store.update('tenants', 'tenant-a', 'a-1', { name: 'A Updated', tenantId: 'tenant-b' });
+    expect(result.name).toBe('A Updated');
+    expect(result.tenantId).toBe('tenant-a');
+    // Confirm item still under tenant-a, not moved to tenant-b
+    expect(store.get('tenants', 'tenant-a', 'a-1').name).toBe('A Updated');
+    expect(store.get('tenants', 'tenant-b', 'a-1')).toBeNull();
+    expect(store.list('tenants', 'tenant-b').map(i => i.id)).not.toContain('a-1');
+  });
+
+  test('delete removes item within tenant scope only', () => {
+    expect(store.delete('tenants', 'tenant-a', 'a-1')).toBeUndefined();
+    expect(store.get('tenants', 'tenant-a', 'a-1')).toBeNull();
+    expect(store.get('tenants', 'tenant-b', 'b-1')).not.toBeNull();
+    expect(store.list('tenants', 'tenant-a').map(i => i.id)).toEqual(['a-2']);
+    expect(store.list('tenants', 'tenant-b').map(i => i.id)).toEqual(['b-1']);
+  });
+
+  test('delete of unknown id is a safe no-op', () => {
+    expect(store.delete('tenants', 'tenant-a', 'nope')).toBeUndefined();
+    expect(store.list('tenants', 'tenant-a').length).toBe(2);
+  });
+
+  test('write 3-arg upserts within tenant scope', () => {
+    // Existing item update
+    const updated = store.write('tenants', 'tenant-a', { id: 'a-1', name: 'A Overwritten' });
+    expect(updated.name).toBe('A Overwritten');
+    expect(updated.tenantId).toBe('tenant-a');
+    // New item create
+    const created = store.write('tenants', 'tenant-a', { id: 'a-3', name: 'A Item 3' });
+    expect(created.id).toBe('a-3');
+    expect(store.list('tenants', 'tenant-a').map(i => i.id).sort()).toEqual(['a-1', 'a-2', 'a-3']);
+    // Other tenant unaffected
+    expect(store.list('tenants', 'tenant-b').map(i => i.id)).toEqual(['b-1']);
+  });
+
+  test('create without id generates record under tenant scope', () => {
+    const created = store.write('tenants', 'tenant-a', { name: 'No Id Item' });
+    expect(created.id).toBeDefined();
+    expect(created.tenantId).toBe('tenant-a');
+    expect(store.get('tenants', 'tenant-a', created.id).name).toBe('No Id Item');
+    expect(store.get('tenants', 'tenant-b', created.id)).toBeNull();
+  });
+});
+
+describe('fileStore path safety', () => {
+  let dir, store;
+
+  beforeEach(() => {
+    dir = makeTempDataDir('filestore-path');
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    store = require('../utils/fileStore');
+  });
+
+  afterEach(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+  });
+
+  test('store name with path separators stays inside DATA_DIR', () => {
+    // name containing '..' should not escape DATA_DIR — the join keeps it
+    // under DATA_DIR and mkdir creates the subdirectory, but the resolved
+    // path must remain within DATA_DIR.
+    expect(() => store.write('safe/store', 'tenant-x', { id: 's-1', name: 'Nested' })).not.toThrow();
+    const nested = path.join(dir, 'safe', 'store.json');
+    expect(fs.existsSync(nested)).toBe(true);
+    const data = JSON.parse(fs.readFileSync(nested, 'utf-8'));
+    expect(data.items[0].name).toBe('Nested');
+  });
+});

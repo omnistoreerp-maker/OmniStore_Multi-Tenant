@@ -94,7 +94,15 @@ async function createVehicle(req, res) {
 async function updateVehicle(req, res) {
   try {
     const tenantId = _tenantId(req);
-    const result = await fileStore.update(`${STORE}/vehicles`, tenantId, req.params.id, req.body);
+    const allowedFields = [
+      'make', 'model', 'year', 'category', 'dailyRate', 'depositAmount',
+      'color', 'mileage', 'description'
+    ];
+    const changes = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) changes[field] = req.body[field];
+    }
+    const result = await fileStore.update(`${STORE}/vehicles`, tenantId, req.params.id, changes);
     if (result.error === 'Not found') return error(res, 'Vehicle not found', 404);
     success(res, result, 'Vehicle updated');
   } catch (err) {
@@ -237,7 +245,15 @@ async function confirmReservation(req, res) {
 async function updateReservation(req, res) {
   try {
     const tenantId = _tenantId(req);
-    const result = await fileStore.update(`${STORE}/reservations`, tenantId, req.params.id, req.body);
+    const allowedFields = [
+      'pickupDate', 'returnDate', 'pickupLocation', 'returnLocation',
+      'dailyRate', 'notes', 'status'
+    ];
+    const changes = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) changes[field] = req.body[field];
+    }
+    const result = await fileStore.update(`${STORE}/reservations`, tenantId, req.params.id, changes);
     if (result.error === 'Not found') return error(res, 'Reservation not found', 404);
     success(res, result, 'Reservation updated');
   } catch (err) {
