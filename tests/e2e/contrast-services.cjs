@@ -25,6 +25,7 @@ if (!fs.existsSync(SERVICES_HTML)) {
 }
 
 function parseRgb(css) {
+  if (!css || typeof css !== 'string') return null;
   const m = css.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+)?\s*\)/i);
   if (!m) return null;
   return { r: +m[1], g: +m[2], b: +m[3] };
