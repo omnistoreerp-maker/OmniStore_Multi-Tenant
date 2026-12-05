@@ -301,6 +301,7 @@ class VoucherService {
       lines: linesResult.lines,
       totalDebit: linesResult.totalDebit,
       totalCredit: linesResult.totalCredit,
+      ...(data.amount !== undefined ? { amount: Number(data.amount) } : {}),
       status: 'posted',
       createdAt: data.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString()
