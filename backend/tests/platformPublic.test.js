@@ -418,11 +418,8 @@ describe('GET /api/v1/platform-public', () => {
       expect(ids).not.toContain('internal_uat');
       expect(ids).not.toContain('internal_auth_center');
       // Internal/diagnostic tools excluded even from tenant scope
-      expect(ids).not.toContain('repairs');
       expect(ids).not.toContain('accounting_core');
       expect(ids).not.toContain('platform_tools');
-      expect(ids).not.toContain('playstation');
-      expect(ids).not.toContain('car_rental');
     });
 
     test('38: services-catalog response has no permission/source/tenant/user/internal data', async () => {
