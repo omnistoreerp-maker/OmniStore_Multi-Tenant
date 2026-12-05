@@ -341,7 +341,7 @@ async function createPayment(req, res) {
       updatedAt: _now()
     };
     const result = await fileStore.write(`${STORE}/payments`, tenantId, payload);
-    // Accounting voucher
+    // Accounting voucher (idempotent via sourceRef)
     try {
       const partyName = customerId ? `Customer:${customerId}` : 'Walk-in Customer';
       await voucherService.create({
@@ -355,6 +355,7 @@ async function createPayment(req, res) {
         desc: `Tourism ${type}: ${description || reference || ''}`,
         refId: result.id,
         refType: 'tourism_payment',
+        sourceRef: `tourism_payment:${result.id}`,
         tenantId
       });
     } catch (_) {}

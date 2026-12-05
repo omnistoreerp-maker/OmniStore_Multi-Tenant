@@ -222,3 +222,195 @@ describe('fileStore path safety', () => {
     expect(data.items[0].name).toBe('Nested');
   });
 });
+
+describe('fileStore security — ownership override prevention', () => {
+  let dir, store;
+
+  beforeEach(() => {
+    dir = makeTempDataDir('filestore-security');
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    store = require('../utils/fileStore');
+    store.write('secure', 'tenant-a', { id: 's-1', name: 'Original A' });
+    store.write('secure', 'tenant-b', { id: 's-2', name: 'Original B' });
+  });
+
+  afterEach(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+  });
+
+  test('update with forged tenantId=null in changes keeps original ownership', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Hacked', tenantId: null });
+    expect(result.name).toBe('Hacked');
+    expect(result.tenantId).toBe('tenant-a');
+    expect(store.get('secure', 'tenant-b', 's-1')).toBeNull();
+    expect(store.get('secure', 'tenant-a', 's-1').name).toBe('Hacked');
+  });
+
+  test('update with forged tenantId in changes keeps original ownership', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Hacked', tenantId: 'tenant-b' });
+    expect(result.name).toBe('Hacked');
+    expect(result.tenantId).toBe('tenant-a');
+    expect(store.get('secure', 'tenant-b', 's-1')).toBeNull();
+    expect(store.list('secure', 'tenant-b').map(i => i.id)).not.toContain('s-1');
+  });
+
+  test('update with forged id in changes keeps original record identity', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Renamed', id: 's-999' });
+    expect(result.name).toBe('Renamed');
+    expect(result.id).toBe('s-1');
+    expect(store.get('secure', 'tenant-a', 's-1')).not.toBeNull();
+    expect(store.get('secure', 'tenant-a', 's-999')).toBeNull();
+  });
+
+  test('update with both forged tenantId and id keeps original ownership and identity', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { tenantId: 'tenant-b', id: 's-999', name: 'Hacked' });
+    expect(result.tenantId).toBe('tenant-a');
+    expect(result.id).toBe('s-1');
+    expect(result.name).toBe('Hacked');
+    expect(store.get('secure', 'tenant-a', 's-1').name).toBe('Hacked');
+    expect(store.get('secure', 'tenant-b', 's-999')).toBeNull();
+  });
+
+  test('persistence after reload — new fileStore instance sees written data', () => {
+    store.update('secure', 'tenant-a', 's-1', { name: 'Before Reload' });
+    // Simulate a fresh process: new module instance, same DATA_DIR
+    delete process.env.DIGITRONICS_DATA_DIR;
+    process.env.DIGITRONICS_DATA_DIR = dir;
+    jest.resetModules();
+    const store2 = require('../utils/fileStore');
+    const reloaded = store2.get('secure', 'tenant-a', 's-1');
+    expect(reloaded).not.toBeNull();
+    expect(reloaded.name).toBe('Before Reload');
+    // Other tenant's data also persisted
+    expect(store2.get('secure', 'tenant-b', 's-2').name).toBe('Original B');
+  });
+
+  test('legitimate update still works (no forged fields)', () => {
+    const result = store.update('secure', 'tenant-a', 's-1', { name: 'Legit Update', description: 'updated' });
+    expect(result.name).toBe('Legit Update');
+    expect(result.description).toBe('updated');
+    expect(result.tenantId).toBe('tenant-a');
+    expect(result.id).toBe('s-1');
+  });
+});
+
+describe('fileStore cross-tenant HTTP attack (car-rental routes)', () => {
+  let server, tokenA, tokenB, dataDir, vehicleId;
+
+  // Single server, two users in different tenants via multi-company login.
+  // ENABLE_MULTI_COMPANY_LOGIN=true + companies.json + company in login body
+  // establishes the tenantId JWT claim, which tenantCarry middleware uses to
+  // set req.tenantContext on every authenticated request.
+  beforeAll(async () => {
+    dataDir = makeTempDataDir('http-tenant');
+    process.env.DIGITRONICS_DATA_DIR = dataDir;
+    process.env.ENABLE_MULTI_COMPANY_LOGIN = 'true';
+    jest.resetModules();
+
+    // Write companies catalog so tenantCarry can validate tenant-a/tenant-b
+    const fs = require('fs');
+    const path = require('path');
+    fs.writeFileSync(
+      path.join(dataDir, 'companies.json'),
+      JSON.stringify([
+        { id: 'tenant-a', name: 'Tenant A', active: true, code: 'TA' },
+        { id: 'tenant-b', name: 'Tenant B', active: true, code: 'TB' }
+      ], null, 2)
+    );
+
+    const { startServer } = require('./helpers/testServer');
+    server = await startServer(dataDir);
+
+    await require('./helpers/userFixture').createUser(server.app, {
+      username: 'http-opa', password: 'HTTP#1234', role: 'Owner',
+      tenantId: 'tenant-a',
+      fullName: 'Owner A'
+    });
+    const loginA = await request(server.app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'http-opa', password: 'HTTP#1234', company: 'tenant-a' });
+    expect(loginA.statusCode).toBe(200);
+    tokenA = loginA.body.data.accessToken;
+
+    await require('./helpers/userFixture').createUser(server.app, {
+      username: 'http-opb', password: 'HTTP#1234', role: 'Owner',
+      tenantId: 'tenant-b',
+      fullName: 'Owner B'
+    });
+    const loginB = await request(server.app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'http-opb', password: 'HTTP#1234', company: 'tenant-b' });
+    expect(loginB.statusCode).toBe(200);
+    tokenB = loginB.body.data.accessToken;
+
+    // Seed a vehicle as tenant-a
+    const seed = await request(server.app)
+      .post('/api/v1/car-rental/vehicles')
+      .set({ Authorization: `Bearer ${tokenA}` })
+      .send({ vin: 'VIN-A-001', licensePlate: 'A-001', make: 'TenantA', model: 'Model', year: 2024, category: 'sedan', dailyRate: 100, depositAmount: 200 });
+    expect(seed.statusCode).toBe(201);
+    vehicleId = seed.body.data.id;
+  });
+
+  afterAll(() => {
+    delete process.env.DIGITRONICS_DATA_DIR;
+    delete process.env.ENABLE_MULTI_COMPANY_LOGIN;
+    try { server.close(); } catch (_) {}
+  });
+
+  test('tenant B cannot list tenant A vehicles (cross-tenant read blocked)', async () => {
+    const res = await request(server.app)
+      .get('/api/v1/car-rental/vehicles')
+      .set({ Authorization: `Bearer ${tokenB}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.items.some(v => v.id === vehicleId)).toBe(false);
+  });
+
+  test('tenant B cannot get tenant A vehicle by id (cross-tenant read blocked)', async () => {
+    const res = await request(server.app)
+      .get(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenB}` });
+    expect(res.statusCode).toBe(404);
+  });
+
+  test('tenant B cannot update tenant A vehicle (cross-tenant write blocked)', async () => {
+    const res = await request(server.app)
+      .put(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenB}` })
+      .send({ make: 'HackedByTenantB', tenantId: 'tenant-b' });
+    expect(res.statusCode).toBe(404);
+    // Verify tenant A still owns the original vehicle
+    const check = await request(server.app)
+      .get(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenA}` });
+    expect(check.statusCode).toBe(200);
+    expect(check.body.data.make).toBe('TenantA');
+    expect(check.body.data.tenantId).toBe('tenant-a');
+  });
+
+  test('tenant B cannot delete tenant A vehicle (cross-tenant delete blocked)', async () => {
+    const res = await request(server.app)
+      .delete(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenB}` });
+    expect(res.statusCode).toBe(404);
+    // Verify tenant A still owns the vehicle
+    const check = await request(server.app)
+      .get(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenA}` });
+    expect(check.statusCode).toBe(200);
+    expect(check.body.data.id).toBe(vehicleId);
+  });
+
+  test('tenant A can legitimately update its own vehicle', async () => {
+    const res = await request(server.app)
+      .put(`/api/v1/car-rental/vehicles/${vehicleId}`)
+      .set({ Authorization: `Bearer ${tokenA}` })
+      .send({ make: 'TenantA Updated', dailyRate: 150 });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.make).toBe('TenantA Updated');
+    expect(res.body.data.dailyRate).toBe(150);
+    expect(res.body.data.tenantId).toBe('tenant-a');
+    expect(res.body.data.id).toBe(vehicleId);
+  });
+});

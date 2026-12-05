@@ -461,7 +461,7 @@ async function createExpense(req, res) {
       updatedAt: _now()
     };
     const result = await fileStore.write(`${STORE}/expenses`, tenantId, payload);
-    // Accounting voucher
+    // Accounting voucher (idempotent via sourceRef)
     try {
       const partyName = supplierId ? `Supplier:${supplierId}` : 'Vendor';
       await voucherService.create({
@@ -475,6 +475,7 @@ async function createExpense(req, res) {
         desc: `Contracting expense: ${description || type}`,
         refId: result.id,
         refType: 'contracting_expense',
+        sourceRef: `contracting_expense:${result.id}`,
         tenantId
       });
     } catch (_) {}
@@ -560,7 +561,7 @@ async function createPayment(req, res) {
       updatedAt: _now()
     };
     const result = await fileStore.write(`${STORE}/payments`, tenantId, payload);
-    // Accounting voucher
+    // Accounting voucher (idempotent via sourceRef)
     try {
       const partyName = customerId ? `Customer:${customerId}` : 'Client';
       await voucherService.create({
@@ -574,6 +575,7 @@ async function createPayment(req, res) {
         desc: `Contracting ${type}: ${description || reference || ''}`,
         refId: result.id,
         refType: 'contracting_payment',
+        sourceRef: `contracting_payment:${result.id}`,
         tenantId
       });
     } catch (_) {}

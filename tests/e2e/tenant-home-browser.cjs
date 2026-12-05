@@ -353,13 +353,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterPlatformMeStatus = null;
     var masterPlatformRole = null;
     var loginPosted = false;
-    // Deferred promise resolved with the /api/v1/platform/me response body text
-    // as soon as the response arrives (body read starts inside the handler).
-    var masterPlatformMeBodyResolve = null;
-    var masterPlatformMeBodyPromise = new Promise((resolve) => {
-      masterPlatformMeBodyResolve = resolve;
-    });
     // Register response listener BEFORE submitting login so no response is missed.
+    // Used for error tracking (4xx/5xx) and login status capture.
     page4.on('response', res => {
       var url = res.url();
       var status = res.status();
@@ -368,15 +363,6 @@ async function loginViaUi(page, username, expectedUrlContains) {
       }
       if (status >= 400 && status < 600) {
         errors4.push('RESP: ' + url + ' -> ' + status);
-      }
-      if (!loginPosted) return;
-      if (url.indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET') {
-        masterPlatformMeStatus = status;
-        // Start reading body immediately; resolve deferred with the text.
-        res.text().then(
-          function (text) { masterPlatformMeBodyResolve(text); },
-          function () { masterPlatformMeBodyResolve(null); }
-        );
       }
     });
     await context.clearCookies();
@@ -387,19 +373,32 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page4.fill('#loginPass', PW);
     loginPosted = true;
     await page4.click('#loginBtn');
+    // Reliably capture the /api/v1/platform/me response using waitForResponse.
+    // This guarantees the response (including body) is received before page navigation.
+    var platformMeResponse = null;
+    try {
+      platformMeResponse = await page4.waitForResponse(
+        function (res) { return res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET'; },
+        { timeout: 15000 }
+      );
+    } catch (e) {
+      platformMeResponse = null;
+    }
     // Wait for Master to be routed to master-control-center.html by doLogin().
     await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
-    // Wait for the platform/me response body (capture started on arrival; bounded timeout).
-    var bodyText = null;
-    try {
-      bodyText = await Promise.race([
-        masterPlatformMeBodyPromise,
-        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('platform/me body timeout')); }, 15000); })
-      ]);
-    } catch (e) {
-      bodyText = null;
-    }
     var masterPlatformMeParseError = null;
+    var bodyText = null;
+    if (platformMeResponse) {
+      masterPlatformMeStatus = platformMeResponse.status();
+      try {
+        bodyText = await platformMeResponse.text();
+      } catch (e) {
+        bodyText = null;
+        masterPlatformMeParseError = 'read failed: ' + String(e.message).slice(0, 200);
+      }
+    } else {
+      masterPlatformMeParseError = 'no /api/v1/platform/me GET response captured';
+    }
     if (bodyText) {
       try {
         var body = JSON.parse(bodyText);
@@ -412,11 +411,10 @@ async function loginViaUi(page, username, expectedUrlContains) {
           console.log('DIAG platform/me platformRole:', String(body.data.platformRole));
         }
       } catch (e) {
-        masterPlatformMeParseError = 'read/parse failed: ' + String(e.message).slice(0, 200);
+        masterPlatformMeParseError = 'parse failed: ' + String(e.message).slice(0, 200);
         check('Master platform/me response body readable', false, masterPlatformMeParseError);
       }
     } else {
-      masterPlatformMeParseError = 'no /api/v1/platform/me GET response body captured';
       check('Master platform/me response body readable', false, masterPlatformMeParseError);
     }
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);

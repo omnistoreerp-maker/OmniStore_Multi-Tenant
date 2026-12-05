@@ -433,7 +433,7 @@ async function createPayment(req, res) {
       updatedAt: _now()
     };
     const result = await fileStore.write(`${STORE}/payments`, tenantId, payload);
-    // Create accounting voucher
+    // Create accounting voucher (idempotent via sourceRef)
     try {
       const partyName = customerId ? `Customer:${customerId}` : 'Walk-in Customer';
       await voucherService.create({
@@ -447,6 +447,7 @@ async function createPayment(req, res) {
         desc: `Car rental ${type}: ${description || reference || ''}`,
         refId: result.id,
         refType: 'car_rental_payment',
+        sourceRef: `car_rental_payment:${result.id}`,
         tenantId
       });
     } catch (_) {}
@@ -506,7 +507,7 @@ async function refundDeposit(req, res) {
       updatedAt: _now()
     };
     const result = await fileStore.write(`${STORE}/payments`, tenantId, payload);
-    // Accounting voucher for refund
+    // Accounting voucher for refund (idempotent via sourceRef)
     try {
       await voucherService.create({
         type: 'payment',
@@ -519,6 +520,7 @@ async function refundDeposit(req, res) {
         desc: `Security deposit refund: Contract ${contractId}`,
         refId: result.id,
         refType: 'car_rental_deposit_refund',
+        sourceRef: `car_rental_deposit_refund:${result.id}`,
         tenantId
       });
     } catch (_) {}
