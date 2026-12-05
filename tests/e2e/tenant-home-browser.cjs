@@ -372,9 +372,11 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
     await page4.click('#loginBtn');
-    // Capture /api/v1/platform/me response and read its body IMMEDIATELY, before navigation.
-    // Reading the body right after waitForResponse() resolves guarantees the body is still
-    // available in memory (the page has not yet navigated away from index.html).
+    // Wait for Master to be routed to master-control-center.html by doLogin().
+    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
+    // After navigation, refreshEffectivePermissions() calls GET /api/v1/platform/me.
+    // Capture the response and read its body immediately, before any further navigation
+    // can invalidate the Chromium network resource.
     var platformMeResponse = null;
     try {
       platformMeResponse = await page4.waitForResponse(
@@ -390,8 +392,6 @@ async function loginViaUi(page, username, expectedUrlContains) {
     } catch (e) {
       masterPlatformMeCaptureError = 'waitForResponse failed: ' + String(e.message).slice(0, 200);
     }
-    // Wait for Master to be routed to master-control-center.html by doLogin().
-    await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
     // Parse the captured platform/me response body.
     if (masterPlatformMeBodyText) {
       try {
