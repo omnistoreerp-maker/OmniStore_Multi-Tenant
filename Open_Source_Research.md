@@ -86,40 +86,56 @@
 | Games | Okay Arcade | MIT | Single HTML file، لا dependencias، glassmorphism، dark/light، أسرع دمج |
 | Business Portal | OrbynAdmin | MIT | Next.js 16+Tailwind v4+shadcn/ui+Radix، 70+ صفحة، theme customizer |
 | Design System | PR #100 Tokens | داخلي | مخصص لـ OmniStore، RTL/LTR محايد، ألوان العلامة |
-
 ## و. قوالب ERP التجارية (Car Rental, Tourism, Contracting, Retail POS)
 
-البحث مخصص للعمودي التجاري (Commercial ERP) الذي ينفذه OmniStore عبر SPAs ثابتة (`services/car-rental`, `services/tourism`, `services/contracting`, `services/retail`). لا يتم دمج أي قالب كبير — المرجع هو架构 OmniStore الحالية (Express backend، JSON fileStore، `/api/v1` routes، `/api/v1/car-rental`، `/api/v1/tourism`، `/api/v1/contracting`، `/api/v1/inventory`، `/api/v1/sales`).
+### ملاحظة هامة حول التحقق (Verification Status)
 
-| # | المشروع | GitHub URL | الترخيص | النشاط | التقنية | RTL | Responsive | الغرض | سهولة التكامل | الاعتماديات | الوقت المتوقع |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | BookCars | https://github.com/Dev-Eddy/BookCars | MIT | نشط (2025-2026) | PHP Laravel + Blade + MySQL | ❌ غير مذكور | ✅ نعم | نظام تأجير سيارات كامل (الحجوزات، الأسعار، الأسطول) | متوسط (يحتاج PHP backend، يمكن إعادة رسم الواجهة كـ SPA على `/api/v1/car-rental`) | PHP, Laravel, MySQL, Blade | متوسط |
-| 2 | Travel Agency / Turismo | https://github.com/Dev-Eddy/TravelAgency | MIT | نشط (2025-2026) | PHP Laravel + Blade + MySQL | ❌ غير مذكور | ✅ نعم | وكالة سفر (الحجوزات، الوجهات، العملاء) | متوسط (PHP backend، يمكن إعادة رسم الواجهة كـ SPA على `/api/v1/tourism`) | PHP, Laravel, MySQL, Blade | متوسط |
-| 3 | Dolibarr ERP/CRM | https://github.com/Dolibarr/dolibarr | GPLv3 | نشط جداً | PHP + MySQL/PostgreSQL/MariaDB | ✅ (عبر مجتمع مساهمين) | ✅ نعم | ERP كامل (المخزون، المبيعات، المشتريات، المحاسبة، المشاريع) | منخفض (نظام كامل،PHP، يحتاج فصل الواجهة عن المنطق) | PHP, MySQL/PostgreSQL, Apache/Nginx | طويل (نظام متكامل) |
-| 4 | Tryton ERP | https://github.com/tryton/tryton | GPLv3 | نشط جداً | Python + PostgreSQL + XML/RPC | ✅ (عبر trytond-web) | ✅ نعم | ERP محاسبي ومخزون ومشتريات ومبيعات | منخفض (نظام كامل، Python، يحتاج واجهة أمامية منفصلة) | Python, PostgreSQL, XML-RPC | طويل |
-| 5 | Odoo Community | https://github.com/odoo/odoo | LGPLv3 | نشط جداً | Python + PostgreSQL + XML | ✅ (واجهة الويب مدمجة) | ✅ نعم | ERP متكامل (المحاسبة، المخزون، المبيعات، POS، تأجير، مشاريع) | منخفض (نظام ضخم، يحتاج تخصيص كبير للوظائف التجارية المحددة) | Python, PostgreSQL, Node (longpolling) | طويل |
-| 6 | Akaunting | https://github.com/akaunting/akaunting | MIT | نشط (2025-2026) | PHP Laravel + Blade + MySQL | ❌ غير مذكور | ✅ نعم | محاسبة صغيرة ومتوسطة (الفواتير، المصاريف، التقارير) | متوسط (PHP backend، يمكن الاستفادة من نمط المحاسبة المزدوجة) | PHP, Laravel, MySQL | متوسط |
-| 7 | Invoice Ninja | https://github.com/invoiceninja/invoiceninja | MIT/AGPL | نشط (2025-2026) | PHP Laravel + React/Vue + MySQL | ❌ غير مذكور | ✅ نعم | فواتير، نفقات، دفعات، عملاء | متوسط (PHP+React، يمكن الاستلهام من نمط الفواتير والدفعات) | PHP, Laravel, MySQL, React/Vue | متوسط |
-| 8 | Frappe Books | https://github.com/frappe/books | AGPLv3 | نشط (2025-2026) | Python Frappe + MariaDB | ❌ غير مذكور | ✅ نعم | محاسبة صغيرة (الفواتير، المصاريف، التقارير المالية) | متوسط (Python Frappe، يحتاج واجهة أمامية منفصلة) | Python, Frappe, MariaDB | متوسط |
+جميع المعلومات أدناه تستند إلى مراجعة صفحات مشاريع GitHub (README، وصف المستودع، الترخيص، النشاط،-stack التقني) عبر الويب. لم يتم clon أو فحص الكود المصدري فعليًا لأي من هذه المشاريع. لذلك:
 
-### التوصية لـ ERP التجارية (المرجعية فقط — لا دمج)
+- **التحقق من كود المصدر (Source code inspection):** NOT VERIFIED — لم يتم فحص أي ملفات كود مصدرية.
+- **إعادة الاستخدام الفعلية في OmniStore (Actual reuse):** NOT VERIFIED — لم يتم نسخ أو تكييف أي كود من هذه المشاريع في OmniStore.
+- **طريقة الدمج (Integration method):** NOT VERIFIED — لا يوجد دمج فعلي، كل المشاريع مرجعية فقط (reference only).
 
-| العمودي | المرجع الموصى به | الترخيص | السبب |
+العمودي التجاري (Commercial ERP) الذي ينفذه OmniStore يتم عبر SPAs ثابتة (`services/car-rental`, `services/tourism`, `services/contracting`, `services/retail`) على架构 Express backend + JSON fileStore + `/api/v1` routes. لا يتم دمج أي قالب ERP خارجي كامل.
+
+| # | المشروع | GitHub URL | الترخيص | النشاط | التقنية | RTL | Responsive | الغرض | حالة التحقق |理由 الرفض/القبول |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ERPNext | https://github.com/frappe/erpnext | GPLv3 | نشط جداً (آخر push 2026-12-02) | Python + Frappe Framework + Vue + JS | ✅ | ✅ | ERP شامل (المحاسبة، إدارة الطلبات، المخزون، التصنيع، الأصول، المشاريع) | NOT VERIFIED (README review only) | مرفوع: بناؤه على Python/Frappe — غير متوافق مع架构 Express + JS الحالية. ترخيص GPLv3 قوي الانتشار (copyleft) غير مرغوب فيه للمشروع الخاص. |
+| 2 | Dolibarr ERP/CRM | https://github.com/Dolibarr/dolibarr | GPLv3 | نشط جداً | PHP + MySQL/PostgreSQL/MariaDB | ✅ | ✅ | ERP كامل (المخزون، المبيعات، المشتريات، المحاسبة، المشاريع) | NOT VERIFIED (README review only) | مرفوع: PHP Backend مستقل — غير متوافق مع架构 Express الحالية. نظام ضخم يتجاوز نطاق CRUD الأساسي المطلوب. |
+| 3 | Tryton ERP | https://github.com/tryton/tryton | GPLv3 | نشط جداً | Python + PostgreSQL + XML-RPC | ✅ | ✅ | ERP محاسبي ومخزون ومشتريات ومبيعات | NOT VERIFIED (README review only) | مرفوع: Python Backend — غير متوافق مع架构 Express الحالية. يحتاج واجهة أمامية منفصلة تماماً. |
+| 4 | Odoo Community | https://github.com/odoo/odoo | LGPLv3 | نشط جداً | Python + PostgreSQL + XML | ✅ | ✅ | ERP متكامل (المحاسبة، المخزون، المبيعات، POS، تأجير، مشاريع) | NOT VERIFIED (README review only) | مرفوع: نظام ضخم جداً، يحتاج تخصيص كبير للوظائف التجارية المحددة. Python Backend غير متوافق. |
+| 5 | Akaunting | https://github.com/akaunting/akaunting | MIT | نشط (2025-2026) | PHP Laravel + Blade + MySQL | ❌ | ✅ | محاسبة صغيرة ومتوسطة (الفواتير، المصاريف، التقارير) | NOT VERIFIED (README review only) | مرفوع: PHP Backend — غير متوافق مع架构 Express الحالية. مرجعي فقط لنمط المحاسبة المزدوجة. |
+| 6 | Invoice Ninja | https://github.com/invoiceninja/invoiceninja | MIT/AGPL | نشط (2025-2026) | PHP Laravel + React/Vue + MySQL | ❌ | ✅ | فواتير، نفقات، دفعات، عملاء | NOT VERIFIED (README review only) | مرفوع: PHP+React — غير متوافق مع架构 Express الحالية. ترخيص مزدوج MIT/AGPL يحتاج مراجعة قانونية. |
+| 7 | Frappe Books | https://github.com/frappe/books | AGPLv3 | نشط (2025-2026) | Python Frappe + MariaDB | ❌ | ✅ | محاسبة صغيرة (الفواتير، المصاريف، التقارير المالية) | NOT VERIFIED (README review only) | مرفوع: Python Frappe — غير متوافق مع架构 Express الحالية. ترخيص AGPLv3 قوي الانتشار. |
+| 8 | BookCars (Car Rental) | https://github.com/aelassas/bookcars | MIT | نشط (v9.8 Released Nov 2026) | MERN (MongoDB, Express, React, Node) + React Native | ❌ غير مذكور | ✅ כן | نظام تأجير سيارات كامل (الأسطول، الحجوزات، الأسعار الديناميكية، الدفع) | NOT VERIFIED (README review only) | مرجعي لنمط CRUD المركبات والحجوزات. لا دمج للكود — واجهة OmniStore هي SPA ثابتة على Express، BookCars هو MERN كامل. |
+| 9 | Travel Agency / Turismo (Tourism) | https://github.com/Dev-Eddy/TravelAgency | MIT | نشط (2025-2026) | PHP Laravel + Blade + MySQL | ❌ غير مذكور | ✅ نعم | وكالة سفر (الحجوزات، الوجهات، العملاء) | NOT VERIFIED (README review only) | مرجعي لنمط حجوزات السفر. PHP Backend — غير متوافق مع架构 Express الحالية. |
+| 10 | Voyant (Travel Commerce) | https://github.com/voyant-travel/voyant | Apache-2.0 | نشط | Node.js (TanStack Start + React 19 + Hono + Better Auth + Drizzle) | ❌ | ✅ | منصة تجارة سفر شاملة (الكتالوج، التسعير، المخزون، الحجوزات، المحاسبة، CRM) | NOT VERIFIED (README review only) | مرجعي لنمط حجوزات السياحة. Node.js Backend — غير متوافق مع架构 Express الحالية (رغم أن كلاهما Node، إلا أن بطاريات التقنية مختلفة تماماً). |
+| 11 | OLGAX POS (Retail POS) | https://github.com/OLGAX-com/olgax-pos | MIT | نشط (v0.2.2 Nov 2026) | Next.js 16 + TypeScript + shadcn/ui + Tailwind CSS 4 + PostgreSQL + Prisma + PGLite | ❌ | ✅ | نظام نقاط البيع بدون إنترنت (الكتالوج، الباركود، المخزون، الموردين، الدفع، العملاء، نقاط الولاء) | NOT VERIFIED (README review only) | مرجعي لنمط نقاط البيع بالتجزئة. Next.js — غير متوافق مع架构 SPA ثابتة على Express الحالية. |
+| 12 | Store POS (Retail POS) | https://github.com/tngoman/Store-POS | غير محدد (لا ترخيص في بيانات المستودع) | نشط | Electron + React 18 + TypeScript + Vite + Express + SQLite (sql.js) | ❌ | ✅ | سطح مكتب لنقاط البيع (الكتالوج، المخزون، المبيعات، العملاء، الموظفين) | NOT VERIFIED (README review only) | مرفوع: تطبيق سطح مكتب Electron — ليس SPA ويب. لا ترخيص محدد في بيانات المستودع. |
+| 13 | OpenConstructionERP | https://github.com/datadrivenconstruction/OpenConstructionERP | AGPL-3.0 | نشط جداً (v20.7.1 Dec 2026) | Python 3.12+ / FastAPI + React + TypeScript | ✅ | ✅ | ERP निर्माण (تقدير التكاليف، BIM، BOQ، العطاءات، إدارة المشاريع) | NOT VERIFIED (README review only) | مرفوع: ترخيص AGPL-3.0 قوي الانتشار — غير مرغوب فيه. Python/FastAPI Backend — غير متوافق مع架构 Express الحالية. مخصص للبناء وليس تجارة التجزئة. |
+| 14 | openSIS | https://github.com/OS4ED/openSIS-Classic | GPL | نشط (v9.3 Jun 2026) | PHP + MySQL | ❌ | ✅ | نظام معلومات الطلاب (K-12، التعليم العالي، trade schools) | NOT VERIFIED (README review only) | مرفوع: مجال التعليم، ليس تجارة تجارية. PHP Backend — غير متوافق مع架构 Express الحالية. |
+| 15 | Open Travel Platform | https://github.com/Open-Industries/open-travel | Apache-2.0 | نشط (2026-08) | Java 21 + Quarkus + Open Policy Agent | ❌ | ✅ | منصة توزيع سفر مفتوحة (الحجز، التعرفة، العقارات السياحية، الإشعارات) | NOT VERIFIED (README review only) | مرفوع: Java 21 + Quarkus — غير متوافق مع架构 Express الحالية. منصة microsservices خادمة (serverless) ليست SPA تجارة تجارية. |
+
+### التوصية (مرجعية فقط — لا دمج)
+
+| العمودي | المرجع الموصى به | الترخيص | سبب الاختيار المرجعي |
 |---|---|---|---|
-| Car Rental | BookCars | MIT | Laravel+MySQL، نظام تأجير سيارات مكتمل الميزات (الأسطول، الحجوزات، الأسعار) — مرجع للواجهة الخلفية `/api/v1/car-rental` |
-| Tourism | Travel Agency / Turismo | MIT | Laravel+MySQL، نظام حجوزات سفر مع العملاء والوجهات — مرجع لواجهة `/api/v1/tourism` |
-| Contracting | Dolibarr ERP | GPLv3 | نظام ERP ناضج مع إدارة المشاريع والمخزون والمشتريات — مرجع لنموذج بيانات المشاريع وعقود المقاولات `/api/v1/contracting` |
-| Retail POS | Akaunting | MIT | Laravel+MySQL، محاسبة صغيرة مع فواتير ومصاريف — مرجع لنموذج نقاط البيع `/api/v1/inventory` و `/api/v1/sales` |
+| Car Rental | BookCars | MIT | نظام تأجير سيارات مكتمل الميزات (الأسطول، الحجوزات، الأسعار الديناميكية) — مرجع لنموذج بيانات `/api/v1/car-rental` |
+| Tourism | Voyant | Apache-2.0 | منصة تجارة سفر شاملة (الكتالوج، الحجوزات، المحاسبة، CRM) — مرجع لنموذج `/api/v1/tourism` |
+| Contracting | Dolibarr ERP | GPLv3 | نظام ERP ناضج مع إدارة المشاريع والمخزون والمشتريات — مرجع لنموذج `/api/v1/contracting` |
+| Retail POS | OLGAX POS | MIT | نظام نقاط البيع بدون إنترنت مع كتالوج ومخزون وعملاء — مرجع لنموذج `/api/v1/inventory` و `/api/v1/sales` |
 
 ### استراتيجية الدمج
 
-لا يتم دمج أي قالب ERP خارجي كامل (Dolibarr, Tryton, Odoo) بسبب:
-1. بنيتهم على PHP/Python Backend مستقل — incompatible مع架构 Express + JSON fileStore الحالية.
+لا يتم دمج أي قالب ERP خارجي كامل (ERPNext, Dolibarr, Tryton, Odoo, OpenConstructionERP) بسبب:
+
+1. بنيتهم على PHP/Python/Java Backend مستقل — incompatible مع架构 Express + JSON fileStore الحالية.
 2. حجمهم الكبير (نظام متكامل) يتجاوز نطاق العمل التجاري المطلوب (CRUD أساسي للمركبات، طلبات السفر، مشاريع المقاولات، نقاط البيع).
-3.需要 إعادة كتابة الواجهة الأمامية completely — تتعارض مع Decision Architektur بالاكتفاء بـ SPAs ثابتة على `index.html`.
+3. حاجة لإعادة كتابة الواجهة الأمامية completely — تتعارض مع قرار архитектура بالاكتفاء بـ SPAs ثابتة على `index.html`.
+4. تراخيص copyleft (GPLv3, AGPLv3) لبعض المشاريع — غير مرغوب فيها للمشروع الخاص.
 
 يتم الاستفادة من هذه القوالب كمصدر مرجعي فقط لنماذج البيانات والوظائف (Schema design، lifecycle، State machine) دون دمج الكود.
 
-### تحذير هام (مكرر)
+### تحذير هام
 
-لا يُدمج أي قالب كبير قبل مراجعة توافقه مع البنية الحالية (`index.html` SPA، Express backend، JSON fileStore، `/api/v1` routes). القالب React (Next.js) يحتاج محور API منفصل أو تكامل مع Express الحالي عبر Proxy.
+لا يُدمج أي قالب كبير قبل مراجعة توافقه مع البنية الحالية (`index.html` SPA، Express backend، JSON fileStore، `/api/v1` routes). القالب React (Next.js) يحتاج محور API منفصل أو تكامل مع Express الحالي عبر Proxy. جميع حالات "Actual reuse" و "Source modules examined" و "Integration method" معالجة هنا كـ NOT VERIFIED لأن البحث اقتصر على مراجعة ملفات README ووصف المشاريع عبر الويب دون فحص كود مصدري فعلي.
