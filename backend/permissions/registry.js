@@ -89,6 +89,7 @@ const REAL_GROUPS = [
       'car_rental.contracts.view', 'car_rental.contracts.create', 'car_rental.contracts.edit',
       'car_rental.customers.view', 'car_rental.customers.create', 'car_rental.customers.edit',
       'car_rental.payments.view', 'car_rental.payments.create', 'car_rental.payments.edit',
+      'car_rental.expenses.view', 'car_rental.expenses.create',
       'car_rental.reports.view'
     ]
   },
@@ -101,6 +102,7 @@ const REAL_GROUPS = [
       'tourism.reservations.view', 'tourism.reservations.create', 'tourism.reservations.edit', 'tourism.reservations.delete',
       'tourism.quotations.view', 'tourism.quotations.create', 'tourism.quotations.edit',
       'tourism.payments.view', 'tourism.payments.create', 'tourism.payments.edit',
+      'tourism.commissions.view', 'tourism.commissions.create',
       'tourism.reports.view'
     ]
   },
@@ -109,6 +111,7 @@ const REAL_GROUPS = [
     permissions: [
       'contracting.view', 'contracting.create', 'contracting.edit', 'contracting.delete',
       'contracting.projects.view', 'contracting.projects.create', 'contracting.projects.edit', 'contracting.projects.delete',
+      'contracting.work_orders.view', 'contracting.work_orders.create',
       'contracting.boq.view', 'contracting.boq.create', 'contracting.boq.edit',
       'contracting.materials.view', 'contracting.materials.create', 'contracting.materials.edit',
       'contracting.suppliers.view', 'contracting.suppliers.create', 'contracting.suppliers.edit',

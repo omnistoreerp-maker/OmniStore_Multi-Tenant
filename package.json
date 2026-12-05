@@ -17,6 +17,7 @@
     "test": "cd backend && npm test",
     "test:e2e": "node tests/e2e/verify.js",
     "test:e2e:nav": "node tests/e2e/verify-platform-nav.js",
+    "test:e2e:commercial": "node tests/e2e/commercial-erp-e2e.js",
     "test:edu": "node platform/education/education.test.cjs"
   },
   "devDependencies": {
