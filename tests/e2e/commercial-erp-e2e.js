@@ -227,6 +227,26 @@
     }
   }
 
+  // ---- Pre-upload screenshot count check ----
+  // Fails CI if no screenshot artifacts were generated (empty artifact would pass
+  // upload but provide no evidence). Counts all dashboard.png files under the
+  // screenshot directory.
+  let screenshotCount = 0;
+  try {
+    function countPng(dir) {
+      let n = 0;
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) n += countPng(full);
+        else if (entry.name === 'dashboard.png') n++;
+      }
+      return n;
+    }
+    screenshotCount = countPng(SCREENSHOT_DIR);
+  } catch (_) { screenshotCount = 0; }
+  check('Screenshots generated for CI artifact upload', screenshotCount > 0, 'count=' + screenshotCount);
+
   // ---- Summary ----
   console.log('---');
   const failed = results.filter(r => !r.ok);

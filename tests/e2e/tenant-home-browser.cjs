@@ -352,9 +352,9 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterLoginStatus = null;
     var masterPlatformMeStatus = null;
     var masterPlatformRole = null;
-    var loginPosted = false;
-    // Register response listener BEFORE submitting login so no response is missed.
-    // Used for error tracking (4xx/5xx) and login status capture.
+    var masterPlatformMeBodyText = null;
+    var masterPlatformMeCaptureError = null;
+    // Capture response status codes for error tracking and login status.
     page4.on('response', res => {
       var url = res.url();
       var status = res.status();
@@ -371,37 +371,31 @@ async function loginViaUi(page, username, expectedUrlContains) {
     // Fill and submit login.
     await page4.fill('#loginUser', 'e2eMaster');
     await page4.fill('#loginPass', PW);
-    loginPosted = true;
     await page4.click('#loginBtn');
-    // Reliably capture the /api/v1/platform/me response using waitForResponse.
-    // This guarantees the response (including body) is received before page navigation.
+    // Capture /api/v1/platform/me response and read its body IMMEDIATELY, before navigation.
+    // Reading the body right after waitForResponse() resolves guarantees the body is still
+    // available in memory (the page has not yet navigated away from index.html).
     var platformMeResponse = null;
     try {
       platformMeResponse = await page4.waitForResponse(
         function (res) { return res.url().indexOf('/api/v1/platform/me') !== -1 && res.request().method() === 'GET'; },
         { timeout: 15000 }
       );
+      masterPlatformMeStatus = platformMeResponse.status();
+      try {
+        masterPlatformMeBodyText = await platformMeResponse.text();
+      } catch (e) {
+        masterPlatformMeCaptureError = 'read failed: ' + String(e.message).slice(0, 200);
+      }
     } catch (e) {
-      platformMeResponse = null;
+      masterPlatformMeCaptureError = 'waitForResponse failed: ' + String(e.message).slice(0, 200);
     }
     // Wait for Master to be routed to master-control-center.html by doLogin().
     await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
-    var masterPlatformMeParseError = null;
-    var bodyText = null;
-    if (platformMeResponse) {
-      masterPlatformMeStatus = platformMeResponse.status();
+    // Parse the captured platform/me response body.
+    if (masterPlatformMeBodyText) {
       try {
-        bodyText = await platformMeResponse.text();
-      } catch (e) {
-        bodyText = null;
-        masterPlatformMeParseError = 'read failed: ' + String(e.message).slice(0, 200);
-      }
-    } else {
-      masterPlatformMeParseError = 'no /api/v1/platform/me GET response captured';
-    }
-    if (bodyText) {
-      try {
-        var body = JSON.parse(bodyText);
+        var body = JSON.parse(masterPlatformMeBodyText);
         check('Master platform/me response envelope success', body.success === true, 'success=' + String(body.success));
         check('Master platform/me response data keys', body.data && Object.keys(body.data).length > 0, String(body.data ? Object.keys(body.data).join(',') : '(no data)'));
         if (body && body.data) {
@@ -411,15 +405,15 @@ async function loginViaUi(page, username, expectedUrlContains) {
           console.log('DIAG platform/me platformRole:', String(body.data.platformRole));
         }
       } catch (e) {
-        masterPlatformMeParseError = 'parse failed: ' + String(e.message).slice(0, 200);
-        check('Master platform/me response body readable', false, masterPlatformMeParseError);
+        masterPlatformMeCaptureError = 'parse failed: ' + String(e.message).slice(0, 200);
+        check('Master platform/me response body readable', false, masterPlatformMeCaptureError);
       }
     } else {
-      check('Master platform/me response body readable', false, masterPlatformMeParseError);
+      check('Master platform/me response body readable', false, masterPlatformMeCaptureError || 'no /api/v1/platform/me GET response body captured');
     }
     check('Master login POST status 200', masterLoginStatus === 200, 'status=' + masterLoginStatus);
     check('Master platform identity GET status 200', masterPlatformMeStatus === 200, 'status=' + masterPlatformMeStatus);
-    check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole + (masterPlatformMeParseError ? ' | parseError=' + masterPlatformMeParseError : ''));
+    check('Master platformRole is MASTER_OWNER', masterPlatformRole === 'MASTER_OWNER', 'role=' + masterPlatformRole + (masterPlatformMeCaptureError ? ' | captureError=' + masterPlatformMeCaptureError : ''));
     // Wait for server-authoritative platform identity to load and nav to rebuild.
     await page4.waitForTimeout(1000);
     // Master identity is server-side (platformAdmins.json), NOT a tenant role.
