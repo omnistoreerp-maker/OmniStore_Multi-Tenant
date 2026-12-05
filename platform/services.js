@@ -562,20 +562,24 @@
     if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
 
     // Search
-    searchInput.addEventListener('input', (e) => {
-      state.search = e.target.value;
-      renderServices();
-    });
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderServices();
+      });
+    }
 
     // Clear filters
-    clearFiltersBtn.addEventListener('click', () => {
-      state.search = '';
-      state.category = '';
-      state.scope = '';
-      searchInput.value = '';
-      renderChips();
-      renderServices();
-    });
+    if (clearFiltersBtn) {
+      clearFiltersBtn.addEventListener('click', () => {
+        state.search = '';
+        state.category = '';
+        state.scope = '';
+        if (searchInput) searchInput.value = '';
+        renderChips();
+        renderServices();
+      });
+    }
 
     // Modal close
     modalClose.addEventListener('click', closeModal);
