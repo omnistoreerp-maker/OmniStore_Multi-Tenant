@@ -402,8 +402,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'retail.products.view',
     destination: 'services/retail/index.html?category=computer_shop',
-    state: STATE_READY,
-    source: 'services/retail/index.html — shared retail POS engine, computer_shop category'
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, computer_shop category — MISSING: assembly, component compatibility, serial tracking, warranty, repair, device history'
   },
   {
     id: 'mobile_shop',
@@ -416,8 +416,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'retail.products.view',
     destination: 'services/retail/index.html?category=mobile_shop',
-    state: STATE_READY,
-    source: 'services/retail/index.html — shared retail POS engine, mobile_shop category'
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, mobile_shop category — MISSING: IMEI, new/used status, warranty, repairs, returns, device history'
   },
   {
     id: 'spare_parts',
@@ -430,8 +430,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'retail.products.view',
     destination: 'services/retail/index.html?category=spare_parts',
-    state: STATE_READY,
-    source: 'services/retail/index.html — shared retail POS engine, spare_parts category'
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, spare_parts category — MISSING: part numbers, compatibility, alternative parts, UoM, stock/returns'
   },
   {
     id: 'electrical_shop',
@@ -444,8 +444,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'retail.products.view',
     destination: 'services/retail/index.html?category=electrical_shop',
-    state: STATE_READY,
-    source: 'services/retail/index.html — shared retail POS engine, electrical_shop category'
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, electrical_shop category — MISSING: cable lengths, multiple UoM, partial quantities, wholesale/retail pricing, project quotations'
   },
   {
     id: 'car_rental',
@@ -458,8 +458,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'car_rental.view',
     destination: 'services/car-rental/index.html',
-    state: STATE_READY,
-    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation (full ERP workflow: fleet, reservations, contracts, customers, payments, deposits, maintenance, expenses)'
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
   },
   {
     id: 'tourism_business',
@@ -472,8 +472,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'tourism.view',
     destination: 'services/tourism/index.html',
-    state: STATE_READY,
-    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation (full ERP workflow: CRM, quotations, reservations, bookings, payments, commissions)'
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
   },
   {
     id: 'contracting_finishing',
@@ -486,8 +486,8 @@ const TENANT_SERVICES = [
     scope: SCOPE_TENANT,
     permission: 'contracting.view',
     destination: 'services/contracting/index.html',
-    state: STATE_READY,
-    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation (full ERP workflow: projects, BOQ, work orders, materials, suppliers, stages, expenses, payments)'
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
   },
   {
     id: 'playstation',
