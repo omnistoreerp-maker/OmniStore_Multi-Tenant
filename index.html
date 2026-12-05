@@ -17833,7 +17833,7 @@ function canAccessPage(page) {
   if (page === 'live-sync') return !!currentUser;
   if (page === 'pwa') return !!currentUser;
   if (page === 'game-hosting') return !!currentUser;
-  if (page === 'playstation') return can('manageSettings');
+  if (page === 'playstation') return canEffective('playstation.manage');
   if (can('all')) return true;
   if (page === 'backup') return can('manageSettings') || can('backupExport') || can('backupRestore');
   if (page === 'employees' || page === 'hr') return can('manageEmployees') || can('viewOwnAttendance');

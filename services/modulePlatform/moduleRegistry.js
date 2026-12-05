@@ -250,7 +250,7 @@
     }),
     playstation: module({
       id: 'playstation', name: 'PlayStation', icon: '🎮', route: 'playstation',
-      permissions: ['manageSettings'],
+      permissions: ['playstation.manage'],
       navigation: [nav('playstation', 'PlayStation', '🎮', 'entertainment')],
       defaultSettings: { engineEnabled: true }
     }),
