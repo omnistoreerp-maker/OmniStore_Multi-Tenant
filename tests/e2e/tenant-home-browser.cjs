@@ -354,7 +354,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     var masterPlatformRole = null;
     var masterPlatformMeBodyText = null;
     var masterPlatformMeCaptureError = null;
-    // Capture response status codes for error tracking and login status.
+    // Capture response status codes for error tracking and login status only.
     page4.on('response', res => {
       var url = res.url();
       var status = res.status();
@@ -374,9 +374,9 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page4.click('#loginBtn');
     // Wait for Master to be routed to master-control-center.html by doLogin().
     await page4.waitForURL(function (url) { return url.includes('/master-control-center.html'); }, { timeout: 10000 }).catch(function () {});
-    // After navigation, refreshEffectivePermissions() calls GET /api/v1/platform/me.
-    // Capture the response and read its body immediately, before any further navigation
-    // can invalidate the Chromium network resource.
+    // /api/v1/platform/me is called during login but its response arrives after
+    // navigation starts (refreshEffectivePermissions() is not awaited before
+    // window.location.href is set). Capture it after navigation.
     var platformMeResponse = null;
     try {
       platformMeResponse = await page4.waitForResponse(
@@ -392,7 +392,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     } catch (e) {
       masterPlatformMeCaptureError = 'waitForResponse failed: ' + String(e.message).slice(0, 200);
     }
-    // Parse the captured platform/me response body.
+    // Parse the captured platform/me response body (captured before navigation).
     if (masterPlatformMeBodyText) {
       try {
         var body = JSON.parse(masterPlatformMeBodyText);
