@@ -256,6 +256,9 @@ const tenantOnboardingRoutes = require('./routes/tenantOnboarding.routes');
 const tenantPaymentsRoutes = require('./routes/tenantPayments.routes');
 const tenantNotificationsRoutes = require('./routes/tenantNotifications.routes');
 const servicesCatalogRoutes = require('./routes/servicesCatalog.routes');
+const carRentalRoutes = require('./routes/carRental.routes');
+const tourismRoutes = require('./routes/tourism.routes');
+const contractingRoutes = require('./routes/contracting.routes');
 const studentServicesPackRoutes = require('./routes/studentServicesPack.routes');
 // Education module (Device 2), STU-1 to STU-10 plus the P2 booking and
 // rating surfaces. Thirteen routers on one additive prefix that no other
@@ -351,6 +354,10 @@ app.use('/api/v1/payments', tenantPaymentsRoutes);
 // Unified Services Catalog — read-only, server-authoritative service discovery.
 // Requires authentication; returns only services the caller is authorized to see.
 app.use('/api/v1/services', servicesCatalogRoutes);
+// New service modules — Commercial Activities
+app.use('/api/v1/car-rental', carRentalRoutes);
+app.use('/api/v1/tourism', tourismRoutes);
+app.use('/api/v1/contracting', contractingRoutes);
 // Phase B — Game Hosting. Self-contained module; does not alter Core ERP routes.
 // Provider integration is BLOCKED; lifecycle state machine and ownership are enforced.
 app.use('/api/v1/game-hosting', gameHostingRoutes);

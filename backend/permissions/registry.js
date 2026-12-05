@@ -68,6 +68,55 @@ const REAL_GROUPS = [
   {
     group: 'playstation',
     permissions: ['playstation.manage']
+  },
+  {
+    group: 'retail',
+    permissions: [
+      'retail.view', 'retail.create', 'retail.edit', 'retail.delete',
+      'retail.products.view', 'retail.products.create', 'retail.products.edit', 'retail.products.delete',
+      'retail.sales.view', 'retail.sales.create', 'retail.sales.edit',
+      'retail.inventory.view', 'retail.inventory.create', 'retail.inventory.edit',
+      'retail.customers.view', 'retail.customers.create', 'retail.customers.edit',
+      'retail.suppliers.view', 'retail.suppliers.create', 'retail.suppliers.edit'
+    ]
+  },
+  {
+    group: 'car_rental',
+    permissions: [
+      'car_rental.view', 'car_rental.create', 'car_rental.edit', 'car_rental.delete',
+      'car_rental.vehicles.view', 'car_rental.vehicles.create', 'car_rental.vehicles.edit', 'car_rental.vehicles.delete',
+      'car_rental.reservations.view', 'car_rental.reservations.create', 'car_rental.reservations.edit', 'car_rental.reservations.delete',
+      'car_rental.contracts.view', 'car_rental.contracts.create', 'car_rental.contracts.edit',
+      'car_rental.customers.view', 'car_rental.customers.create', 'car_rental.customers.edit',
+      'car_rental.payments.view', 'car_rental.payments.create', 'car_rental.payments.edit',
+      'car_rental.reports.view'
+    ]
+  },
+  {
+    group: 'tourism',
+    permissions: [
+      'tourism.view', 'tourism.create', 'tourism.edit', 'tourism.delete',
+      'tourism.customers.view', 'tourism.customers.create', 'tourism.customers.edit',
+      'tourism.requests.view', 'tourism.requests.create', 'tourism.requests.edit', 'tourism.requests.delete',
+      'tourism.reservations.view', 'tourism.reservations.create', 'tourism.reservations.edit', 'tourism.reservations.delete',
+      'tourism.quotations.view', 'tourism.quotations.create', 'tourism.quotations.edit',
+      'tourism.payments.view', 'tourism.payments.create', 'tourism.payments.edit',
+      'tourism.reports.view'
+    ]
+  },
+  {
+    group: 'contracting',
+    permissions: [
+      'contracting.view', 'contracting.create', 'contracting.edit', 'contracting.delete',
+      'contracting.projects.view', 'contracting.projects.create', 'contracting.projects.edit', 'contracting.projects.delete',
+      'contracting.boq.view', 'contracting.boq.create', 'contracting.boq.edit',
+      'contracting.materials.view', 'contracting.materials.create', 'contracting.materials.edit',
+      'contracting.suppliers.view', 'contracting.suppliers.create', 'contracting.suppliers.edit',
+      'contracting.stages.view', 'contracting.stages.create', 'contracting.stages.edit',
+      'contracting.expenses.view', 'contracting.expenses.create', 'contracting.expenses.edit',
+      'contracting.payments.view', 'contracting.payments.create', 'contracting.payments.edit',
+      'contracting.reports.view'
+    ]
   }
 ];
 

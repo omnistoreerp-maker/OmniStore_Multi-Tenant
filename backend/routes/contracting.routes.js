@@ -1,0 +1,39 @@
+const router = require('express').Router();
+const ctrl = require('../controllers/contracting.controller');
+const asyncHandler = require('../utils/asyncHandler');
+const { requirePermission } = require('../middleware/authorize');
+
+// Projects
+router.get('/projects', requirePermission('contracting.projects.view'), asyncHandler(ctrl.listProjects));
+router.post('/projects', requirePermission('contracting.projects.create'), asyncHandler(ctrl.createProject));
+router.put('/projects/:id', requirePermission('contracting.projects.edit'), asyncHandler(ctrl.updateProject));
+router.delete('/projects/:id', requirePermission('contracting.projects.delete'), asyncHandler(ctrl.deleteProject));
+
+// BOQ
+router.get('/boq', requirePermission('contracting.boq.view'), asyncHandler(ctrl.listBoq));
+router.post('/boq', requirePermission('contracting.boq.create'), asyncHandler(ctrl.createBoq));
+
+// Materials
+router.get('/materials', requirePermission('contracting.materials.view'), asyncHandler(ctrl.listMaterials));
+router.post('/materials', requirePermission('contracting.materials.create'), asyncHandler(ctrl.createMaterial));
+
+// Suppliers
+router.get('/suppliers', requirePermission('contracting.suppliers.view'), asyncHandler(ctrl.listSuppliers));
+router.post('/suppliers', requirePermission('contracting.suppliers.create'), asyncHandler(ctrl.createSupplier));
+
+// Stages
+router.get('/stages', requirePermission('contracting.stages.view'), asyncHandler(ctrl.listStages));
+router.post('/stages', requirePermission('contracting.stages.create'), asyncHandler(ctrl.createStage));
+
+// Expenses
+router.get('/expenses', requirePermission('contracting.expenses.view'), asyncHandler(ctrl.listExpenses));
+router.post('/expenses', requirePermission('contracting.expenses.create'), asyncHandler(ctrl.createExpense));
+
+// Payments
+router.get('/payments', requirePermission('contracting.payments.view'), asyncHandler(ctrl.listPayments));
+router.post('/payments', requirePermission('contracting.payments.create'), asyncHandler(ctrl.createPayment));
+
+// Stats
+router.get('/stats', requirePermission('contracting.reports.view'), asyncHandler(ctrl.stats));
+
+module.exports = router;

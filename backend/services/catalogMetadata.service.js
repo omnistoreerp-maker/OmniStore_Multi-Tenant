@@ -393,17 +393,17 @@ const TENANT_SERVICES = [
   },
   {
     id: 'computer_shop',
-    name: { ar: 'إدارة محلات 컴퓨터', en: 'Computer Shop Management' },
+    name: { ar: 'إدارة محلات الكمبيوتر', en: 'Computer Shop Management' },
     description: {
       ar: 'إدارة مبيعات وصيانة أجهزة الكمبيوتر والوحدات الملحقة.',
       en: 'Computer shop sales and service management.'
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#computer-shop',
-    state: STATE_PARTIAL,
-    source: 'plugins/business/computer_shop/plugin.js — no canonical discovery permission exists'
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=computer_shop',
+    state: STATE_READY,
+    source: 'services/retail/index.html — shared retail POS engine, computer_shop category'
   },
   {
     id: 'mobile_shop',
@@ -414,10 +414,10 @@ const TENANT_SERVICES = [
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#mobile-shop',
-    state: STATE_PARTIAL,
-    source: 'plugins/business/mobile_shop/plugin.js — no canonical discovery permission exists'
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=mobile_shop',
+    state: STATE_READY,
+    source: 'services/retail/index.html — shared retail POS engine, mobile_shop category'
   },
   {
     id: 'spare_parts',
@@ -428,10 +428,10 @@ const TENANT_SERVICES = [
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#spare-parts',
-    state: STATE_PARTIAL,
-    source: 'plugins/business/auto_parts/plugin.js — no canonical discovery permission exists'
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=spare_parts',
+    state: STATE_READY,
+    source: 'services/retail/index.html — shared retail POS engine, spare_parts category'
   },
   {
     id: 'electrical_shop',
@@ -442,10 +442,10 @@ const TENANT_SERVICES = [
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#electrical-shop',
-    state: STATE_PARTIAL,
-    source: 'plugins/business/hardware/plugin.js — no canonical discovery permission exists'
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=electrical_shop',
+    state: STATE_READY,
+    source: 'services/retail/index.html — shared retail POS engine, electrical_shop category'
   },
   {
     id: 'car_rental',
@@ -456,10 +456,10 @@ const TENANT_SERVICES = [
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: null,
-    state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:257-261 — no canonical discovery permission exists (engine disabled)'
+    permission: 'car_rental.view',
+    destination: 'services/car-rental/index.html',
+    state: STATE_READY,
+    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation'
   },
   {
     id: 'tourism_business',
@@ -470,10 +470,10 @@ const TENANT_SERVICES = [
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: null,
-    state: STATE_PARTIAL,
-    source: 'OSS reference (TuaVois ERP, ExcursioX) — no OmniStore native implementation yet'
+    permission: 'tourism.view',
+    destination: 'services/tourism/index.html',
+    state: STATE_READY,
+    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation'
   },
   {
     id: 'contracting_finishing',
@@ -484,10 +484,10 @@ const TENANT_SERVICES = [
     },
     category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: null,
-    state: STATE_PARTIAL,
-    source: 'OSS reference (OpenConstructionERP, Wilson, BuildLedger) — no OmniStore native implementation yet'
+    permission: 'contracting.view',
+    destination: 'services/contracting/index.html',
+    state: STATE_READY,
+    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation'
   },
   {
     id: 'playstation',
