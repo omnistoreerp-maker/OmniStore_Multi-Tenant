@@ -14,7 +14,7 @@ function getProfile(req, res) {
     if (!companyId) {
       return error(res, 'Company ID is required', 400);
     }
-    const profile = companyProfile.getProfile(companyId);
+    const profile = companyProfile.getPublicProfile(companyId);
     if (!profile) {
       return error(res, 'Company profile not found', 404);
     }
@@ -31,7 +31,7 @@ function getProfileSection(req, res) {
     if (!companyId) {
       return error(res, 'Company ID is required', 400);
     }
-    const profile = companyProfile.getProfile(companyId);
+    const profile = companyProfile.getPublicProfile(companyId);
     if (!profile) {
       return error(res, 'Company profile not found', 404);
     }

@@ -6,8 +6,11 @@
 // This contract delegates to the authoritative ERP inventory service.
 //
 // The ERP inventory service stores products as a GLOBAL collection (no tenantId).
-// Branch-level stock is not yet modeled in the ERP — this contract exposes
-// the global stock as the authoritative availability for now.
+// Products expose only a safe public projection (name, description, category,
+// sellPrice, currency, active). Internal inventory fields (buyPrice, stockQty,
+// lowStockThreshold, serial tracking, etc.) are never exposed.
+// Branch-level stock is not yet modeled in the ERP — availability is reported
+// as a safe public status only (available/unavailable).
 // Future branch-level inventory will extend this contract without changing
 // the public interface.
 //
@@ -18,7 +21,9 @@
 // - The only company-side validation is existence/activity, which is performed
 //   upstream by the integration controller before calling this contract.
 // - This contract does not consult tenant/branch authorization.
-// - Availability is based on the ERP's global product stock model (stockQty).
+// - Availability is a safe public status only: available/unavailable.
+//   Exact stock quantity, low-stock threshold, and inventory metadata are
+//   never exposed through the public API.
 
 const inventoryService = require('../inventory.service');
 const productIntegration = require('./productIntegration.service');
@@ -29,7 +34,7 @@ const productIntegration = require('./productIntegration.service');
  * authorization; that is the caller's responsibility.
  *
  * @param {string} productId - The ERP product identifier.
- * @returns {{ available: boolean, reason: string|null, quantity: number|null, trackInventory: boolean, lowStock: boolean }}
+ * @returns {{ available: boolean, reason: string|null }}
  */
 async function getAvailability(productId) {
   if (!productId) {
@@ -39,19 +44,9 @@ async function getAvailability(productId) {
   if (!product) {
     return { available: false, reason: 'PRODUCT_NOT_FOUND' };
   }
-  if (product.active) {
-    return {
-      available: product.stockQty > 0,
-      reason: product.stockQty > 0 ? null : 'OUT_OF_STOCK',
-      quantity: product.stockQty,
-      trackInventory: true,
-      lowStock: product.stockQty <= product.lowStockThreshold
-    };
-  }
   return {
-    available: false,
-    reason: 'INACTIVE',
-    quantity: product.stockQty
+    available: product.sellPrice !== null,
+    reason: product.sellPrice !== null ? null : 'NOT_AVAILABLE'
   };
 }
 
@@ -59,18 +54,16 @@ async function getAvailability(productId) {
  * Get availability for a product within a company context.
  *
  * COMPANY PARAMETER SEMANTICS:
- * - companyId is context-only: it identifies which public company catalog is
- *   being requested, but does NOT filter products by ownership.
+ * - companyId identifies the public company context for the availability lookup.
  * - It is NOT a tenant ownership filter.
- *   It is NOT a branch stock selector.
- * - The caller (integration controller) is responsible for validating that the
- *   company exists and is active before invoking this function.
- * - This function ignores companyId for stock calculation because the ERP
- *   currently models products and stock as global (no per-company ownership).
+ * - It is NOT a branch stock selector.
+ * - The only company-side validation is existence/activity, which is performed
+ *   upstream by the integration controller before calling this contract.
+ * - This contract does not consult tenant/branch authorization.
  *
  * @param {string} companyId - Public company identifier for context validation.
  * @param {string} productId - The ERP product identifier.
- * @returns {{ available: boolean, reason: string|null, quantity: number|null, trackInventory: boolean, lowStock: boolean }}
+ * @returns {{ available: boolean, reason: string|null }}
  */
 async function getAvailabilityForCompany(companyId, productId) {
   if (!companyId) {
