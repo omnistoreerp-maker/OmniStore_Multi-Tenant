@@ -870,9 +870,9 @@ describe('Methods other than GET on /catalog return 405', () => {
     expect(res.body.success).toBe(false);
   });
 
-  test('unauthenticated POST returns 405 (method check before auth on route)', async () => {
+  test('unauthenticated POST returns 401 (auth checked before method on route)', async () => {
     const res = await request(server.app).post(CATALOG_URL).send({});
-    expect(res.statusCode).toBe(405);
+    expect(res.statusCode).toBe(401);
   });
 });
 

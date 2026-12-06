@@ -58,6 +58,7 @@ module.exports = {
   },
 
   // Authentication / JWT
+  // Production requires explicit configuration: no development fallbacks.
   jwtSecret: process.env.JWT_SECRET || 'dev-secret',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET || 'dev-secret') + ':refresh',
   jwtRefreshSecretExplicit: !!process.env.JWT_REFRESH_SECRET,
@@ -176,6 +177,8 @@ function validateProductionConfig(cfg = module.exports) {
   if (!cfg.isProduction) return { fatal, warnings };
   if (!cfg.jwtSecret || cfg.jwtSecret === 'dev-secret') {
     fatal.push('JWT_SECRET is not set to a strong value in production (the development default is unsafe). Set JWT_SECRET before boot.');
+  } else if (cfg.jwtSecret.length < 32) {
+    fatal.push('JWT_SECRET is shorter than 32 characters in production. Set a strong random value before boot.');
   }
   // F3 — the refresh secret must be independently configured. In production a
   // missing, default, or access-derived refresh secret lets an attacker who
@@ -196,8 +199,12 @@ function validateProductionConfig(cfg = module.exports) {
   } else if (cfg.jwtRefreshSecret.length < 32) {
     warnings.push('JWT_REFRESH_SECRET is shorter than 32 characters');
   }
+  // AUTH_REQUIRED must be explicitly enabled in production. The legacy open
+  // mode (AUTH_REQUIRED=false) leaves every /api/v1 business route unauthenticated
+  // and is only acceptable during the first Owner bootstrap — never in steady-state
+  // production. Refuse to boot rather than silently serve open routes.
   if (!cfg.authRequired) {
-    warnings.push('AUTH_REQUIRED is false in production: all /api/v1 business routes are open. Enable it after the first Owner bootstrap.');
+    fatal.push('AUTH_REQUIRED must be true in production. All /api/v1 business routes require authentication. Set AUTH_REQUIRED=true before boot.');
   }
   if (!cfg.corsOrigins) {
     warnings.push('CORS_ORIGINS is empty in production: CORS is open. Set a comma-separated allowlist unless the API is served same-origin.');

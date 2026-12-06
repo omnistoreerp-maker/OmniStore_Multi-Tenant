@@ -298,6 +298,42 @@ require('./services/platformAdmin.service').ensureSeeded();
 // works out of the box. No-op once the config exists.
 require('./services/marketConfig.service').ensureSeeded();
 
+// P0 — Public route allowlist and global authentication guard.
+// PUBLIC_API_ROUTES are intentionally anonymous even when AUTH_REQUIRED=true.
+// Every other /api/v1 route requires a valid session. Applied before route
+// mounts so it protects every route regardless of mount order.
+const PUBLIC_API_ROUTES = [
+  /^\/api\/v1\/health$/,
+  /^\/api\/v1\/liveness$/,
+  /^\/api\/v1\/ready$/,
+  /^\/api\/v1\/auth\//,
+  /^\/api\/v1\/platform-public(\/|$)/,
+  /^\/api\/v1\/companies-public(\/|$)/,
+  /^\/api\/v1\/platform-integration(\/|$)/,
+  // Public market catalog (read-only, tenant-scoped via requireMarketTenant middleware).
+  /^\/api\/v1\/market\/(products|categories|search|availability|track)(\/|$)/,
+  // Public company catalog (read-only company information).
+  /^\/api\/v1\/companies(\/|$)/,
+  // API key validation (public: validates an API key, an alternative auth mechanism).
+  /^\/api\/v1\/api-keys\/validate$/,
+  // Update manifest (public read-only: reports available updates, no sensitive data).
+  /^\/api\/v1\/update\/manifest$/,
+  // Payments webhook (HMAC-authenticated, not JWT-authenticated).
+  /^\/api\/v1\/payments\/payments\/webhook$/,
+];
+
+function isPublicApiRoute(path) {
+  return PUBLIC_API_ROUTES.some((re) => re.test(path));
+}
+
+app.use('/api/v1', authMiddleware, (req, res, next) => {
+  const url = req.originalUrl || req.url;
+  if (config.authRequired && !isPublicApiRoute(url)) {
+    return requireAuth(req, res, next);
+  }
+  next();
+});
+
 app.use('/api/v1', apiRouter);
 app.use('/api/v1/companies', companyRoutes);
 app.use('/api/v1/update', updateRoutes);
@@ -472,10 +508,10 @@ app.use('/api/v1/tenant/education', attachCenterActor);
 // read-only (least privilege).
 app.use('/api/v1/tenant/education', attachStudentActor);
 
-// Optional route protection (AUTH_REQUIRED=true).
-// Default is OFF: every route stays open exactly as before (legacy behavior).
+// Optional write-role and branch-scope guards (AUTH_REQUIRED=true).
+// The early auth guard above handles authentication for every /api/v1 route.
+// These guards run for all /api/v1 requests regardless of mount order.
 if (config.authRequired) {
-  app.use('/api/v1', requireAuth);
   app.use('/api/v1', scopedWriteRoleGuard('Owner', 'Admin', 'Manager'));
   // Branch isolation enforcement (no-op unless ENABLE_BRANCH_ISOLATION).
   app.use('/api/v1', branchStore.branchScope);
