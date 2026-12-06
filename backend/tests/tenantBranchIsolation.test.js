@@ -264,3 +264,188 @@ describe('Client override defense', () => {
     expect(hasOwn).toBe(true);
   });
 });
+
+describe('Cross-tenant create — persistence verification', () => {
+  test('Tenant A Owner create to tenant-b is rejected AND no record persisted in tenant-b', async () => {
+    // Tenant A owner attempts to create a sale claiming tenant-b
+    const res = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.aowner)
+      .send(salePayload('A-TO-B-CREATE', { tenantId: 'tenant-b' }));
+    expect([400, 403]).toContain(res.statusCode);
+
+    // Verify no record was persisted in tenant-b by listing tenant-b sales
+    const listRes = await request(server.app).get('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.bowner);
+    expect(listRes.statusCode).toBe(200);
+    const invoices = getInvoices(listRes);
+    const hasCrossTenant = invoices.some(s => s.id === 'A-TO-B-CREATE');
+    expect(hasCrossTenant).toBe(false);
+  });
+
+  test('Tenant B Owner create to tenant-a is rejected AND no record persisted in tenant-a', async () => {
+    const res = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.bowner)
+      .send(salePayload('B-TO-A-CREATE', { tenantId: 'tenant-a' }));
+    expect([400, 403]).toContain(res.statusCode);
+
+    const listRes = await request(server.app).get('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.aowner);
+    expect(listRes.statusCode).toBe(200);
+    const invoices = getInvoices(listRes);
+    const hasCrossTenant = invoices.some(s => s.id === 'B-TO-A-CREATE');
+    expect(hasCrossTenant).toBe(false);
+  });
+});
+
+describe('Cross-tenant update/delete — foreign record unchanged verification', () => {
+  test('Tenant A Owner update to Tenant B sale is rejected AND foreign record unchanged', async () => {
+    // Tenant B owner creates a sale
+    const createRes = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.bowner)
+      .send(salePayload('B-FOREIGN-UPDATE'));
+    expect(createRes.statusCode).toBe(201);
+
+    // Capture original total before attempted update
+    const beforeRes = await request(server.app).get('/api/v1/sales/B-FOREIGN-UPDATE')
+      .set('Authorization', 'Bearer ' + tokens.bowner);
+    expect(beforeRes.statusCode).toBe(200);
+    const beforeTotal = beforeRes.body.data.total;
+
+    // Tenant A owner attempts to update tenant B's sale
+    const updateRes = await request(server.app).put('/api/v1/sales/B-FOREIGN-UPDATE')
+      .set('Authorization', 'Bearer ' + tokens.aowner)
+      .send({ total: 9999 });
+    expect([403, 404]).toContain(updateRes.statusCode);
+
+    // Verify foreign record is unchanged
+    const afterRes = await request(server.app).get('/api/v1/sales/B-FOREIGN-UPDATE')
+      .set('Authorization', 'Bearer ' + tokens.bowner);
+    expect(afterRes.statusCode).toBe(200);
+    expect(afterRes.body.data.total).toBe(beforeTotal);
+  });
+
+  test('Tenant B Owner delete of Tenant A sale is rejected AND foreign record still exists', async () => {
+    // Tenant A owner creates a sale
+    const createRes = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.aowner)
+      .send(salePayload('A-FOREIGN-DELETE'));
+    expect(createRes.statusCode).toBe(201);
+
+    // Tenant B owner attempts to delete tenant A's sale
+    const delRes = await request(server.app).delete('/api/v1/sales/A-FOREIGN-DELETE')
+      .set('Authorization', 'Bearer ' + tokens.bowner);
+    expect([403, 404]).toContain(delRes.statusCode);
+
+    // Verify foreign record still exists
+    const getRes = await request(server.app).get('/api/v1/sales/A-FOREIGN-DELETE')
+      .set('Authorization', 'Bearer ' + tokens.aowner);
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.body.data.id).toBe('A-FOREIGN-DELETE');
+  });
+});
+
+describe('Cross-branch create — persistence verification', () => {
+  test('BranchManager A1 create claiming branch A2 is rejected AND no cross-branch record persisted', async () => {
+    const res = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.abma1)
+      .send(salePayload('A1-TO-A2-CREATE', { branchId: 'A2' }));
+    expect([400, 403]).toContain(res.statusCode);
+
+    // Verify no record with branch A2 was persisted by BranchManager A1
+    const listRes = await request(server.app).get('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.abma1);
+    expect(listRes.statusCode).toBe(200);
+    const invoices = getInvoices(listRes);
+    const hasCrossBranch = invoices.some(s => s.id === 'A1-TO-A2-CREATE');
+    expect(hasCrossBranch).toBe(false);
+  });
+
+  test('BranchManager A2 create claiming branch A1 is rejected AND no cross-branch record persisted', async () => {
+    const res = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.abma2)
+      .send(salePayload('A2-TO-A1-CREATE', { branchId: 'A1' }));
+    expect([400, 403]).toContain(res.statusCode);
+
+    const listRes = await request(server.app).get('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.abma2);
+    expect(listRes.statusCode).toBe(200);
+    const invoices = getInvoices(listRes);
+    const hasCrossBranch = invoices.some(s => s.id === 'A2-TO-A1-CREATE');
+    expect(hasCrossBranch).toBe(false);
+  });
+});
+
+describe('Cross-branch update/delete — original record unchanged verification', () => {
+  test('BranchManager A1 update to Branch A2 sale is rejected AND original record unchanged', async () => {
+    // BranchManager A2 creates a sale
+    const createRes = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.abma2)
+      .send(salePayload('A2-FOREIGN-UPDATE'));
+    expect(createRes.statusCode).toBe(201);
+
+    const beforeRes = await request(server.app).get('/api/v1/sales/A2-FOREIGN-UPDATE')
+      .set('Authorization', 'Bearer ' + tokens.abma2);
+    expect(beforeRes.statusCode).toBe(200);
+    const beforeTotal = beforeRes.body.data.total;
+
+    const updateRes = await request(server.app).put('/api/v1/sales/A2-FOREIGN-UPDATE')
+      .set('Authorization', 'Bearer ' + tokens.abma1)
+      .send({ total: 8888 });
+    expect([403, 404]).toContain(updateRes.statusCode);
+
+    const afterRes = await request(server.app).get('/api/v1/sales/A2-FOREIGN-UPDATE')
+      .set('Authorization', 'Bearer ' + tokens.abma2);
+    expect(afterRes.statusCode).toBe(200);
+    expect(afterRes.body.data.total).toBe(beforeTotal);
+  });
+
+  test('BranchManager A1 delete of Branch A2 sale is rejected AND original record still exists', async () => {
+    const createRes = await request(server.app).post('/api/v1/sales')
+      .set('Authorization', 'Bearer ' + tokens.abma2)
+      .send(salePayload('A2-FOREIGN-DELETE'));
+    expect(createRes.statusCode).toBe(201);
+
+    const delRes = await request(server.app).delete('/api/v1/sales/A2-FOREIGN-DELETE')
+      .set('Authorization', 'Bearer ' + tokens.abma1);
+    expect([403, 404]).toContain(delRes.statusCode);
+
+    const getRes = await request(server.app).get('/api/v1/sales/A2-FOREIGN-DELETE')
+      .set('Authorization', 'Bearer ' + tokens.abma2);
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.body.data.id).toBe('A2-FOREIGN-DELETE');
+  });
+});
+
+describe('Second resource type — Purchases cross-tenant isolation', () => {
+  test('Tenant A Owner cannot create a purchase for tenant-b AND no record persisted', async () => {
+    const res = await request(server.app).post('/api/v1/purchases')
+      .set('Authorization', 'Bearer ' + tokens.aowner)
+      .send({ id: 'A-TO-B-PURCHASE', supplierId: 's1', total: 50, tenantId: 'tenant-b' });
+    expect([400, 403]).toContain(res.statusCode);
+
+    const listRes = await request(server.app).get('/api/v1/purchases')
+      .set('Authorization', 'Bearer ' + tokens.bowner);
+    expect(listRes.statusCode).toBe(200);
+    const data = listRes.body.data;
+    const purchases = data && data.purchases ? data.purchases : (Array.isArray(data) ? data : []);
+    const hasCrossTenant = purchases.some(p => p.id === 'A-TO-B-PURCHASE');
+    expect(hasCrossTenant).toBe(false);
+  });
+
+  test('Tenant A Owner cannot read Tenant B purchases', async () => {
+    await request(server.app).post('/api/v1/purchases')
+      .set('Authorization', 'Bearer ' + tokens.bowner)
+      .send({ id: 'B-PURCHASE-1', supplierId: 's1', total: 50 });
+    const res = await request(server.app).get('/api/v1/purchases')
+      .set('Authorization', 'Bearer ' + tokens.aowner);
+    expect(res.statusCode).toBe(200);
+    const data = res.body.data;
+    const purchases = data && data.purchases ? data.purchases : (Array.isArray(data) ? data : []);
+    const hasBPurchase = purchases.some(p => p.id === 'B-PURCHASE-1');
+    expect(hasBPurchase).toBe(false);
+  });
+});
+
+// Test environment classification: isolated file-backed API integration.
+// Uses temporary data directories seeded with fixture users/companies.
+// Does NOT use a live production database or real database integration.

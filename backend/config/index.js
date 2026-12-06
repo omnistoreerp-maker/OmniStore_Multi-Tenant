@@ -197,7 +197,7 @@ function validateProductionConfig(cfg = module.exports) {
   } else if (cfg.jwtRefreshSecret === cfg.jwtSecret) {
     fatal.push('JWT_REFRESH_SECRET must differ from JWT_SECRET. Identical values let one compromised credential mint the other.');
   } else if (cfg.jwtRefreshSecret.length < 32) {
-    warnings.push('JWT_REFRESH_SECRET is shorter than 32 characters');
+    fatal.push('JWT_REFRESH_SECRET is shorter than 32 characters in production. Set a strong random value before boot.');
   }
   // AUTH_REQUIRED must be explicitly enabled in production. The legacy open
   // mode (AUTH_REQUIRED=false) leaves every /api/v1 business route unauthenticated
