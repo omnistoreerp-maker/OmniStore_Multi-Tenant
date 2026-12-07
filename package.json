@@ -2,7 +2,7 @@
   "name": "omnistore-multi-tenant",
   "version": "1.0.0",
   "private": true,
-  "description": "DigiTronics/OmniStore ERP \u2014 one command runs the whole application: Express backend API + static frontend (see DEPLOYMENT.md)",
+  "description": "DigiTronics/OmniStore ERP — one command runs the whole application: Express backend API + static frontend (see DEPLOYMENT.md)",
   "engines": {
     "node": ">=18"
   },
@@ -21,7 +21,7 @@
     "test:edu": "node platform/education/education.test.cjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "supertest": "^7.2.2"
   }
 }
