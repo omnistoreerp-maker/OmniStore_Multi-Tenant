@@ -15,8 +15,8 @@
 |----------|-------|
 | Application Code Tested SHA | N/A (no OmniStore application code in this worktree) |
 | OFBiz Tested SHA | `ef25fc77bbf00e28dcb1768090ce613548b7e961` |
-| PR Head SHA (OmniStore) | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
-| Documentation Commit SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| PR Head SHA (OmniStore) | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
+| Documentation Commit SHA | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
 
 ---
 

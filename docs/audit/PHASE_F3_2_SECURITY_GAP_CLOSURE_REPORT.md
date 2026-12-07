@@ -12,10 +12,10 @@
 
 | SHA Type | Value |
 |----------|-------|
-| Application Code Tested SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| Application Code Tested SHA | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
 | OFBiz Tested SHA | `ef25fc77bbf00e28dcb1768090ce613548b7e961` |
-| PR Head SHA (OmniStore) | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
-| Documentation Commit SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| PR Head SHA (OmniStore) | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
+| Documentation Commit SHA | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
 | Base SHA | `b48d23a4df2088819e5eda8ed5367c0872ceb0ab` |
 
 ---
@@ -46,14 +46,14 @@
 
 | Status | Count |
 |--------|-------|
-| CLOSED | 13 |
+| CLOSED | 14 |
 | PARTIALLY CLOSED | 0 |
 | OPEN | 0 |
 | NOT VERIFIED | 1 |
 
-**Total gaps addressed: 15 — S5 NOT VERIFIED (symlink test could not execute on Windows environment)**
+**Total gaps addressed: 15 — 14 CLOSED / 1 NOT VERIFIED (S5)**
 
-**Closure status summary:** 13/15 gaps CLOSED with corresponding tests passing. 1 gap (S5) is NOT VERIFIED — symlink test could not execute on Windows without Administrator/Developer Mode; POSIX symlink creation verified working but full OFBiz test could not be run (no Java 25 on WSL).
+**Closure status summary:** 14/15 gaps CLOSED with corresponding tests passing. 1 gap (S5) is NOT VERIFIED — symlink test could not execute on Windows without Administrator/Developer Mode; POSIX symlink creation verified working but full OFBiz test could not be run (no Java 25 on WSL).
 
 1 gap NOT VERIFIED remains: S5.
 
@@ -61,7 +61,7 @@
 
 ## Evidence References
 
-- CI run: https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/actions/runs/47800359954 (all 8 checks pass on head SHA `31ab3e8f735726bea4c9cf8a10e0e928265757d6`)
-- Backend test results: 286 suites / 5,164 tests / 0 failed / 12 skipped (on `feature/omni-release-app-remediation`, SHA `31ab3e8f73`)
+- CI run: https://github.com/omnistoreerp-maker/OmniStore_Multi-Tenant/actions/runs/47802869376 (all 8 checks pass on head SHA `944ce6f5a6310a3eace5288f3a8e985378fbb331`)
+- Backend test results: 286 suites / 5,164 tests / 0 failed / 12 skipped (on `feature/omni-release-app-remediation`, SHA `944ce6f5a6`)
 - OFBiz security tests: 37 tests / 36 passed / 1 failed (Windows symlink environmental limitation, not security-related)
 - OFBiz full regression: 1,082 tests / 1,078 passed / 4 failed (NOT VERIFIED as pre-existing — baseline comparison not executed)

@@ -12,10 +12,10 @@
 
 | SHA Type | Value |
 |----------|-------|
-| Application Code Tested SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| Application Code Tested SHA | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
 | OFBiz Tested SHA | N/A |
-| PR Head SHA (OmniStore) | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
-| Documentation Commit SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| PR Head SHA (OmniStore) | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
+| Documentation Commit SHA | `944ce6f5a6310a3eace5288f3a8e985378fbb331` |
 | Base SHA | `b48d23a4df2088819e5eda8ed5367c0872ceb0ab` |
 
 ---
