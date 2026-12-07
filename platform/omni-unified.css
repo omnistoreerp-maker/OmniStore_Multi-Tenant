@@ -1199,6 +1199,18 @@ html[data-omni-ui][data-omni-page="index"] textarea {
   color: var(--omni-text-primary);
 }
 
+html[data-omni-ui][data-omni-page="index"] .social-btn.google {
+  width: auto;
+  min-width: 180px;
+  height: 40px;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-size: 0.9rem;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: visible;
+}
+
 html[data-omni-ui][data-omni-page="index"] input:focus,
 html[data-omni-ui][data-omni-page="index"] select:focus,
 html[data-omni-ui][data-omni-page="index"] textarea:focus {
