@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-omni-section="main" data-omni-tone="light" data-omni-ui>
+<html lang="ar" dir="rtl" data-omni-section="main" data-omni-tone="light" data-omni-ui data-omni-page="index">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -14,7 +14,6 @@
 <link rel="apple-touch-icon" href="icons/digitronics-icon-192.svg">
 <link rel="stylesheet" href="platform/omni-design.css">
 <link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
-<link rel="stylesheet" href="platform/omni-unified.css">
 <script src="platform/omni-i18n.js"></script>
 <script src="platform/i18n/index.dict.js"></script>
 <script src="platform/google-link.js?v=20261014"></script>
@@ -1360,6 +1359,7 @@ window.DIGITRONICS_SUPABASE = window.DIGITRONICS_SUPABASE || {
 <script src="./services/goLive/goLiveUi.js">
 
 </script>
+<link rel="stylesheet" href="platform/omni-unified.css">
 </head>
 <body>
 
@@ -22391,7 +22391,8 @@ function printOpsDailyCloseReport() {
           th, td { border:1px solid #ccc; padding:8px; font-size:13px; text-align:right; }
           th { background:#f2f4f7; }
         </style>
-      </head>
+<link rel="stylesheet" href="platform/omni-unified.css">
+</head>
       <body>
         <h2>تقرير الإغلاق اليومي</h2>
         <div class="meta">تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')}</div>
