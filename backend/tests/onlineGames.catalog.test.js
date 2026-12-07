@@ -286,7 +286,7 @@ describe('license attribution page', () => {
   );
 
   test('the page exists and is a document of this section', () => {
-    expect(LICENSES_HTML).toMatch(/<html lang="ar" dir="rtl" data-omni-section="online-games">/);
+    expect(LICENSES_HTML).toMatch(/<html lang="ar" dir="rtl" data-omni-section="online-games" data-omni-ui>/);
     expect(LICENSES_HTML).toMatch(/<meta charset="UTF-8">/);
     expect(LICENSES_HTML).toContain('assets/online-games.css');
     expect(LICENSES_HTML).toContain('../platform/omni-i18n.js');
