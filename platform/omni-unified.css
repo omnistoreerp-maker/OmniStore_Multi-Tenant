@@ -1143,3 +1143,103 @@
   color: inherit;
   text-decoration: none;
 }
+/* ============================================================
+   LEGACY COMPONENT COMPATIBILITY BRIDGE â€” INDEX PAGE ONLY
+   Scoped to html[data-omni-page="index"] so other pages unaffected.
+   Maps legacy class names to unified tokens (no !important).
+   ============================================================ */
+
+html[data-omni-ui][data-omni-page="index"] {
+  --bg: var(--omni-bg);
+  --surface: var(--omni-surface);
+  --surface2: var(--omni-surface-alt);
+  --border: #e2e8f0;
+  --text: var(--omni-text-primary);
+  --text2: var(--omni-text-secondary);
+  --muted: var(--omni-text-muted);
+  --accent: var(--omni-primary);
+  --accent2: var(--omni-primary-hover);
+  font-family: var(--omni-font);
+}
+
+html[data-omni-ui][data-omni-page="index"] body {
+  background: var(--omni-bg);
+  color: var(--omni-text-primary);
+  font-family: var(--omni-font);
+}
+
+html[data-omni-ui][data-omni-page="index"] .btn.btn-primary,
+html[data-omni-ui][data-omni-page="index"] button.btn-primary {
+  background: var(--omni-primary);
+  color: var(--omni-text-inverse);
+  border: 1px solid var(--omni-primary);
+  border-radius: 8px;
+  font-family: var(--omni-font);
+  font-weight: var(--omni-weight-semibold);
+}
+
+html[data-omni-ui][data-omni-page="index"] .btn.btn-primary:hover {
+  background: var(--omni-primary-hover);
+}
+
+html[data-omni-ui][data-omni-page="index"] .card,
+html[data-omni-ui][data-omni-page="index"] .d6-kpi-card {
+  background: var(--omni-surface);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+
+html[data-omni-ui][data-omni-page="index"] input,
+html[data-omni-ui][data-omni-page="index"] select,
+html[data-omni-ui][data-omni-page="index"] textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: var(--omni-font);
+  color: var(--omni-text-primary);
+}
+
+html[data-omni-ui][data-omni-page="index"] .login-social {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+html[data-omni-ui][data-omni-page="index"] .social-btn.google {
+  width: auto;
+  min-width: 0;
+  height: 40px;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-size: 0.9rem;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: visible;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  html[data-omni-ui][data-omni-page="index"] .login-social {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html[data-omni-ui][data-omni-page="index"] .social-btn.google {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+
+html[data-omni-ui][data-omni-page="index"] input:focus,
+html[data-omni-ui][data-omni-page="index"] select:focus,
+html[data-omni-ui][data-omni-page="index"] textarea:focus {
+  border-color: var(--omni-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--omni-primary-light);
+}
