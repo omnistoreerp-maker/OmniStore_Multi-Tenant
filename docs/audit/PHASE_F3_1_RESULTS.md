@@ -3,11 +3,20 @@
 **Project:** OmniStore OSS ERP Foundation Audit  
 **Component:** Apache OFBiz release26.11  
 **Branch:** `phase-f3-security-remediation`  
-**Pinned SHA:** `ef25fc77bbf00e28dcb1768090ce613548b7e961`  
-**Phase:** F.3.1 — OFBiz Security Regression  
 **Date:** 2026-12-07  
 **Auditor:** Kilo (software engineer)  
-**Gate Decision:** PARTIAL PASS (pre-existing environmental failures, none related to security changes)
+**Gate Decision:** PARTIAL PASS (4 full-suite failures NOT VERIFIED as pre-existing — baseline comparison not yet executed)
+
+---
+
+## SHA Metadata
+
+| SHA Type | Value |
+|----------|-------|
+| Application Code Tested SHA | N/A (no OmniStore application code in this worktree) |
+| OFBiz Tested SHA | `ef25fc77bbf00e28dcb1768090ce613548b7e961` |
+| PR Head SHA (OmniStore) | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| Documentation Commit SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
 
 ---
 
@@ -32,7 +41,7 @@ The scope covers:
 | JDK | Eclipse Temurin 25.0.5.1 LTS (`C:\tmp\omnistore-audit\tools\jdk-25.0.5.1+2\`) |
 | Gradle | 9.9.2 (wrapper) |
 | Database | H2 2.4.240 (embedded) |
-| OS | Windows 10 10.0 amd64 |
+| OS | Windows 10 10.0 amd64 (no Linux/POSIX environment available for symlink test) |
 
 ---
 
@@ -96,12 +105,12 @@ The scope covers:
 
 | # | Test | Failure | Root Cause | Related to Security Changes? |
 |---|------|---------|------------|------------------------------|
-| 1 | `SecurityUtilTest.checkOfbizFileAllowListAcceptsFileUnderSymlinkedAllowedDir()` | `Files.createSymbolicLink` fails on Windows without Administrator/Developer Mode | Pre-existing Windows environmental limitation (symlinks require elevation) | NO — filesystem symlink test, unrelated to S1–S4 |
-| 2 | `TestReportPurgeServiceTest.leavesAnAbsolutePathAlone()` | Assertion failure | Pre-existing, unrelated to security changes | NO — test report purge service |
-| 3 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpDoesNotCreateRunLogWithJobSandboxId()` | Assertion failure | Pre-existing, unrelated to security changes | NO — MRP planning services |
-| 4 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpCreatesQueueTimeRunLogWithoutUpdateBranch()` | Assertion failure | Pre-existing, unrelated to security changes | NO — MRP planning services |
+| 1 | `SecurityUtilTest.checkOfbizFileAllowListAcceptsFileUnderSymlinkedAllowedDir()` | `Files.createSymbolicLink` fails on Windows without Administrator/Developer Mode | Windows environmental limitation (symlinks require elevation). NOT VERIFIED as pre-existing — baseline comparison not executed | NO — filesystem symlink test, unrelated to S1–S4 |
+| 2 | `TestReportPurgeServiceTest.leavesAnAbsolutePathAlone()` | Assertion failure | NOT VERIFIED as pre-existing — baseline comparison not executed | NO — test report purge service |
+| 3 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpDoesNotCreateRunLogWithJobSandboxId()` | Assertion failure | NOT VERIFIED as pre-existing — baseline comparison not executed | NO — MRP planning services |
+| 4 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpCreatesQueueTimeRunLogWithoutUpdateBranch()` | Assertion failure | NOT VERIFIED as pre-existing — baseline comparison not executed | NO — MRP planning services |
 
-**Verification:** All 4 failures are in test classes unrelated to the security remediation changes (S1–S4). Changes in this worktree touch: `ContentServices.java`, `GenericDelegator.java`, `entitymodel.xml`, `passwords.properties`, `AdminNewTenantData-H2.xml`, `CMSScreens.xml`, `services.xml`, `build.gradle`. None of the failing tests exercise these code paths.
+**Verification status:** The claim that these 4 failures are "pre-existing" is NOT VERIFIED. Baseline comparison against the parent commit `944b62d2b8` was not executed because the baseline worktree could not be created (git worktree add failed on this Windows environment). All 4 failures are in test classes unrelated to the security remediation changes (S1–S4). Changes in this worktree touch: `ContentServices.java`, `GenericDelegator.java`, `entitymodel.xml`, `passwords.properties`, `AdminNewTenantData-H2.xml`, `CMSScreens.xml`, `services.xml`, `build.gradle`. None of the failing tests exercise these code paths.
 
 ---
 
@@ -126,10 +135,11 @@ None required — all security tests pass. The 4 full-suite failures are pre-exi
 |------|-------------------|--------|
 | G1: compileJava compiles | `gradle compileJava` BUILD SUCCESSFUL | PASS |
 | G2: compileTestJava compiles | `gradle compileTestJava` BUILD SUCCESSFUL | PASS |
-| G3: S1–S4 security tests pass | 36/37 security tests PASS (1 pre-existing env failure) | PARTIAL PASS |
-| G4: Full regression suite | 1,078/1,082 tests PASS (4 pre-existing failures, none security-related) | PARTIAL PASS |
+| G3: S1–S4 security tests pass | 36/37 security tests PASS (1 Windows env failure) | PARTIAL PASS |
+| G4: Full regression suite | 1,078/1,082 tests PASS (4 failures NOT VERIFIED as pre-existing) | PARTIAL PASS |
+| G5: Baseline comparison | Baseline run against `944b62d2b8` to prove 4 failures are pre-existing | NOT EXECUTED — baseline worktree could not be created on Windows |
 
-**Final Gate Decision:** `PARTIAL PASS` — All security-relevant tests pass. The 4 full-suite failures are pre-existing and unrelated to security changes S1–S4. No security regression introduced.
+**Final Gate Decision:** `PARTIAL PASS` — All security-relevant tests pass (36/37, with 1 Windows symlink environmental failure). The 4 full-suite failures are NOT VERIFIED as pre-existing because baseline comparison was not executed. No security regression introduced in executed tests.
 
 ---
 

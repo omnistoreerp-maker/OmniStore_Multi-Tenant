@@ -3,10 +3,20 @@
 **Project:** OmniStore OSS ERP Foundation Audit  
 **Component:** OmniStore Multi-Tenant backend  
 **Branch:** `feature/omni-release-app-remediation`  
-**Head SHA:** `76014f18b8d3165dd2b14ae7baecfa8e46308b8e`  
-**Base SHA:** `b48d23a4df2088819e5eda8ed5367c0872ceb0ab`  
 **Date:** 2026-12-07  
 **Auditor:** Kilo (software engineer)
+
+---
+
+## SHA Metadata
+
+| SHA Type | Value |
+|----------|-------|
+| Application Code Tested SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| OFBiz Tested SHA | N/A |
+| PR Head SHA (OmniStore) | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| Documentation Commit SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| Base SHA | `b48d23a4df2088819e5eda8ed5367c0872ceb0ab` |
 
 ---
 

@@ -3,9 +3,19 @@
 **Project:** OmniStore OSS ERP Foundation Audit  
 **Component:** Apache OFBiz release26.11  
 **Branch:** `phase-f3-security-remediation`  
-**Pinned SHA:** `ef25fc77bbf00e28dcb1768090ce613548b7e961`  
 **Date:** 2026-12-07  
 **Auditor:** Kilo (software engineer)
+
+---
+
+## SHA Metadata
+
+| SHA Type | Value |
+|----------|-------|
+| Application Code Tested SHA | N/A |
+| OFBiz Tested SHA | `ef25fc77bbf00e28dcb1768090ce613548b7e961` |
+| PR Head SHA (OmniStore) | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
+| Documentation Commit SHA | `31ab3e8f735726bea4c9cf8a10e0e928265757d6` |
 
 ---
 
@@ -19,7 +29,7 @@
 | OFBIZ-SEC-04 | `AuthenticationResourceMfaFailClosedTests` | S3 — Auth Resource fails closed on MFA policy error | Unit | `gradle test --tests "org.apache.ofbiz.ws.rs.resources.AuthenticationResourceMfaFailClosedTests"` | 2/2 PASS | `build/reports/tests/test/index.html` | `ef25fc77bb` | PASS |
 | OFBIZ-SEC-05 | `TenantDataSourceSecretProviderRuntimeTest` | S4 — Tenant DataSource Secret Provider fail-closed key resolution | Unit | `gradle test --tests "org.apache.ofbiz.base.secret.TenantDataSourceSecretProviderRuntimeTest"` | 9/9 PASS | `build/reports/tests/test/index.html` | `ef25fc77bb` | PASS |
 | OFBIZ-SEC-06 | `SecurityUtilTest` | S1–S4 — File allowlist + multi-level admin permissions | Unit | `gradle test --tests "org.apache.ofbiz.security.SecurityUtilTest"` | 6/7 PASS (1 env failure) | `build/reports/tests/test/index.html` | `ef25fc77bb` | PARTIAL PASS |
-| OFBIZ-REG-01 | Full OFBiz unit suite | Overall regression | Regression | `gradle test` | 1,078/1,082 PASS (4 pre-existing failures) | `build/reports/tests/test/index.html` | `ef25fc77bb` | PARTIAL PASS |
+| OFBIZ-REG-01 | Full OFBiz unit suite | Overall regression | Regression | `gradle test` | 1,078/1,082 PASS (4 failures NOT VERIFIED as pre-existing) | `build/reports/tests/test/index.html` | `ef25fc77bb` | PARTIAL PASS |
 | OFBIZ-REG-02 | `compileJava` | Source compilation | Build | `gradle compileJava` | BUILD SUCCESSFUL | Gradle output | `ef25fc77bb` | PASS |
 | OFBIZ-REG-03 | `compileTestJava` | Test source compilation | Build | `gradle compileTestJava` | BUILD SUCCESSFUL | Gradle output | `ef25fc77bb` | PASS |
 
@@ -29,10 +39,10 @@
 
 | Test ID | Test Name | Failure Message | Root Cause | Disposition |
 |---------|-----------|-----------------|------------|-------------|
-| OFBIZ-SEC-06 | `SecurityUtilTest.checkOfbizFileAllowListAcceptsFileUnderSymlinkedAllowedDir()` | `Files.createSymbolicLink` throws on Windows | Windows requires Administrator or Developer Mode to create symlinks | Pre-existing environmental limitation; NOT a security regression |
-| OFBIZ-REG-01 | `TestReportPurgeServiceTest.leavesAnAbsolutePathAlone()` | Assertion failure | Pre-existing, unrelated to security changes | NOT VERIFIED as regression cause; outside S1–S4 scope |
-| OFBIZ-REG-01 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpDoesNotCreateRunLogWithJobSandboxId()` | Assertion failure | Pre-existing, unrelated to security changes | NOT VERIFIED as regression cause; outside S1–S4 scope |
-| OFBIZ-REG-01 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpCreatesQueueTimeRunLogWithoutUpdateBranch()` | Assertion failure | Pre-existing, unrelated to security changes | NOT VERIFIED as regression cause; outside S1–S4 scope |
+| OFBIZ-SEC-06 | `SecurityUtilTest.checkOfbizFileAllowListAcceptsFileUnderSymlinkedAllowedDir()` | `Files.createSymbolicLink` throws on Windows | Windows requires Administrator or Developer Mode to create symlinks | NOT VERIFIED as pre-existing (baseline comparison not executed) |
+| OFBIZ-REG-01 | `TestReportPurgeServiceTest.leavesAnAbsolutePathAlone()` | Assertion failure | NOT VERIFIED as pre-existing — baseline comparison not executed | NOT VERIFIED as regression cause; outside S1–S4 scope |
+| OFBIZ-REG-01 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpDoesNotCreateRunLogWithJobSandboxId()` | Assertion failure | NOT VERIFIED as pre-existing — baseline comparison not executed | NOT VERIFIED as regression cause; outside S1–S4 scope |
+| OFBIZ-REG-01 | `MrpPlanningServicesTests.testCreateMrpRunLogAndTrackerBeforeQueueingMrpCreatesQueueTimeRunLogWithoutUpdateBranch()` | Assertion failure | NOT VERIFIED as pre-existing — baseline comparison not executed | NOT VERIFIED as regression cause; outside S1–S4 scope |
 
 ---
 
