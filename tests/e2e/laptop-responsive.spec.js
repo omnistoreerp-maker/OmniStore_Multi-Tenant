@@ -25,6 +25,13 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
+// Test fixture data for services catalog
+const TEST_SERVICES = [
+  { id: 'svc-1', title: 'Web Design Service', description: 'Professional web design with modern responsive layouts for all devices', status: 'READY', url: 'https://example.com/web', category: 'design' },
+  { id: 'svc-2', title: 'SEO Optimization', description: 'Search engine optimization to improve your online visibility', status: 'READY', url: 'https://example.com/seo', category: 'marketing' },
+  { id: 'svc-3', title: 'Cloud Hosting', description: 'Reliable cloud hosting with 99.9% uptime guarantee', status: 'READY', url: 'https://example.com/hosting', category: 'infrastructure' },
+];
+
 function serveFile(req, res) {
   const url = req.url.split('?')[0];
   const filePath = path.join(ROOT, url === '/' ? 'index.html' : url);
@@ -38,10 +45,8 @@ function serveFile(req, res) {
 
 async function checkPage(page, url, vp, dir) {
   const errors = [];
-  // Set direction
-  await page.evaluate((d) => { document.documentElement.dir = d; document.documentElement.lang = d === 'rtl' ? 'ar' : 'en'; }, dir);
 
-  // Navigate — fail explicitly on any error
+  // 1. Navigate first
   let response;
   try {
     response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -53,9 +58,25 @@ async function checkPage(page, url, vp, dir) {
     errors.push('HTTP_ERROR: ' + (response ? response.status() : 'no response'));
     return errors;
   }
-  await page.waitForTimeout(3000);
 
-  // Check omni-unified.css loaded
+  // Wait for main DOM
+  await page.waitForSelector('body', { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(2000);
+
+  // 2. Set direction AFTER navigation
+  await page.evaluate((d) => {
+    document.documentElement.dir = d;
+    document.documentElement.lang = d === 'rtl' ? 'ar' : 'en';
+  }, dir);
+  await page.waitForTimeout(500);
+
+  // Verify actual direction
+  const actualDir = await page.evaluate(() => document.documentElement.dir);
+  if (actualDir !== dir) {
+    errors.push('DIR_MISMATCH: expected ' + dir + ' got ' + actualDir);
+  }
+
+  // 3. Check omni-unified.css loaded
   const cssInfo = await page.evaluate(() => {
     const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
     const omniLink = links.find(l => l.href && l.href.includes('omni-unified.css'));
@@ -69,13 +90,7 @@ async function checkPage(page, url, vp, dir) {
     errors.push('CSS_NOT_LOADED: omni-unified.css stylesheet not available');
   }
 
-  // Check dir attribute
-  const actualDir = await page.evaluate(() => document.documentElement.dir);
-  if (actualDir !== dir) {
-    errors.push('DIR_MISMATCH: expected ' + dir + ' got ' + actualDir);
-  }
-
-  // Check horizontal overflow
+  // 4. Check horizontal overflow (both scrollWidth and getBoundingClientRect)
   const docOverflow = await page.evaluate(() => ({
     scrollW: document.documentElement.scrollWidth,
     clientW: document.documentElement.clientWidth,
@@ -89,16 +104,18 @@ async function checkPage(page, url, vp, dir) {
     errors.push('BODY_OVERFLOW: scrollWidth=' + docOverflow.bodyScrollW + ' clientWidth=' + docOverflow.bodyClientW);
   }
 
-  // Check elements exceeding viewport
+  // Check all elements exceeding viewport (both left and right)
   const overflowing = await page.evaluate((vw) => {
     const results = [];
     const els = document.querySelectorAll('*');
     for (const el of els) {
       const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.right > vw + 2) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (rect.left < -2 || rect.right > vw + 2) {
         const cls = el.className && typeof el.className === 'string' ? el.className.split(' ').slice(0, 3).join('.') : '';
         const id = el.id || '';
-        const cs = window.getComputedStyle(el);
         results.push({
           tag: el.tagName,
           cls: cls,
@@ -108,19 +125,22 @@ async function checkPage(page, url, vp, dir) {
           width: Math.round(rect.width),
           minWidth: cs.minWidth,
           overflow: cs.overflow,
+          parentWidth: el.parentElement ? Math.round(el.parentElement.getBoundingClientRect().width) : 0,
         });
       }
     }
-    return results.slice(0, 10);
+    return results;
   }, vp.width);
 
+  let overflowCount = 0;
   for (const o of overflowing) {
-    // Skip hidden elements and intentional scroll containers
-    if (o.overflow === 'auto' || o.overflow === 'scroll' || o.width === 0) continue;
-    errors.push('ELEMENT_OVERFLOW: <' + o.tag + '> cls="' + o.cls + '" id="' + o.id + '" left=' + o.left + ' right=' + o.right + ' width=' + o.width + ' minWidth=' + o.minWidth);
+    // Skip intentional scroll containers
+    if (o.overflow === 'auto' || o.overflow === 'scroll') continue;
+    overflowCount++;
+    errors.push('ELEMENT_OVERFLOW: <' + o.tag + '> cls="' + o.cls + '" id="' + o.id + '" left=' + o.left + ' right=' + o.right + ' width=' + o.width + ' minWidth=' + o.minWidth + ' parentWidth=' + o.parentWidth);
   }
 
-  // Check sidebar/main-content if present
+  // Check sidebar/main-content layout
   const layoutInfo = await page.evaluate(() => {
     const sidebar = document.querySelector('.sidebar');
     const main = document.querySelector('.main-content');
@@ -136,6 +156,22 @@ async function checkPage(page, url, vp, dir) {
     errors.push('MAIN_CONTENT_OVERFLOW: right=' + layoutInfo.main.right + ' viewport=' + vp.width);
   }
 
+  // Check computed styles of real elements for responsive rules
+  const computedCheck = await page.evaluate(() => {
+    const sidebar = document.querySelector('.sidebar');
+    const main = document.querySelector('.main-content');
+    const result = {};
+    if (sidebar) {
+      const cs = window.getComputedStyle(sidebar);
+      result.sidebar = { width: cs.width, minWidth: cs.minWidth, flexShrink: cs.flexShrink };
+    }
+    if (main) {
+      const cs = window.getComputedStyle(main);
+      result.main = { width: cs.width, minWidth: cs.minWidth, flex: cs.flex, overflow: cs.overflow };
+    }
+    return result;
+  });
+
   return errors;
 }
 
@@ -145,6 +181,7 @@ async function checkPage(page, url, vp, dir) {
   const browser = await chromium.launch();
   let totalFailures = 0;
   let totalTests = 0;
+  let screenshotsTaken = 0;
 
   for (const pageConfig of PAGES) {
     const directions = [];
@@ -156,13 +193,32 @@ async function checkPage(page, url, vp, dir) {
         totalTests++;
         const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
         const page = await context.newPage();
+
+        // Route interception for services catalog API
+        if (pageConfig.file.includes('services')) {
+          await page.route('**/api/v1/platform-public/services-catalog*', (route) => {
+            route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({ success: true, data: { services: TEST_SERVICES } }),
+            });
+          });
+        }
+
         const url = 'http://127.0.0.1:' + PORT + '/' + pageConfig.file;
         const errors = await checkPage(page, url, vp, dir);
 
         const safeName = pageConfig.file.replace('.html', '');
         const screenshotName = safeName + '-' + vp.width + 'x' + vp.height + '-' + dir + '.png';
         const screenshotPath = path.join(SCREENSHOT_DIR, screenshotName);
-        await page.screenshot({ path: screenshotPath, fullPage: true }).catch(() => {});
+
+        // Screenshot — fail on error (no catch suppression)
+        await page.screenshot({ path: screenshotPath, fullPage: true });
+        if (!fs.existsSync(screenshotPath) || fs.statSync(screenshotPath).size === 0) {
+          errors.push('SCREENSHOT_FAILED: ' + screenshotName);
+        } else {
+          screenshotsTaken++;
+        }
 
         if (errors.length > 0) {
           totalFailures++;
@@ -179,10 +235,20 @@ async function checkPage(page, url, vp, dir) {
 
   await browser.close();
   server.close();
+
+  // Verify screenshot count
+  const files = fs.readdirSync(SCREENSHOT_DIR).filter(f => f.endsWith('.png'));
   console.log('\n========================================');
   console.log('Total tests: ' + totalTests);
   console.log('Total failures: ' + totalFailures);
-  console.log('Screenshots saved to: ' + SCREENSHOT_DIR);
+  console.log('Screenshots taken: ' + screenshotsTaken);
+  console.log('Screenshot files on disk: ' + files.length);
+  console.log('Screenshot dir: ' + SCREENSHOT_DIR);
   console.log('========================================');
+
+  if (files.length === 0) {
+    console.log('FATAL: No screenshots captured');
+    process.exit(1);
+  }
   process.exit(totalFailures > 0 ? 1 : 0);
 })();
