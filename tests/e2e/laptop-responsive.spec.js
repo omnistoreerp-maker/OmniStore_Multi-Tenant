@@ -252,9 +252,9 @@ async function runAuthenticatedTests() {
       await page.waitForTimeout(2000);
 
       // Fill login form
-      await page.fill('input[name="username"], input[type="text"]', role.username).catch(() => {});
-      await page.fill('input[name="password"], input[type="password"]', role.password).catch(() => {});
-      await page.click('button[type="submit"], button:has-text("Login"), button:has-text("Sign in")').catch(() => {});
+      await page.fill('#loginUser', role.username);
+      await page.fill('#loginPass', role.password);
+      await page.click('#loginBtn');
       await page.waitForTimeout(3000);
 
       // Check if we reached the expected page
@@ -269,9 +269,13 @@ async function runAuthenticatedTests() {
       }
 
       // Verify sidebar and main content exist
-      const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar'));
-      const hasMain = await page.evaluate(() => !!document.querySelector('.main-content'));
-      if (!hasSidebar || !hasMain) {
+      const hasSidebar = await page.evaluate(() => !!document.querySelector('.os-sidebar'));
+      const hasMain = await page.evaluate(() => !!document.querySelector('.os-main'));
+      const hasTopbar = await page.evaluate(() => { const el = document.querySelector('.os-topbar'); return !!el && el.getBoundingClientRect().width > 0; });
+      const hasHero = await page.evaluate(() => !!document.querySelector('.hero-section'));
+      const kpiCardCount = await page.evaluate(() => document.querySelectorAll('.kpi-card').length);
+      const hasLogout = await page.evaluate(() => !!document.querySelector('#logoutBtn'));
+      if (!hasTopbar || !hasMain || kpiCardCount === 0) {
         console.log('FAIL | ' + role.label + ' auth @ ' + vp.name + ' | missing sidebar=' + hasSidebar + ' main=' + hasMain);
         authFailures++;
         await context.close();
