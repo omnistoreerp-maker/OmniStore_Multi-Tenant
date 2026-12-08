@@ -737,8 +737,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page16.waitForTimeout(500);
     check('Mobile sidebar visible after menu click', await sidebar.isVisible());
     check('Mobile overlay visible after menu click', await overlay.isVisible());
-    // Close by clicking overlay on the right side (not covered by sidebar which is on left in RTL)
-    await page16.mouse.click(320, 400);
+    // Close by clicking the overlay element directly
+    await overlay.click();
     await page16.waitForTimeout(500);
     check('Mobile sidebar hidden after overlay click', !await sidebar.isVisible());
     await page16.close();
