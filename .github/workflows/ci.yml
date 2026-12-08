@@ -393,6 +393,8 @@ jobs:
         run: cd tests/e2e && npx playwright install chromium
       - name: Run Commercial ERP E2E
         run: cd tests/e2e && node commercial-erp-e2e.js
+      - name: Playwright - Laptop responsive acceptance
+        run: cd tests/e2e && node laptop-responsive.spec.js
       - name: Upload screenshot artifacts
         uses: actions/upload-artifact@v4
         if: always()
