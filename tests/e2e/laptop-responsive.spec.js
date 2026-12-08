@@ -37,9 +37,9 @@ const TEST_SERVICES = [
 ];
 
 const TEST_PRIVATE_SERVICES = [
-  { id: 'psvc-1', name: { ar: 'تصميم مواقع', en: 'Web Design' }, description: { ar: 'تصميم مواقع احترافي', en: 'Professional web design' }, scope: 'commercial', status: 'READY', destination: 'https://example.com/web', category: 'commercial' },
-  { id: 'psvc-2', name: { ar: 'تحسين SEO', en: 'SEO Optimization' }, description: { ar: 'تحسين محركات البحث', en: 'Search engine optimization' }, scope: 'commercial', status: 'READY', destination: 'https://example.com/seo', category: 'commercial' },
-  { id: 'psvc-3', name: { ar: 'استضافة سحابية', en: 'Cloud Hosting' }, description: { ar: 'استضافة سحابية موثوقة', en: 'Reliable cloud hosting' }, scope: 'education', status: 'READY', destination: 'https://example.com/hosting', category: 'education' },
+  { id: 'psvc-1', name: { ar: 'تصميم مواقع', en: 'Web Design' }, description: { ar: 'تصميم مواقع احترافي', en: 'Professional web design' }, scope: 'tenant', status: 'READY', destination: 'https://example.com/web', category: 'commercial' },
+  { id: 'psvc-2', name: { ar: 'تحسين SEO', en: 'SEO Optimization' }, description: { ar: 'تحسين محركات البحث', en: 'Search engine optimization' }, scope: 'tenant', status: 'READY', destination: 'https://example.com/seo', category: 'commercial' },
+  { id: 'psvc-3', name: { ar: 'استضافة سحابية', en: 'Cloud Hosting' }, description: { ar: 'استضافة سحابية موثوقة', en: 'Reliable cloud hosting' }, scope: 'tenant', status: 'READY', destination: 'https://example.com/hosting', category: 'education' },
 ];
 
 // ============================================================
