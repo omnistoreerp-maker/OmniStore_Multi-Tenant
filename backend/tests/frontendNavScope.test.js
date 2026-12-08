@@ -40,7 +40,7 @@ describe('Module Business Type Filtering (Issue #1 Regression)', () => {
       expect(registryCode).not.toMatch(/repairs[\s\S]*?businessTypes:\s*allBusinesses/);
     });
 
-    it('should have playstation module disabled by default via defaultSettings', () => {
+    it('should have playstation module enabled by default via defaultSettings', () => {
       const registryCode = require('fs').readFileSync(
         require('path').join(__dirname, '../../services/modulePlatform/moduleRegistry.js'),
         'utf8'
@@ -48,7 +48,7 @@ describe('Module Business Type Filtering (Issue #1 Regression)', () => {
       
       const playstationSection = registryCode.match(/playstation:\s*module\(\{[\s\S]*?\}\)/);
       expect(playstationSection).toBeTruthy();
-      expect(playstationSection[0]).toMatch(/defaultSettings:\s*\{[\s\S]*?engineEnabled:\s*false/);
+      expect(playstationSection[0]).toMatch(/defaultSettings:\s*\{[\s\S]*?engineEnabled:\s*true/);
     });
 
     it('should have car_rental module disabled by default via defaultSettings', () => {

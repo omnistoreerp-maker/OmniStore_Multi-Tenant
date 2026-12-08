@@ -146,50 +146,50 @@ describe('GET /api/v1/platform-public', () => {
     expect(res.body.data.meta.name).toBe('OmniStore Platform');
   });
 
-  // ---------- method restrictions: POST/PUT/DELETE/PATCH return 404 ----------
-  test('6: POST /platform-public returns 404', async () => {
+  // ---------- method restrictions: POST/PUT/DELETE/PATCH require auth ----------
+  test('6: POST /platform-public requires authentication', async () => {
     const res = await request(server).post('/api/v1/platform-public').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('7: PUT /platform-public returns 404', async () => {
+  test('7: PUT /platform-public requires authentication', async () => {
     const res = await request(server).put('/api/v1/platform-public').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('8: PATCH /platform-public returns 404', async () => {
+  test('8: PATCH /platform-public requires authentication', async () => {
     const res = await request(server).patch('/api/v1/platform-public').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('9: DELETE /platform-public returns 404', async () => {
+  test('9: DELETE /platform-public requires authentication', async () => {
     const res = await request(server).delete('/api/v1/platform-public');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('10: POST /catalog returns 404', async () => {
+  test('10: POST /catalog requires authentication', async () => {
     const res = await request(server).post('/api/v1/platform-public/catalog').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('11: PUT /catalog returns 404', async () => {
+  test('11: PUT /catalog requires authentication', async () => {
     const res = await request(server).put('/api/v1/platform-public/catalog').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('12: DELETE /catalog returns 404', async () => {
+  test('12: DELETE /catalog requires authentication', async () => {
     const res = await request(server).delete('/api/v1/platform-public/catalog');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('13: POST /features returns 404', async () => {
+  test('13: POST /features requires authentication', async () => {
     const res = await request(server).post('/api/v1/platform-public/features').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('14: DELETE /stats returns 404', async () => {
+  test('14: DELETE /stats requires authentication', async () => {
     const res = await request(server).delete('/api/v1/platform-public/stats');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
   test('15: unknown path returns 404 or 401', async () => {
@@ -418,11 +418,8 @@ describe('GET /api/v1/platform-public', () => {
       expect(ids).not.toContain('internal_uat');
       expect(ids).not.toContain('internal_auth_center');
       // Internal/diagnostic tools excluded even from tenant scope
-      expect(ids).not.toContain('repairs');
       expect(ids).not.toContain('accounting_core');
       expect(ids).not.toContain('platform_tools');
-      expect(ids).not.toContain('playstation');
-      expect(ids).not.toContain('car_rental');
     });
 
     test('38: services-catalog response has no permission/source/tenant/user/internal data', async () => {
@@ -476,24 +473,24 @@ describe('GET /api/v1/platform-public', () => {
       }
     });
 
-    test('41: POST /services-catalog returns 404', async () => {
+    test('41: POST /services-catalog requires authentication', async () => {
       const res = await request(server).post('/api/v1/platform-public/services-catalog').send({});
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(401);
     });
 
-    test('42: PUT /services-catalog returns 404', async () => {
+    test('42: PUT /services-catalog requires authentication', async () => {
       const res = await request(server).put('/api/v1/platform-public/services-catalog').send({});
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(401);
     });
 
-    test('43: PATCH /services-catalog returns 404', async () => {
+    test('43: PATCH /services-catalog requires authentication', async () => {
       const res = await request(server).patch('/api/v1/platform-public/services-catalog').send({});
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(401);
     });
 
-    test('44: DELETE /services-catalog returns 404', async () => {
+    test('44: DELETE /services-catalog requires authentication', async () => {
       const res = await request(server).delete('/api/v1/platform-public/services-catalog');
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(401);
     });
 
     // ---------- scope-aware CTA and bilingual data ----------

@@ -6,11 +6,11 @@
 <title>خدمات OmniStore — كل خدماتك في مكان واحد</title>
 <link rel="stylesheet" href="platform/omni-design.css">
 <link rel="stylesheet" href="platform/services.css">
-<link rel="stylesheet" href="platform/omni-unified.css"`n  <link rel="stylesheet" href="platform/omni-legacy-compat.css">>
+<link rel="stylesheet" href="platform/omni-unified.css"`n  <link rel="stylesheet" href="platform/omni-legacy-compat.css">
 </head>
 <body>
   <!-- Skip link for keyboard navigation -->
-  <a href="#service-grid" class="skip-link">انتقال إلى المحتوى الرئيسي</a>
+  <a href="#main-content" class="skip-link">انتقال إلى المحتوى الرئيسي</a>
 
   <!-- Topbar -->
   <header class="topbar">
@@ -24,7 +24,7 @@
         <button class="omni-lang-btn is-active" data-lang="ar" data-i18n="lang_ar">العربية</button>
         <button class="omni-lang-btn" data-lang="en" data-i18n="lang_en">English</button>
       </div>
-      <a href="services-public.html" class="btn-ghost">استكشف الخدمات العامة</a>
+      <a href="services-public.html" class="btn-ghost" style="margin-right:12px;">استكشف الخدمات العامة</a>
       <button class="btn-logout" id="logoutBtn">تسجيل خروج</button>
     </div>
   </header>
@@ -38,38 +38,68 @@
   <!-- User context (server-authoritative) -->
   <div class="context-bar" id="contextBar" style="display:none">
     <span class="ctx-item"><strong id="ctxRoleLabel">الدور:</strong> <span id="ctxRole">—</span></span>
+    <span class="ctx-item"><strong id="ctxTenantLabel">الشركة:</strong> <span id="ctxTenant">—</span></span>
+    <span class="ctx-item"><strong id="ctxBranchLabel">الفرع:</strong> <span id="ctxBranch">—</span></span>
   </div>
 
   <!-- Page status -->
   <div id="pageStatus" class="page-status hidden"></div>
 
-  <!-- Filters -->
-  <section class="filters-section" id="filtersSection">
+  <!-- Filters section -->
+  <section class="filters-section" aria-label="فلاتر الخدمات">
     <div class="filter-group">
-      <label class="filter-label" for="searchInput">ابحث باسم الخدمة أو وصفها…</label>
-      <input type="search" id="searchInput" placeholder="ابحث…" aria-label="البحث في الخدمات">
+      <label for="searchInput" class="filter-label">بحث:</label>
+      <input type="text" id="searchInput" class="filter-input" placeholder="ابحث عن خدمة..." />
     </div>
     <div class="filter-group">
-      <label class="filter-label">التصنيف</label>
-      <div class="chip-group" id="categoryChips" role="group" aria-label="تصنيف الخدمات"></div>
+      <span class="filter-label">الفئة:</span>
+      <div id="categoryChips" class="chip-group"></div>
     </div>
     <div class="filter-group">
-      <label class="filter-label">نطاق الخدمة</label>
-      <div class="chip-group" id="scopeChips" role="group" aria-label="نطاق الخدمة"></div>
+      <span class="filter-label">النطاق:</span>
+      <div id="scopeChips" class="chip-group"></div>
     </div>
-    <button class="btn-clear" id="clearFilters">مسح كل الفلاتر</button>
-    <div class="service-count" id="serviceCount">0 خدمة</div>
+    <div class="filter-actions">
+      <button id="clearFilters" class="btn-clear">مسح الفلاتر</button>
+      <span id="serviceCount" class="service-count"></span>
+    </div>
   </section>
 
-  <!-- Service grid -->
-  <section class="services-section">
-    <div id="service-grid" class="service-grid" role="grid" aria-label="قائمة الخدمات"></div>
-    <div id="emptyState" class="empty-state hidden" role="status" aria-live="polite">
-      <div class="empty-icon">🔍</div>
-      <h2 id="emptyTitle">لا توجد نتائج</h2>
-      <p id="emptyDesc">جرب تعديل كلمات البحث أو الفلاتر.</p>
-    </div>
-  </section>
+  <!-- Main content: grouped service sections -->
+  <main id="main-content" role="main">
+
+    <!-- Commercial Activities Section -->
+    <section id="commercial-section" class="service-category-section" aria-label="إدارة الأنشطة التجارية">
+      <div class="category-header">
+        <h2 class="category-title">
+          <span class="category-icon">🏪</span>
+          <span>إدارة الأنشطة التجارية</span>
+        </h2>
+        <p class="category-subtitle">إدارة المتاجر، التأجير، السياحة، المقاولات، والبلايستيشن.</p>
+      </div>
+      <div id="commercial-grid" class="service-grid" role="grid" aria-label="بطاقات الأنشطة التجارية"></div>
+    </section>
+
+    <!-- Education Section -->
+    <section id="education-section" class="service-category-section" aria-label="التعليم">
+      <div class="category-header">
+        <h2 class="category-title">
+          <span class="category-icon">🎓</span>
+          <span>التعليم</span>
+        </h2>
+        <p class="category-subtitle">بيانات الطالب والمعلم والمركز التعليمي.</p>
+      </div>
+      <div id="education-grid" class="service-grid" role="grid" aria-label="بطاقات التعليم"></div>
+    </section>
+
+  </main>
+
+  <!-- Empty state (shown when no services match filters) -->
+  <div id="emptyState" class="empty-state hidden" role="status" aria-live="polite">
+    <div class="empty-icon">🔍</div>
+    <h2 id="emptyTitle">لا توجد نتائج</h2>
+    <p id="emptyDesc">جرب تعديل كلمات البحث أو الفلاتر.</p>
+  </div>
 
   <!-- Service details modal -->
   <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

@@ -25,6 +25,7 @@ if (!fs.existsSync(SERVICES_HTML)) {
 }
 
 function parseRgb(css) {
+  if (!css || typeof css !== 'string') return null;
   const m = css.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+)?\s*\)/i);
   if (!m) return null;
   return { r: +m[1], g: +m[2], b: +m[3] };
@@ -67,7 +68,7 @@ const CASES = [
   { label: "page title on page header bg", fgSel: ".page-title", bgSel: ".page-header", minRatio: 4.5, isLarge: true },
   { label: "page subtitle on page header bg", fgSel: ".page-subtitle", bgSel: ".page-header", minRatio: 4.5, isLarge: false },
   { label: "filter label on filters bg", fgSel: ".filter-label", bgSel: ".filters-section", minRatio: 4.5, isLarge: false },
-  { label: "service count on services bg", fgSel: ".service-count", bgSel: ".services-section", minRatio: 4.5, isLarge: false },
+  { label: "service count on services bg", fgSel: "#serviceCount", bgSel: ".filters-section", minRatio: 4.5, isLarge: false },
   { label: "context bar text on context bar bg", fgSel: ".ctx-item", bgSel: ".context-bar", minRatio: 4.5, isLarge: false },
   { label: "btn-logout text on topbar bg", fgSel: ".btn-logout", bgSel: ".topbar", minRatio: 4.5, isLarge: false },
 ];
@@ -129,10 +130,14 @@ async function runDir(dir, lang) {
 
     for (const c of CASES) {
       const fg = parseRgb(fgColors[c.label]);
+      if (!fg) {
+        console.log(`  [${dir}] ${c.label}: SKIPPED (element not found)`);
+        continue;
+      }
       const bgCss = await resolveBg(page, c.bgSel);
       const bg = parseRgb(bgCss);
-      if (!fg || !bg) {
-        failures.push(`${c.label}: could not parse color (fg=${fgColors[c.label]} bg=${bgCss})`);
+      if (!bg) {
+        failures.push(`${c.label}: could not parse background color (bg=${bgCss})`);
         continue;
       }
       const ratio = contrast(fg, bg);

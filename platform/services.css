@@ -223,10 +223,40 @@ body {
   margin-top: 8px;
 }
 
-/* Services section */
-.services-section {
-  padding: var(--svc-pad);
+/* Category sections */
+.service-category-section {
+  margin-bottom: var(--svc-gap);
 }
+.service-category-section:last-child { margin-bottom: 0; }
+.category-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.category-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--svc-text);
+}
+.category-icon { font-size: 28px; line-height: 1; }
+.category-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 13px;
+  color: var(--svc-text2);
+}
+
+/* Services section */
+.service-category-section {
+  padding: var(--svc-pad);
+  border-bottom: 1px solid var(--svc-border);
+  background: var(--svc-surface);
+}
+.service-category-section:last-child { border-bottom: none; }
 .service-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

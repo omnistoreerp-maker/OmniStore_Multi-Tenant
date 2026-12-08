@@ -212,11 +212,12 @@ describe('frontend canAccessPage placeholder gates (extracted from index.html)',
     context.window = context;
     const code = [
       'function _effectiveRole() { return (currentUser && (currentUser.effectiveRole || currentUser.role)) || \'\'; }',
-      'function _effectivePermissions() { return currentUser && currentUser.effectivePermissions ? currentUser.effectivePermissions.slice() : null; }',
+      'function _effectivePermissions() { return currentUser && currentUser.effectivePermissions ? currentUser.effectivePermissions : null; }',
       'const LEGACY_ROLE_PERMS = {};',
-      'const REGISTRY_PERM_BY_ACTION = { viewDashboard:\'dashboard.view\', createInvoices:\'sales.create\', viewInvoices:\'sales.view\', editInvoices:\'sales.edit\', viewProducts:\'products.view\', viewInventory:\'inventory.view\', viewPurchases:\'purchases.view\', viewCustomers:\'customers.view\', viewSuppliers:\'suppliers.view\', manageCRM:\'crm.view\', viewReports:\'reports.view\', viewFinancial:\'treasury.view\', manageSettings:\'settings.view\', viewSerials:\'products.view\', viewMaintenance:\'maintenance.view\', viewWarranty:\'maintenance.view\', viewDevices:\'inventory.view\' };',
+      'const REGISTRY_PERM_BY_ACTION = { viewDashboard:\'dashboard.view\', createInvoices:\'sales.create\', viewInvoices:\'sales.view\', editInvoices:\'sales.edit\', viewProducts:\'products.view\', viewInventory:\'inventory.view\', viewPurchases:\'purchases.view\', viewCustomers:\'customers.view\', viewSuppliers:\'suppliers.view\', manageCRM:\'crm.view\', viewReports:\'reports.view\', viewFinancial:\'treasury.view\', manageSettings:\'settings.view\', viewSerials:\'products.view\', viewMaintenance:\'maintenance.view\', viewWarranty:\'maintenance.view\', viewDevices:\'inventory.view\', \'playstation.manage\':\'playstation.manage\' };',
       'function can(action) { if (!currentUser) return false; const role = _effectiveRole(); if (role === \'Owner\' || role === \'Admin\') return true; const map = REGISTRY_PERM_BY_ACTION[action]; if (!map) return false; return !!currentUser.effectivePermissions && currentUser.effectivePermissions.includes(map); }',
-      extendExtract('canAccessPage')
+      'function canEffective(permission) { if (!currentUser) return false; if (_effectiveRole() === \'Owner\' || _effectiveRole() === \'Admin\') return true; const effectivePerms = _effectivePermissions(); if (effectivePerms) return effectivePerms.includes(permission); return false; }',
+      extractFunction('canAccessPage')
     ].join('\n');
     vm.createContext(context);
     vm.runInContext(code, context, { filename: 'index.html-nav-gating.js' });
@@ -232,7 +233,7 @@ describe('frontend canAccessPage placeholder gates (extracted from index.html)',
   });
 
   test('a Viewer with the underlying permission is allowed', () => {
-    const ctx = sandbox('Viewer', ['settings.view']);
+    const ctx = sandbox('Viewer', ['playstation.manage']);
     expect(ctx.canAccessPage('playstation')).toBe(true);
   });
 
@@ -271,5 +272,69 @@ describe('frontend BranchManager visibility (permission-registry driven)', () =>
     expect(ctx.canAccessPage('audit')).toBe(false);         // no audit.view
     expect(ctx.canAccessPage('settings')).toBe(false);      // no settings.view
     expect(ctx.canAccessPage('platform-master')).toBe(false);
+  });
+});
+
+describe('PlayStation permission alignment regression (module.permissions vs API requirePermission)', () => {
+  function psSandbox(role, perms) {
+    const context = {
+      console,
+      currentUser: { username: 'u', role, effectivePermissions: perms || [], effectiveRole: role },
+      platformRole: null,
+      USE_BACKEND: true,
+      DOC: undefined,
+      document: { getElementById: () => elementStub(), querySelectorAll: () => [], addEventListener: () => {} },
+      OmniModuleLoader: { isRouteEnabled: () => true },
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      navigator: { onLine: true, userAgent: 'node' },
+      location: { href: '', reload: () => {} }
+    };
+    context.globalThis = context;
+    context.window = context;
+    const code = [
+      'function _effectiveRole() { return (currentUser && (currentUser.effectiveRole || currentUser.role)) || \'\'; }',
+      'function _effectivePermissions() { return currentUser && currentUser.effectivePermissions ? currentUser.effectivePermissions : null; }',
+      'const LEGACY_ROLE_PERMS = {};',
+      'const REGISTRY_PERM_BY_ACTION = { viewDashboard:\'dashboard.view\', createInvoices:\'sales.create\', viewInvoices:\'sales.view\', editInvoices:\'sales.edit\', viewProducts:\'products.view\', viewInventory:\'inventory.view\', viewPurchases:\'purchases.view\', viewCustomers:\'customers.view\', viewSuppliers:\'suppliers.view\', manageCRM:\'crm.view\', viewReports:\'reports.view\', viewFinancial:\'treasury.view\', manageSettings:\'settings.view\', editSettings:\'settings.edit\', viewCompany:\'company.view\', \'playstation.manage\':\'playstation.manage\' };',
+      'function can(action) { if (!currentUser) return false; const role = _effectiveRole(); if (role === \'Owner\' || role === \'Admin\') return true; if (action === \'all\') return false; const effectivePerms = _effectivePermissions(); if (effectivePerms) { const mapped = REGISTRY_PERM_BY_ACTION[action]; if (mapped) return effectivePerms.includes(mapped); return _legacyRoleCan(action); } return _legacyRoleCan(action); }',
+      'function canEffective(permission) { if (!currentUser) return false; if (_effectiveRole() === \'Owner\' || _effectiveRole() === \'Admin\') return true; const effectivePerms = _effectivePermissions(); if (effectivePerms) return effectivePerms.includes(permission); return false; }',
+      extractFunction('canAccessPage')
+    ].join('\n');
+    vm.createContext(context);
+    vm.runInContext(code, context, { filename: 'index.html-ps-permission-alignment.js' });
+    return context;
+  }
+
+  test('user with playstation.manage can access PlayStation page (frontend aligns with API)', () => {
+    const ctx = psSandbox('Manager', ['playstation.manage']);
+    expect(ctx.canAccessPage('playstation')).toBe(true);
+  });
+
+  test('user without playstation.manage cannot access PlayStation page', () => {
+    const ctx = psSandbox('Manager', []);
+    expect(ctx.canAccessPage('playstation')).toBe(false);
+  });
+
+  test('Viewer without playstation.manage cannot access PlayStation page', () => {
+    const ctx = psSandbox('Viewer', []);
+    expect(ctx.canAccessPage('playstation')).toBe(false);
+  });
+
+  test('Viewer with playstation.manage can access PlayStation page (explicit grant only)', () => {
+    const ctx = psSandbox('Viewer', ['playstation.manage']);
+    expect(ctx.canAccessPage('playstation')).toBe(true);
+  });
+
+  test('BranchManager without playstation.manage cannot access PlayStation page', () => {
+    const ctx = psSandbox('BranchManager', []);
+    expect(ctx.canAccessPage('playstation')).toBe(false);
+  });
+
+  test('canEffective directly checks playstation.manage permission', () => {
+    const ctx = psSandbox('Manager', ['playstation.manage']);
+    expect(ctx.canEffective('playstation.manage')).toBe(true);
+    const ctx2 = psSandbox('Manager', []);
+    expect(ctx2.canEffective('playstation.manage')).toBe(false);
   });
 });

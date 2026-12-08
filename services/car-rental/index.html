@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="services" data-omni-workspace data-omni-ui>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تأجير السيارات — OmniStore ERP</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../platform/platform.css">
+<link rel="stylesheet" href="../platform/omni-design.css">
+<link rel="stylesheet" href="../platform/omni-unified.css">
+<style>
+  .cr-shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .cr-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .cr-title { font-size: 24px; font-weight: 800; color: var(--omni-text); margin: 0; }
+  .cr-subtitle { font-size: 14px; color: var(--omni-muted); margin-top: 4px; }
+  .cr-kpi-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .cr-kpi-card { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 16px; min-width: 170px; flex: 1; }
+  .cr-kpi-value { font-size: 26px; font-weight: 800; color: var(--omni-text); margin: 0 0 4px 0; }
+  .cr-kpi-label { font-size: 12px; color: var(--omni-muted); }
+  .cr-tab-bar { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--omni-border); overflow-x: auto; }
+  .cr-tab { padding: 10px 18px; font-size: 13px; color: var(--omni-muted); background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: 600; white-space: nowrap; }
+  .cr-tab.active { color: var(--omni-primary); border-bottom-color: var(--omni-primary); background: rgba(var(--omni-primary-rgb, 16, 103, 255), 0.05); }
+  .cr-tab:hover:not(.active) { background: var(--omni-surface-2); color: var(--omni-text); }
+  .cr-panel { display: none; }
+  .cr-panel.active { display: block; }
+  .cr-section { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); margin-bottom: 20px; overflow: hidden; }
+  .cr-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--omni-border); background: var(--omni-surface-2); }
+  .cr-section-title { font-size: 15px; font-weight: 800; color: var(--omni-text); margin: 0; }
+  .cr-section-body { padding: 16px 18px; }
+  .cr-actions { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .cr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cr-table th { text-align: right; padding: 10px 12px; color: var(--omni-muted); border-bottom: 1px solid var(--omni-border); background: var(--omni-surface-2); }
+  .cr-table td { padding: 10px 12px; border-bottom: 1px solid var(--omni-border); color: var(--omni-text); }
+  .cr-table tr:hover { background: var(--omni-surface-2); }
+  .cr-table tr:last-child td { border-bottom: none; }
+  .cr-badge { display: inline-block; font-size: 11px; padding: 4px 8px; border-radius: 10px; font-weight: 700; }
+  .cr-badge-available { background: #dcfce7; color: #166534; }
+  .cr-badge-rented { background: #fef3c7; color: #92400e; }
+  .cr-badge-maintenance { background: #fee2e2; color: #991b1b; }
+  .cr-badge-off_road { background: #e2e8f0; color: #475569; }
+  .cr-badge-sold { background: #f1f5f9; color: #64748b; }
+  .cr-badge-pending { background: #fef3c7; color: #92400e; }
+  .cr-badge-confirmed { background: #dbeafe; color: #1e40af; }
+  .cr-badge-active { background: #dcfce7; color: #166534; }
+  .cr-badge-completed { background: #e2e8f0; color: #475569; }
+  .cr-badge-cancelled { background: #fee2e2; color: #991b1b; }
+  .cr-btn { padding: 8px 16px; font-size: 13px; border-radius: var(--omni-radius-sm); cursor: pointer; border: none; font-weight: 600; }
+  .cr-btn-primary { background: var(--omni-primary); color: #fff; }
+  .cr-btn-primary:hover { background: var(--omni-primary-strong); }
+  .cr-btn-ghost { background: transparent; color: var(--omni-text); border: 1px solid var(--omni-border); }
+  .cr-btn-ghost:hover { background: var(--omni-surface-2); }
+  .cr-btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .cr-btn-danger:hover { background: #fecaca; }
+  .cr-btn-sm { padding: 6px 12px; font-size: 12px; }
+  .cr-form-group { margin-bottom: 14px; }
+  .cr-form-label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--omni-text); }
+  .cr-form-input { width: 100%; padding: 10px; border: 1px solid var(--omni-border); border-radius: var(--omni-radius-sm); background: var(--omni-surface-2); color: var(--omni-text); box-sizing: border-box; font-size: 13px; }
+  .cr-form-input:focus { outline: none; border-color: var(--omni-primary); }
+  .cr-form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cr-form-col { flex: 1; min-width: 200px; }
+  .cr-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 7, 22, 0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 24px; box-sizing: border-box; }
+  .cr-modal { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 24px; width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; position: relative; }
+  .cr-modal h3 { margin: 0 0 16px 0; font-size: 17px; color: var(--omni-text); }
+  .cr-modal-close { position: absolute; top: 12px; left: 12px; background: transparent; border: none; font-size: 20px; cursor: pointer; color: var(--omni-muted); line-height: 1; }
+  .cr-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .cr-alert { padding: 12px 16px; border-radius: var(--omni-radius-sm); margin-bottom: 16px; font-size: 13px; display: none; }
+  .cr-alert-error { background: rgba(248, 113, 113, 0.1); color: var(--omni-danger); border: 1px solid rgba(248, 113, 113, 0.2); }
+  .cr-alert-success { background: rgba(52, 211, 153, 0.1); color: var(--omni-success); border: 1px solid rgba(52, 211, 153, 0.2); }
+  .cr-loading { text-align: center; padding: 40px; color: var(--omni-muted); }
+  .cr-empty { text-align: center; padding: 40px; color: var(--omni-muted); }
+  .cr-empty-icon { font-size: 44px; margin-bottom: 12px; display: block; }
+  @media (max-width: 768px) { .cr-shell { padding: 12px; } .cr-kpi-row { flex-direction: column; } .cr-tab-bar { flex-wrap: nowrap; } .cr-modal { width: 95%; padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="cr-shell">
+  <header class="cr-header">
+    <div>
+      <h1 class="cr-title">تأجير السيارات</h1>
+      <p class="cr-subtitle">إدارة الأسطول، الحجوزات، العقود، المدفوعات، والصيانة.</p>
+    </div>
+    <button class="cr-btn cr-btn-ghost" onclick="location.href='../index.html'">العودة للوحة القيادة</button>
+  </header>
+
+  <div id="crAlert" class="cr-alert cr-alert-error"></div>
+  <div id="crAlertSuccess" class="cr-alert cr-alert-success"></div>
+
+  <div class="cr-kpi-row" id="crKpiRow">
+    <div class="cr-kpi-card"><p class="cr-kpi-value" id="kpiFleet">—</p><p class="cr-kpi-label">الأسطول</p></div>
+    <div class="cr-kpi-card"><p class="cr-kpi-value" id="kpiAvailable">—</p><p class="cr-kpi-label">متاح</p></div>
+    <div class="cr-kpi-card"><p class="cr-kpi-value" id="kpiRented">—</p><p class="cr-kpi-label">مؤجر</p></div>
+    <div class="cr-kpi-card"><p class="cr-kpi-value" id="kpiReservations">—</p><p class="cr-kpi-label">حجوزات</p></div>
+    <div class="cr-kpi-card"><p class="cr-kpi-value" id="kpiRevenue">—</p><p class="cr-kpi-label">الإيرادات</p></div>
+    <div class="cr-kpi-card"><p class="cr-kpi-value" id="kpiNetRevenue">—</p><p class="cr-kpi-label">صافي الإيرادات</p></div>
+  </div>
+
+  <div class="cr-tab-bar">
+    <button class="cr-tab active" onclick="crSwitchTab('vehicles')" id="tabVehicles">المركبات</button>
+    <button class="cr-tab" onclick="crSwitchTab('reservations')" id="tabReservations">الحجوزات</button>
+    <button class="cr-tab" onclick="crSwitchTab('contracts')" id="tabContracts">العقود</button>
+    <button class="cr-tab" onclick="crSwitchTab('customers')" id="tabCustomers">العملاء</button>
+    <button class="cr-tab" onclick="crSwitchTab('payments')" id="tabPayments">المدفوعات</button>
+    <button class="cr-tab" onclick="crSwitchTab('deposits')" id="tabDeposits">الضمانات</button>
+    <button class="cr-tab" onclick="crSwitchTab('maintenance')" id="tabMaintenance">الصيانة</button>
+    <button class="cr-tab" onclick="crSwitchTab('expenses')" id="tabExpenses">المصروفات</button>
+  </div>
+
+  <!-- Vehicles -->
+  <div class="cr-panel cr-panel-active" id="panelVehicles">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">إدارة المركبات</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenVehicleModal()">إضافة مركبة جديدة</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblVehicles">
+          <thead><tr><th>رقم الهيكل</th><th>اللوحات</th><th>الموديل</th><th>الفئة</th><th>السعر اليومي</th><th>الضمان</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyVehicles"><tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">🚗</span>لا توجد مركبات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reservations -->
+  <div class="cr-panel" id="panelReservations">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">إدارة الحجوزات</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenReservationModal()">حجز جديد</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblReservations">
+          <thead><tr><th>العميل</th><th>المركبة</th><th>تاريخ الاستلام</th><th>تاريخ التسليم</th><th>المدة (أيام)</th><th>المبلغ المقدر</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyReservations"><tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">📅</span>لا توجد حجوزات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contracts -->
+  <div class="cr-panel" id="panelContracts">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">العقود</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenContractModal()">عقد جديد</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblContracts">
+          <thead><tr><th>رقم العقد</th><th>العميل</th><th>المركبة</th><th>تاريخ البداية</th><th>تاريخ النهاية</th><th>المبلغ</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyContracts"><tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">📄</span>لا توجد عقود</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customers -->
+  <div class="cr-panel" id="panelCustomers">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">إدارة العملاء</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenCustomerModal()">عميل جديد</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblCustomers">
+          <thead><tr><th>الاسم</th><th>الهاتف</th><th>البريد الإلكتروني</th><th>رخصة القيادة</th><th>تاريخ الإنشاء</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyCustomers"><tr><td colspan="6" class="cr-empty"><span class="cr-empty-icon">👤</span>لا توجد عملاء</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payments -->
+  <div class="cr-panel" id="panelPayments">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">المدفوعات</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenPaymentModal()">دفعة جديدة</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblPayments">
+          <thead><tr><th>العميل</th><th>النوع</th><th>المبلغ</th><th>طريقة الدفع</th><th>الوصف</th><th>التاريخ</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyPayments"><tr><td colspan="7" class="cr-empty"><span class="cr-empty-icon">💳</span>لا توجد مدفوعات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deposits -->
+  <div class="cr-panel" id="panelDeposits">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">إدارة الضمانات</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenRefundDepositModal()">إعادة ضمان</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblDeposits">
+          <thead><tr><th>العقد</th><th>المبلغ</th><th>طريقة الدفع</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyDeposits"><tr><td colspan="5" class="cr-empty"><span class="cr-empty-icon">💰</span>لا توجد ضمانات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Maintenance -->
+  <div class="cr-panel" id="panelMaintenance">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">سجل الصيانة</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenMaintenanceModal()">سجل صيانة جديد</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblMaintenance">
+          <thead><tr><th>المركبة</th><th>النوع</th><th>الوصف</th><th>التكلفة</th><th>تاريخ الموعد</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyMaintenance"><tr><td colspan="7" class="cr-empty"><span class="cr-empty-icon">🔧</span>لا توجد سجلات صيانة</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expenses -->
+  <div class="cr-panel" id="panelExpenses">
+    <div class="cr-section">
+      <div class="cr-section-header">
+        <h2 class="cr-section-title">المصروفات التشغيلية</h2>
+        <button class="cr-btn cr-btn-primary" onclick="crOpenExpenseModal()">مصروف جديد</button>
+      </div>
+      <div class="cr-section-body">
+        <table class="cr-table" id="tblExpenses">
+          <thead><tr><th>المركبة</th><th>النوع</th><th>المبلغ</th><th>الوصف</th><th>التاريخ</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyExpenses"><tr><td colspan="6" class="cr-empty"><span class="cr-empty-icon">🧾</span>لا توجد مصروفات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div class="cr-modal-overlay" id="crModalOverlay">
+    <div class="cr-modal" id="crModal">
+      <button class="cr-modal-close" onclick="crCloseModal()">×</button>
+      <h3 id="crModalTitle">نموذج</h3>
+      <form id="crModalForm" class="cr-submit-locked"></form>
+      <div class="cr-modal-actions">
+        <button type="button" class="cr-btn cr-btn-ghost" onclick="crCloseModal()">إلغاء</button>
+        <button type="submit" class="cr-btn cr-btn-primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '/api/v1/car-rental';
+    let currentTab = 'vehicles';
+
+    function crSwitchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.cr-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+      document.querySelectorAll('.cr-panel').forEach(p => p.classList.remove('cr-panel-active'));
+      document.getElementById('panel' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('cr-panel-active');
+      crLoadData(tab);
+    }
+
+    function crShowAlert(msg, type = 'error') {
+      const el = document.getElementById(type === 'error' ? 'crAlert' : 'crAlertSuccess');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 5000);
+    }
+
+    async function crApi(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(API + path, opts);
+      if (!res.ok) throw new Error((await res.text()) || 'Request failed');
+      return res.json();
+    }
+
+    async function crLoadData(tab) {
+      try {
+        if (tab === 'vehicles') {
+          const { items } = await crApi('/vehicles');
+          renderVehicles(items);
+        } else if (tab === 'reservations') {
+          const { items } = await crApi('/reservations');
+          renderReservations(items);
+        } else if (tab === 'contracts') {
+          const { items } = await crApi('/contracts');
+          renderContracts(items);
+        } else if (tab === 'customers') {
+          const { items } = await crApi('/customers');
+          renderCustomers(items);
+        } else if (tab === 'payments') {
+          const { items } = await crApi('/payments');
+          renderPayments(items);
+        } else if (tab === 'deposits') {
+          const { items } = await crApi('/deposits');
+          renderDeposits(items);
+        } else if (tab === 'maintenance') {
+          const { items } = await crApi('/maintenance');
+          renderMaintenance(items);
+        } else if (tab === 'expenses') {
+          const { items } = await crApi('/expenses');
+          renderExpenses(items);
+        }
+        const stats = await crApi('/stats');
+        renderKpis(stats);
+      } catch (e) {
+        crShowAlert('فشل في تحميل البيانات: ' + e.message);
+      }
+    }
+
+    function renderKpis(s) {
+      const f = s.fleet || {};
+      document.getElementById('kpiFleet').textContent = f.total || 0;
+      document.getElementById('kpiAvailable').textContent = f.available || 0;
+      document.getElementById('kpiRented').textContent = f.rented || 0;
+      document.getElementById('kpiReservations').textContent = s.reservations ? s.reservations.total : 0;
+      document.getElementById('kpiRevenue').textContent = new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(s.financial ? s.financial.revenue || 0 : 0);
+      document.getElementById('kpiNetRevenue').textContent = new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(s.financial ? s.financial.netRevenue || 0 : 0);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        available: 'cr-badge-available', rented: 'cr-badge-rented', maintenance: 'cr-badge-maintenance',
+        off_road: 'cr-badge-off_road', sold: 'cr-badge-sold', pending: 'cr-badge-pending',
+        confirmed: 'cr-badge-confirmed', active: 'cr-badge-active', completed: 'cr-badge-completed',
+        cancelled: 'cr-badge-cancelled', no_show: 'cr-badge-cancelled'
+      };
+      return '<span class="cr-badge ' + (map[status] || '') + '">' + status + '</span>';
+    }
+
+    function renderVehicles(items) {
+      const tb = document.getElementById('tbodyVehicles');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">🚗</span>لا توجد مركبات</td></tr>'; return; }
+      items.forEach(v => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (v.vin || '') + '</td>' +
+          '<td>' + (v.licensePlate || '') + '</td>' +
+          '<td>' + (v.year || '') + ' ' + (v.make || '') + ' ' + (v.model || '') + '</td>' +
+          '<td>' + (v.category || '') + '</td>' +
+          '<td>' + (Number(v.dailyRate || 0)).toFixed(2) + '</td>' +
+          '<td>' + (Number(v.depositAmount || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(v.status) + '</td>' +
+          '<td><button class="cr-btn cr-btn-ghost cr-btn-sm" onclick="crEditVehicle(\'' + v.id + '\')">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderReservations(items) {
+      const tb = document.getElementById('tbodyReservations');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">📅</span>لا توجد حجوزات</td></tr>'; return; }
+      items.forEach(r => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (r.customerId || '') + '</td>' +
+          '<td>' + (r.vehicleId || '') + '</td>' +
+          '<td>' + (r.pickupDate || '') + '</td>' +
+          '<td>' + (r.returnDate || '') + '</td>' +
+          '<td>' + (r.rentalDays || 0) + '</td>' +
+          '<td>' + (Number(r.estimatedTotal || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(r.status) + '</td>' +
+          '<td>' +
+          (r.status === 'pending' ? '<button class="cr-btn cr-btn-primary cr-btn-sm" onclick="crConfirmReservation(\'' + r.id + '\')">تأكيد</button> ' : '') +
+          (['pending', 'confirmed'].includes(r.status) ? '<button class="cr-btn cr-btn-danger cr-btn-sm" onclick="crCancelReservation(\'' + r.id + '\')">إلغاء</button>' : '') +
+          '</td>' +
+          '</tr>';
+      });
+    }
+
+    function renderContracts(items) {
+      const tb = document.getElementById('tbodyContracts');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">📄</span>لا توجد عقود</td></tr>'; return; }
+      items.forEach(c => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + c.id + '</td>' +
+          '<td>' + (c.customerId || '') + '</td>' +
+          '<td>' + (c.vehicleId || '') + '</td>' +
+          '<td>' + (c.startDate || '') + '</td>' +
+          '<td>' + (c.endDate || '') + '</td>' +
+          '<td>' + (Number(c.totalAmount || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(c.status) + '</td>' +
+          '<td><button class="cr-btn cr-btn-ghost cr-btn-sm" onclick="crEditContract(\'' + c.id + '\')">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderCustomers(items) {
+      const tb = document.getElementById('tbodyCustomers');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cr-empty"><span class="cr-empty-icon">👤</span>لا توجد عملاء</td></tr>'; return; }
+      items.forEach(c => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (c.name || '') + '</td>' +
+          '<td>' + (c.phone || '') + '</td>' +
+          '<td>' + (c.email || '') + '</td>' +
+          '<td>' + (c.driverLicense || '') + '</td>' +
+          '<td>' + (c.createdAt || '') + '</td>' +
+          '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderPayments(items) {
+      const tb = document.getElementById('tbodyPayments');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cr-empty"><span class="cr-empty-icon">💳</span>لا توجد مدفوعات</td></tr>'; return; }
+      items.forEach(p => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (p.customerId || 'مش-in') + '</td>' +
+          '<td>' + (p.type || '') + '</td>' +
+          '<td>' + (Number(p.amount || 0)).toFixed(2) + '</td>' +
+          '<td>' + (p.method || '') + '</td>' +
+          '<td>' + (p.description || '') + '</td>' +
+          '<td>' + (p.createdAt || '') + '</td>' +
+          '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تفاصيل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderDeposits(items) {
+      const tb = document.getElementById('tbodyDeposits');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="5" class="cr-empty"><span class="cr-empty-icon">💰</span>لا توجد ضمانات</td></tr>'; return; }
+      items.forEach(d => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (d.contractId || '') + '</td>' +
+          '<td>' + (Number(d.amount || 0)).toFixed(2) + '</td>' +
+          '<td>' + (d.method || '') + '</td>' +
+          '<td>' + statusBadge(d.status) + '</td>' +
+          '<td><button class="cr-btn cr-btn-danger cr-btn-sm" onclick="crRefundDeposit(\'' + d.id + '\')">إعادة</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderMaintenance(items) {
+      const tb = document.getElementById('tbodyMaintenance');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cr-empty"><span class="cr-empty-icon">🔧</span>لا توجد سجلات صيانة</td></tr>'; return; }
+      items.forEach(m => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (m.vehicleId || '') + '</td>' +
+          '<td>' + (m.type || '') + '</td>' +
+          '<td>' + (m.description || '') + '</td>' +
+          '<td>' + (Number(m.cost || 0)).toFixed(2) + '</td>' +
+          '<td>' + (m.scheduledDate || '') + '</td>' +
+          '<td>' + statusBadge(m.status) + '</td>' +
+          '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderExpenses(items) {
+      const tb = document.getElementById('tbodyExpenses');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cr-empty"><span class="cr-empty-icon">🧾</span>لا توجد مصروفات</td></tr>'; return; }
+      items.forEach(e => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (e.vehicleId || '') + '</td>' +
+          '<td>' + (e.type || '') + '</td>' +
+          '<td>' + (Number(e.amount || 0)).toFixed(2) + '</td>' +
+          '<td>' + (e.description || '') + '</td>' +
+          '<td>' + (e.date || '') + '</td>' +
+          '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    // Modal helpers
+    function crOpenVehicleModal() {
+      document.getElementById('crModalTitle').textContent = 'إضافة مركبة';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">رقم الهيكل (VIN)</label><input class="cr-form-input" id="fVin" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">لوحة المركبة</label><input class="cr-form-input" id="fLicensePlate" required></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">الصناعة</label><input class="cr-form-input" id="fMake" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">الموديل</label><input class="cr-form-input" id="fModel" required></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">السنة</label><input class="cr-form-input" id="fYear" type="number" value="${new Date().getFullYear()}"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">الفئة</label><input class="cr-form-input" id="fCategory" required></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">السعر اليومي</label><input class="cr-form-input" id="fDailyRate" type="number" step="0.01"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">مبلغ الضمان</label><input class="cr-form-input" id="fDepositAmount" type="number" step="0.01"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">اللون</label><input class="cr-form-input" id="fColor"></div>
+        <div class="cr-form-group"><label class="cr-form-label">عداد الكيلومترات</label><input class="cr-form-input" id="fMileage" type="number"></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/vehicles', 'POST', {
+            vin: document.getElementById('fVin').value,
+            licensePlate: document.getElementById('fLicensePlate').value,
+            make: document.getElementById('fMake').value,
+            model: document.getElementById('fModel').value,
+            year: document.getElementById('fYear').value,
+            category: document.getElementById('fCategory').value,
+            dailyRate: document.getElementById('fDailyRate').value,
+            depositAmount: document.getElementById('fDepositAmount').value,
+            color: document.getElementById('fColor').value,
+            mileage: document.getElementById('fMileage').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تمت إضافة المركبة بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenReservationModal() {
+      document.getElementById('crModalTitle').textContent = 'حجز جديد';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">معرف العميل</label><input class="cr-form-input" id="fCustomerId" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">معرف المركبة</label><input class="cr-form-input" id="fVehicleId" required></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">تاريخ الاستلام</label><input class="cr-form-input" id="fPickupDate" type="datetime-local" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">تاريخ التسليم</label><input class="cr-form-input" id="fReturnDate" type="datetime-local" required></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">السعر اليومي</label><input class="cr-form-input" id="fDailyRate" type="number" step="0.01"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">موقع الاستلام</label><input class="cr-form-input" id="fPickupLocation"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">ملاحظات</label><textarea class="cr-form-input" id="fNotes"></textarea></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/reservations', 'POST', {
+            customerId: document.getElementById('fCustomerId').value,
+            vehicleId: document.getElementById('fVehicleId').value,
+            pickupDate: document.getElementById('fPickupDate').value,
+            returnDate: document.getElementById('fReturnDate').value,
+            dailyRate: document.getElementById('fDailyRate').value,
+            pickupLocation: document.getElementById('fPickupLocation').value,
+            notes: document.getElementById('fNotes').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تم إنشاء الحجز بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenContractModal() {
+      document.getElementById('crModalTitle').textContent = 'عقد إيجار جديد';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">معرف الحجز</label><input class="cr-form-input" id="fReservationId" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">معرف العميل</label><input class="cr-form-input" id="fCustomerId" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">معرف المركبة</label><input class="cr-form-input" id="fVehicleId" required></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">تاريخ البداية</label><input class="cr-form-input" id="fStartDate" type="datetime-local" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">تاريخ النهاية</label><input class="cr-form-input" id="fEndDate" type="datetime-local" required></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">المبلغ الإجمالي</label><input class="cr-form-input" id="fTotalAmount" type="number" step="0.01"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">مبلغ الضمان</label><input class="cr-form-input" id="fDepositAmount" type="number" step="0.01"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">الشروط والأحكام</label><textarea class="cr-form-input" id="fTerms"></textarea></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/contracts', 'POST', {
+            reservationId: document.getElementById('fReservationId').value,
+            customerId: document.getElementById('fCustomerId').value,
+            vehicleId: document.getElementById('fVehicleId').value,
+            startDate: document.getElementById('fStartDate').value,
+            endDate: document.getElementById('fEndDate').value,
+            totalAmount: document.getElementById('fTotalAmount').value,
+            depositAmount: document.getElementById('fDepositAmount').value,
+            terms: document.getElementById('fTerms').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تم إنشاء العقد بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenCustomerModal() {
+      document.getElementById('crModalTitle').textContent = 'عميل جديد';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">الاسم</label><input class="cr-form-input" id="fName" required></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">البريد الإلكتروني</label><input class="cr-form-input" id="fEmail" type="email"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">الهاتف</label><input class="cr-form-input" id="fPhone" required></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">رخصة القيادة</label><input class="cr-form-input" id="fDriverLicense" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">رقم الهوية</label><input class="cr-form-input" id="fIdNumber"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">العنوان</label><textarea class="cr-form-input" id="fAddress"></textarea></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/customers', 'POST', {
+            name: document.getElementById('fName').value,
+            email: document.getElementById('fEmail').value,
+            phone: document.getElementById('fPhone').value,
+            driverLicense: document.getElementById('fDriverLicense').value,
+            idNumber: document.getElementById('fIdNumber').value,
+            address: document.getElementById('fAddress').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تمت إضافة العميل بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenPaymentModal() {
+      document.getElementById('crModalTitle').textContent = 'دفعة جديدة';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">نوع الدفعة</label><select class="cr-form-input" id="fPaymentType" required>
+          <option value="deposit">ضمان</option>
+          <option value="rental">إيجار</option>
+          <option value="fuel">وقود</option>
+          <option value="damage">أضرار</option>
+          <option value="late_fee">تأخر</option>
+        </select></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">المبلغ</label><input class="cr-form-input" id="fAmount" type="number" step="0.01" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">طريقة الدفع</label><select class="cr-form-input" id="fMethod" required>
+            <option value="cash">نقداً</option>
+            <option value="card">بطاقة</option>
+            <option value="bank">تحويل بنكي</option>
+          </select></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">معرف العقد</label><input class="cr-form-input" id="fContractId"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">معرف الحجز</label><input class="cr-form-input" id="fReservationId"></div></div>
+        </div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">معرف العميل</label><input class="cr-form-input" id="fCustomerId"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">المرجع</label><input class="cr-form-input" id="fReference"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">الوصف</label><textarea class="cr-form-input" id="fDescription"></textarea></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/payments', 'POST', {
+            type: document.getElementById('fPaymentType').value,
+            amount: document.getElementById('fAmount').value,
+            method: document.getElementById('fMethod').value,
+            contractId: document.getElementById('fContractId').value || null,
+            reservationId: document.getElementById('fReservationId').value || null,
+            customerId: document.getElementById('fCustomerId').value || null,
+            reference: document.getElementById('fReference').value,
+            description: document.getElementById('fDescription').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تم تسجيل الدفعة بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenRefundDepositModal() {
+      document.getElementById('crModalTitle').textContent = 'إعادة الضمان';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">معرف العقد</label><input class="cr-form-input" id="fContractId" required></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">المبلغ</label><input class="cr-form-input" id="fAmount" type="number" step="0.01" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">طريقة الدفع</label><select class="cr-form-input" id="fMethod" required>
+            <option value="cash">نقداً</option>
+            <option value="card">بطاقة</option>
+            <option value="bank">تحويل بنكي</option>
+          </select></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">الوصف</label><input class="cr-form-input" id="fDescription" value="إعادة تأمين"></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/deposits/refund', 'POST', {
+            contractId: document.getElementById('fContractId').value,
+            amount: document.getElementById('fAmount').value,
+            method: document.getElementById('fMethod').value,
+            description: document.getElementById('fDescription').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تمت إعادة الضمان بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenMaintenanceModal() {
+      document.getElementById('crModalTitle').textContent = 'سجل صيانة جديد';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">معرف المركبة</label><input class="cr-form-input" id="fVehicleId" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">نوع الصيانة</label><input class="cr-form-input" id="fType" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">الوصف</label><textarea class="cr-form-input" id="fDescription" required></textarea></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">التكلفة</label><input class="cr-form-input" id="fCost" type="number" step="0.01"></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">تاريخ الموعد</label><input class="cr-form-input" id="fScheduledDate" type="datetime-local"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">ملاحظات</label><textarea class="cr-form-input" id="fNotes"></textarea></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/maintenance', 'POST', {
+            vehicleId: document.getElementById('fVehicleId').value,
+            type: document.getElementById('fType').value,
+            description: document.getElementById('fDescription').value,
+            cost: document.getElementById('fCost').value,
+            scheduledDate: document.getElementById('fScheduledDate').value,
+            notes: document.getElementById('fNotes').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تم تسجيل الصيانة بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    function crOpenExpenseModal() {
+      document.getElementById('crModalTitle').textContent = 'مصروف جديد';
+      document.getElementById('crModalForm').innerHTML = `
+        <div class="cr-form-group"><label class="cr-form-label">معرف المركبة</label><input class="cr-form-input" id="fVehicleId" required></div>
+        <div class="cr-form-group"><label class="cr-form-label">نوع المصروف</label><input class="cr-form-input" id="fType" required></div>
+        <div class="cr-form-row">
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">المبلغ</label><input class="cr-form-input" id="fAmount" type="number" step="0.01" required></div></div>
+          <div class="cr-form-col"><div class="cr-form-group"><label class="cr-form-label">التاريخ</label><input class="cr-form-input" id="fDate" type="datetime-local"></div></div>
+        </div>
+        <div class="cr-form-group"><label class="cr-form-label">الوصف</label><textarea class="cr-form-input" id="fDescription"></textarea></div>
+        <div class="cr-form-group"><label class="cr-form-label">رقم الإيصال</label><input class="cr-form-input" id="fReceiptRef"></div>
+      `;
+      document.getElementById('crModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await crApi('/expenses', 'POST', {
+            vehicleId: document.getElementById('fVehicleId').value,
+            type: document.getElementById('fType').value,
+            amount: document.getElementById('fAmount').value,
+            description: document.getElementById('fDescription').value,
+            date: document.getElementById('fDate').value,
+            receiptRef: document.getElementById('fReceiptRef').value
+          });
+          crCloseModal();
+          crLoadData(currentTab);
+          crShowAlert('تم تسجيل المصروف بنجاح', 'success');
+        } catch (err) { crShowAlert(err.message); }
+      };
+      document.getElementById('crModalOverlay').style.display = 'flex';
+    }
+
+    async function crConfirmReservation(id) {
+      if (!confirm('تأكيد الحجز؟')) return;
+      try {
+        await crApi('/reservations/' + id + '/confirm', 'POST');
+        crLoadData(currentTab);
+        crShowAlert('تم تأكيد الحجز', 'success');
+      } catch (err) { crShowAlert(err.message); }
+    }
+
+    async function crCancelReservation(id) {
+      if (!confirm('إلغاء الحجز؟')) return;
+      try {
+        await crApi('/reservations/' + id + '/cancel', 'POST');
+        crLoadData(currentTab);
+        crShowAlert('تم إلغاء الحجز', 'success');
+      } catch (err) { crShowAlert(err.message); }
+    }
+
+    async function crRefundDeposit(id) {
+      if (!confirm('إعادة الضمان؟')) return;
+      const amount = prompt('مبلغ الإعادة:');
+      if (!amount) return;
+      try {
+        await crApi('/deposits/refund', 'POST', { contractId: id, amount: amount, method: 'cash' });
+        crLoadData(currentTab);
+        crShowAlert('تمت إعادة الضمان', 'success');
+      } catch (err) { crShowAlert(err.message); }
+    }
+
+    function crEditVehicle(id) { crShowAlert('يتم فتح تحرير المركبة ' + id); }
+    function crEditContract(id) { crShowAlert('يتم فتح تحرير العقد ' + id); }
+
+    function crCloseModal() {
+      document.getElementById('crModalOverlay').style.display = 'none';
+    }
+
+    // Initialize
+    crLoadData('vehicles');
+
+    // Global duplicate submission prevention
+    document.addEventListener('submit', function(e) {
+      const form = e.target;
+      if (!form || !form.classList.contains('cr-submit-locked')) return;
+      if (form.dataset.submitting === 'true') { e.preventDefault(); return false; }
+      form.dataset.submitting = 'true';
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+      const originalHandler = form.onsubmit;
+      if (originalHandler) {
+        Promise.resolve(originalHandler.call(form, e)).finally(() => {
+          form.dataset.submitting = 'false';
+          if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -256,6 +256,9 @@ const tenantOnboardingRoutes = require('./routes/tenantOnboarding.routes');
 const tenantPaymentsRoutes = require('./routes/tenantPayments.routes');
 const tenantNotificationsRoutes = require('./routes/tenantNotifications.routes');
 const servicesCatalogRoutes = require('./routes/servicesCatalog.routes');
+const carRentalRoutes = require('./routes/carRental.routes');
+const tourismRoutes = require('./routes/tourism.routes');
+const contractingRoutes = require('./routes/contracting.routes');
 const studentServicesPackRoutes = require('./routes/studentServicesPack.routes');
 // Education module (Device 2), STU-1 to STU-10 plus the P2 booking and
 // rating surfaces. Thirteen routers on one additive prefix that no other
@@ -294,6 +297,122 @@ require('./services/platformAdmin.service').ensureSeeded();
 // Market (Phase F) — seed the default tenant Market config so the storefront
 // works out of the box. No-op once the config exists.
 require('./services/marketConfig.service').ensureSeeded();
+
+// P0 — Explicit public route/method policy.
+// Every entry declares: HTTP method, exact path pattern, purpose, whether the
+// endpoint is truly anonymous, and any alternate authentication mechanism.
+// Broad prefixes (e.g. /api/v1/auth/*) are NOT used: each public route is
+// listed individually so new routes under a prefix default to authenticated.
+// Path patterns may contain Express-style parameters (:param) which match
+// any single path segment. Query strings are ignored before matching.
+//
+// Fail-closed: any /api/v1 route not listed here requires authentication
+// when AUTH_REQUIRED=true. Method mismatch does not inherit public status.
+const PUBLIC_ROUTE_POLICY = [
+  // ---- Health (anonymous) ----
+  { method: 'GET', path: '/api/v1/health', purpose: 'Health check', anonymous: true },
+  { method: 'GET', path: '/api/v1/liveness', purpose: 'Liveness probe', anonymous: true },
+  { method: 'GET', path: '/api/v1/ready', purpose: 'Readiness probe', anonymous: true },
+
+  // ---- Authentication (anonymous) ----
+  { method: 'POST', path: '/api/v1/auth/login', purpose: 'User login', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/refresh', purpose: 'Refresh access token', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/logout', purpose: 'User logout', anonymous: true },
+  { method: 'GET', path: '/api/v1/auth/google-login/config', purpose: 'Public Google sign-in config', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/google-login', purpose: 'Google login', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/google-login/mfa-verify', purpose: 'Google login MFA verify', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/google-login/select-tenant', purpose: 'Google login tenant select', anonymous: true },
+  { method: 'GET', path: '/api/v1/auth/google-login-code', purpose: 'Google Auth Code initiate', anonymous: true },
+  { method: 'GET', path: '/api/v1/auth/google-login-code/challenge', purpose: 'Google Auth Code challenge status', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/google-login-code/mfa-verify', purpose: 'Google Auth Code MFA verify', anonymous: true },
+  { method: 'POST', path: '/api/v1/auth/google-login-code/select-tenant', purpose: 'Google Auth Code tenant select', anonymous: true },
+  { method: 'GET', path: '/api/v1/auth/roles', purpose: 'Available roles list', anonymous: true },
+
+  // ---- Company catalog (public GET, read-only) ----
+  { method: 'GET', path: '/api/v1/companies', purpose: 'Company selection catalog', anonymous: true },
+  { method: 'GET', path: '/api/v1/companies/active', purpose: 'Active company catalog', anonymous: true },
+  { method: 'GET', path: '/api/v1/companies/:id', purpose: 'Public company identity', anonymous: true },
+
+  // ---- Platform public (anonymous) ----
+  { method: 'GET', path: '/api/v1/platform-public/catalog', purpose: 'Platform catalog', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/features', purpose: 'Platform features', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/stats', purpose: 'Platform stats', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/highlights', purpose: 'Platform highlights', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/sections', purpose: 'Platform sections', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/pricing', purpose: 'Pricing plans', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/services-catalog', purpose: 'Public services catalog', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-public/social-feed/tiktok', purpose: 'TikTok social feed', anonymous: true },
+  { method: 'POST', path: '/api/v1/platform-public/payments/intent', purpose: 'Public payment intent', anonymous: true },
+  { method: 'POST', path: '/api/v1/platform-public/activity/heartbeat', purpose: 'Activity heartbeat', anonymous: true },
+  { method: 'POST', path: '/api/v1/platform-public/onboarding/provision', purpose: 'Public company onboarding', anonymous: true },
+
+  // ---- Platform integration (public GET only, company-scoped context) ----
+  { method: 'GET', path: '/api/v1/platform-integration/companies', purpose: 'Integration company list', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-integration/company/:companyId', purpose: 'Integration company identity', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-integration/company/:companyId/products', purpose: 'Integration product list', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-integration/company/:companyId/products/:productId', purpose: 'Integration product detail', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-integration/company/:companyId/services', purpose: 'Integration service catalog', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-integration/company/:companyId/offers', purpose: 'Integration offers', anonymous: true },
+  { method: 'GET', path: '/api/v1/platform-integration/company/:companyId/products/:productId/availability', purpose: 'Integration product availability', anonymous: true },
+
+  // ---- Company public profile (anonymous) ----
+  { method: 'GET', path: '/api/v1/companies-public/:companyId/profile', purpose: 'Public company profile', anonymous: true },
+  { method: 'GET', path: '/api/v1/companies-public/:companyId/profile/:section', purpose: 'Public company profile section', anonymous: true },
+
+  // ---- Market catalog (public GET, tenant-scoped via requireMarketTenant) ----
+  { method: 'GET', path: '/api/v1/market/config', purpose: 'Market config', anonymous: true },
+  { method: 'GET', path: '/api/v1/market/products', purpose: 'Market product list', anonymous: true },
+  { method: 'GET', path: '/api/v1/market/products/:id', purpose: 'Market product detail', anonymous: true },
+  { method: 'GET', path: '/api/v1/market/categories', purpose: 'Market categories', anonymous: true },
+  { method: 'GET', path: '/api/v1/market/search', purpose: 'Market search', anonymous: true },
+  { method: 'GET', path: '/api/v1/market/availability', purpose: 'Market availability', anonymous: true },
+  { method: 'GET', path: '/api/v1/market/track/:token', purpose: 'Order tracking', anonymous: true },
+
+  // ---- API keys (public validate only) ----
+  { method: 'GET', path: '/api/v1/api-keys/validate', purpose: 'API key validation', anonymous: true, altAuth: 'HMAC API key' },
+
+  // ---- Update manifest (public read-only) ----
+  { method: 'GET', path: '/api/v1/update/manifest', purpose: 'Update manifest', anonymous: true },
+
+  // ---- Payments webhook (HMAC-authenticated, not JWT) ----
+  { method: 'POST', path: '/api/v1/payments/payments/webhook', purpose: 'Payments webhook', anonymous: true, altAuth: 'HMAC signature' },
+
+  // ---- Health alias (anonymous) ----
+  { method: 'GET', path: '/health', purpose: 'Root health alias', anonymous: true },
+];
+
+// Convert a path pattern with Express params to a regex that matches the
+// pathname (without query string). :param matches any single segment.
+function _pathToRegex(path) {
+  const segments = path.split('/').map(seg => {
+    if (seg.startsWith(':')) return '[^/]+';
+    return seg.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  });
+  return new RegExp('^' + segments.join('/') + '$');
+}
+
+const _publicRouteMatchers = PUBLIC_ROUTE_POLICY.map(entry => ({
+  method: entry.method.toUpperCase(),
+  regex: _pathToRegex(entry.path),
+  purpose: entry.purpose,
+  anonymous: entry.anonymous !== false,
+  altAuth: entry.altAuth || null
+}));
+
+function isPublicRoute(method, url) {
+  // Normalize: strip query string, use pathname only.
+  const pathname = url.split('?')[0];
+  const m = method.toUpperCase();
+  return _publicRouteMatchers.some(e => e.method === m && e.regex.test(pathname));
+}
+
+app.use('/api/v1', authMiddleware, (req, res, next) => {
+  const url = req.originalUrl || req.url;
+  if (config.authRequired && !isPublicRoute(req.method, url)) {
+    return requireAuth(req, res, next);
+  }
+  next();
+});
 
 app.use('/api/v1', apiRouter);
 app.use('/api/v1/companies', companyRoutes);
@@ -351,6 +470,10 @@ app.use('/api/v1/payments', tenantPaymentsRoutes);
 // Unified Services Catalog — read-only, server-authoritative service discovery.
 // Requires authentication; returns only services the caller is authorized to see.
 app.use('/api/v1/services', servicesCatalogRoutes);
+// New service modules — Commercial Activities
+app.use('/api/v1/car-rental', carRentalRoutes);
+app.use('/api/v1/tourism', tourismRoutes);
+app.use('/api/v1/contracting', contractingRoutes);
 // Phase B — Game Hosting. Self-contained module; does not alter Core ERP routes.
 // Provider integration is BLOCKED; lifecycle state machine and ownership are enforced.
 app.use('/api/v1/game-hosting', gameHostingRoutes);
@@ -465,10 +588,10 @@ app.use('/api/v1/tenant/education', attachCenterActor);
 // read-only (least privilege).
 app.use('/api/v1/tenant/education', attachStudentActor);
 
-// Optional route protection (AUTH_REQUIRED=true).
-// Default is OFF: every route stays open exactly as before (legacy behavior).
+// Optional write-role and branch-scope guards (AUTH_REQUIRED=true).
+// The early auth guard above handles authentication for every /api/v1 route.
+// These guards run for all /api/v1 requests regardless of mount order.
 if (config.authRequired) {
-  app.use('/api/v1', requireAuth);
   app.use('/api/v1', scopedWriteRoleGuard('Owner', 'Admin', 'Manager'));
   // Branch isolation enforcement (no-op unless ENABLE_BRANCH_ISOLATION).
   app.use('/api/v1', branchStore.branchScope);

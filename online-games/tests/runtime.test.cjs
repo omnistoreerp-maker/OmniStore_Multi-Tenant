@@ -126,7 +126,7 @@ test("the frame's own links address games as ?game= on this origin", () => {
 test("the emitted document carries the verbatim CSP and the RTL shell", { skip: distSkip }, () => {
   const html = read(path.join(DIST, "index.html"));
   assert.ok(html.includes(FRAME_CSP), "frame CSP changed");
-  assert.match(html, /<html lang="ar" dir="rtl">/);
+  assert.match(html, /<html lang="ar" dir="rtl" data-omni-ui>/);
   assert.match(html, /<meta name="referrer" content="no-referrer" \/>/);
   assert.match(html, /<meta name="robots" content="noindex" \/>/);
   assert.match(html, /<body class="app-shell" data-theme="night">/);

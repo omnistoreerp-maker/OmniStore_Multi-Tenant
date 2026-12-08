@@ -392,32 +392,116 @@ const TENANT_SERVICES = [
     source: 'services/modulePlatform/moduleRegistry.js:245-249 — module permission manageSettings maps to canonical settings.view for discovery'
   },
   {
-    id: 'playstation',
-    name: { ar: 'بلايستيشن', en: 'PlayStation Center' },
+    id: 'computer_shop',
+    name: { ar: 'إدارة محلات الكمبيوتر', en: 'Computer Shop Management' },
     description: {
-      ar: 'الأجهزة، الجلسات، التسعير، والكاشير (المحرك معطل افتراضيًا).',
-      en: 'Devices, sessions, pricing, and cashier (engine disabled by default).'
+      ar: 'إدارة مبيعات وصيانة أجهزة الكمبيوتر والوحدات الملحقة.',
+      en: 'Computer shop sales and service management.'
     },
-    category: 'entertainment',
+    category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#playstation',
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=computer_shop',
     state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:251-255 — permission-mapping incomplete (entertainment service, no canonical discovery permission)'
+    source: 'services/retail/index.html — shared retail POS engine, computer_shop category — MISSING: assembly, component compatibility, serial tracking, warranty, repair, device history'
+  },
+  {
+    id: 'mobile_shop',
+    name: { ar: 'إدارة محلات التليفونات', en: 'Mobile Shop Management' },
+    description: {
+      ar: 'إدارة مبيعات وصيانة الهواتف المحمولة والإكسسوارات.',
+      en: 'Mobile phone shop sales and service management.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=mobile_shop',
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, mobile_shop category — MISSING: IMEI, new/used status, warranty, repairs, returns, device history'
+  },
+  {
+    id: 'spare_parts',
+    name: { ar: 'إدارة محلات قطع الغيار والإكسسوارات', en: 'Spare Parts & Accessories' },
+    description: {
+      ar: 'إدارة قطع الغيار والإكسسوارات للسيارات والأجهزة.',
+      en: 'Spare parts and accessories management for vehicles and devices.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=spare_parts',
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, spare_parts category — MISSING: part numbers, compatibility, alternative parts, UoM, stock/returns'
+  },
+  {
+    id: 'electrical_shop',
+    name: { ar: 'إدارة محلات الكهرباء', en: 'Electrical Shop Management' },
+    description: {
+      ar: 'إدارة مستلزمات الكهرباء والمواد الكهربائية.',
+      en: 'Electrical supplies and materials management.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=electrical_shop',
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, electrical_shop category — MISSING: cable lengths, multiple UoM, partial quantities, wholesale/retail pricing, project quotations'
   },
   {
     id: 'car_rental',
     name: { ar: 'تأجير السيارات', en: 'Car Rental' },
     description: {
-      ar: 'تأجير السيارات (المحرك معطل افتراضيًا).',
-      en: 'Car rental (engine disabled by default).'
+      ar: 'إدارة تأجير السيارات والحجوزات والعملاء والعقود.',
+      en: 'Car rental: fleet, reservations, customers, contracts, and payments.'
     },
-    category: 'entertainment',
+    category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#car-rental',
+    permission: 'car_rental.view',
+    destination: 'services/car-rental/index.html',
     state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:257-261 — permission-mapping incomplete (entertainment service, no canonical discovery permission)'
+    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
+  },
+  {
+    id: 'tourism_business',
+    name: { ar: 'مكاتب السياحة ورجال الأعمال', en: 'Tourism & Business Offices' },
+    description: {
+      ar: 'إدارة الحجوزات والعملاء والعمليات لمكاتب السياحة والأعمال.',
+      en: 'Tourism and business office: bookings, customers, and operations.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'tourism.view',
+    destination: 'services/tourism/index.html',
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
+  },
+  {
+    id: 'contracting_finishing',
+    name: { ar: 'المقاولات ومكاتب التشطيب', en: 'Contracting & Finishing Offices' },
+    description: {
+      ar: 'إدارة المشاريع والمقايسات والتكاليف والمشتريات والمراحل.',
+      en: 'Contracting and finishing: projects, BOQ, costs, purchases, phases.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'contracting.view',
+    destination: 'services/contracting/index.html',
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
+  },
+  {
+    id: 'playstation',
+    name: { ar: 'بلايستيشن', en: 'PlayStation Center' },
+    description: {
+      ar: 'الأجهزة، الجلسات، التسعير، والكاشير.',
+      en: 'Devices, sessions, pricing, and cashier.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'playstation.manage',
+    destination: 'index.html#playstation',
+    state: STATE_READY,
+    source: 'services/modulePlatform/moduleRegistry.js:251-255 — permission playstation.manage verified in backend/permissions/registry.js line 69-71'
   },
   {
     id: 'education',
@@ -429,9 +513,9 @@ const TENANT_SERVICES = [
     category: 'education',
     scope: SCOPE_TENANT,
     permission: 'education.centers.view',
-    destination: 'index.html#education',
+    destination: 'education/gateway.html',
     state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:263-276'
+    source: 'services/modulePlatform/moduleRegistry.js:263-276 — destination corrected to education/gateway.html'
   },
   {
     id: 'education_gateway',
@@ -816,6 +900,7 @@ const CUSTOMER_FACING_SERVICE_IDS = [
   'inventory',
   'purchases',
   'sales',
+  'repairs',
   'treasury',
   'hr',
   'identity',
@@ -826,7 +911,15 @@ const CUSTOMER_FACING_SERVICE_IDS = [
   'center_owner_workspace',
   'teacher_workspace',
   'student_workspace',
-  'student_services'
+  'student_services',
+  'computer_shop',
+  'mobile_shop',
+  'spare_parts',
+  'electrical_shop',
+  'car_rental',
+  'tourism_business',
+  'contracting_finishing',
+  'playstation'
 ];
 
 function isCustomerFacingServiceId(id) {

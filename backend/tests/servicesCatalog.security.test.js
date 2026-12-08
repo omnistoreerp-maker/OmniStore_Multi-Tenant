@@ -776,12 +776,12 @@ describe('GET /api/v1/services/catalog — API response minimization', () => {
 
 describe('GET /api/v1/services/catalog — service metadata integrity', () => {
   test('reported totals match metadata counts() and statusCounts()', () => {
-    expect(META_COUNTS.tenant).toBe(33);
+    expect(META_COUNTS.tenant).toBe(39);
     expect(META_COUNTS.master).toBe(8);
     expect(META_COUNTS.internal).toBe(7);
-    expect(META_COUNTS.total).toBe(48);
-    expect(META_STATUS.READY).toBe(9);
-    expect(META_STATUS.PARTIAL).toBe(16);
+    expect(META_COUNTS.total).toBe(54);
+    expect(META_STATUS.READY).toBe(10);
+    expect(META_STATUS.PARTIAL).toBe(21);
     expect(META_STATUS.BACKEND_ONLY).toBe(7);
     expect(META_STATUS.NOT_VERIFIED).toBe(16);
     expect(META_STATUS.READY + META_STATUS.PARTIAL + META_STATUS.BACKEND_ONLY + META_STATUS.NOT_VERIFIED).toBe(META_COUNTS.total);
@@ -870,9 +870,9 @@ describe('Methods other than GET on /catalog return 405', () => {
     expect(res.body.success).toBe(false);
   });
 
-  test('unauthenticated POST returns 405 (method check before auth on route)', async () => {
+  test('unauthenticated POST returns 401 (auth checked before method on route)', async () => {
     const res = await request(server.app).post(CATALOG_URL).send({});
-    expect(res.statusCode).toBe(405);
+    expect(res.statusCode).toBe(401);
   });
 });
 

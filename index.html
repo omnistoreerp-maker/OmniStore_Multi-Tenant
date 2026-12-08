@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-omni-section="main" data-omni-tone="light" data-omni-ui>
+<html lang="ar" dir="rtl" data-omni-section="main" data-omni-tone="light" data-omni-ui data-omni-page="index">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -14,7 +14,6 @@
 <link rel="apple-touch-icon" href="icons/digitronics-icon-192.svg">
 <link rel="stylesheet" href="platform/omni-design.css">
 <link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
-<link rel="stylesheet" href="platform/omni-unified.css"`n  <link rel="stylesheet" href="platform/omni-legacy-compat.css">>
 <script src="platform/omni-i18n.js"></script>
 <script src="platform/i18n/index.dict.js"></script>
 <script src="platform/google-link.js?v=20261014"></script>
@@ -115,7 +114,7 @@ body.accent-orange{--accent:#ea580c;--accent2:#c2410c;--accent-color:#ea580c;}
 .social-btn.whatsapp{background:#25d366;color:#fff;}
 .social-btn.facebook{background:#1877f2;color:#fff;}
 .social-btn.facebook:hover{background:#145cbc;}
-.social-btn.google{background:#4285f4;color:#fff;}
+.social-btn.google{background:#4285f4;color:#fff;width:auto;min-width:180px;height:40px;border-radius:8px;padding:0 16px;font-size:0.9rem;gap:8px;white-space:nowrap;overflow:visible;}
 .social-btn.google:hover{background:#357abd;}
 
 /* Copyright */
@@ -1360,6 +1359,7 @@ window.DIGITRONICS_SUPABASE = window.DIGITRONICS_SUPABASE || {
 <script src="./services/goLive/goLiveUi.js">
 
 </script>
+<link rel="stylesheet" href="platform/omni-unified.css">
 </head>
 <body>
 
@@ -17833,7 +17833,7 @@ function canAccessPage(page) {
   if (page === 'live-sync') return !!currentUser;
   if (page === 'pwa') return !!currentUser;
   if (page === 'game-hosting') return !!currentUser;
-  if (page === 'playstation') return can('manageSettings');
+  if (page === 'playstation') return canEffective('playstation.manage');
   if (can('all')) return true;
   if (page === 'backup') return can('manageSettings') || can('backupExport') || can('backupRestore');
   if (page === 'employees' || page === 'hr') return can('manageEmployees') || can('viewOwnAttendance');

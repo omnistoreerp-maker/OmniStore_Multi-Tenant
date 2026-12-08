@@ -159,6 +159,27 @@ function getProfile(companyId) {
   };
 }
 
+/**
+ * Safe public profile DTO — contact phone, email, address, city, region,
+ * and workingHours are never exposed publicly.
+ */
+function getPublicProfile(companyId) {
+  if (!companyId || typeof companyId !== 'string') return null;
+  const profiles = _toArray(_readStore());
+  const found = profiles.find(p => p && String(p.companyId) === companyId);
+  if (!found) return null;
+  return {
+    companyId: String(found.companyId),
+    identity: _sanitizeIdentity(found.identity),
+    products: _sanitizeRefList(found.products),
+    services: _sanitizeRefList(found.services),
+    offers: _sanitizeRefList(found.offers),
+    media: _sanitizeMediaList(found.media),
+    socialChannels: _sanitizeSocialChannels(found.socialChannels),
+    status: String(found.identity && found.identity.status ? found.identity.status : 'INACTIVE')
+  };
+}
+
 function getDefaultProfile(companyId) {
   return _defaultProfile(companyId);
 }
@@ -213,6 +234,7 @@ function saveProfile(profile) {
 
 module.exports = {
   getProfile,
+  getPublicProfile,
   getDefaultProfile,
   listCompanyIds,
   getDefaultRegistry,

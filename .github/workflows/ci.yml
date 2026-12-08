@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [feature/my-services-ui-completion, main]
   # Every pull request, whatever its base. Restricting this to main meant a
   # stacked PR (one feature branch based on another) got no checks at all, so
   # a change could sit in review with no CI signal.
@@ -167,6 +167,29 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
         run: node tests/e2e/playstation-erp-ui-e2e.js
+
+      # PlayStation concurrency test: two concurrent start requests on the same
+      # device must serialize via AsyncLock so exactly one active session exists
+      # per device. Boots the real Express app against an isolated temp data dir;
+      # never touches backend/data or production data. Fails the job on failure.
+      - name: Playwright — PlayStation concurrency test (fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-concurrent-test.js
+
+      # PlayStation RTL/LTR responsive test: verifies computed direction,
+      # horizontal overflow, element visibility and button/table usability across
+      # RTL desktop, LTR desktop, tablet and mobile viewports. Uses an isolated
+      # Chromium context; reads index.html only; never touches backend/data or
+      # production data. Fails the job on failure.
+      - name: Playwright — PlayStation RTL/LTR responsive test (fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-rtl-responsive-test.js
 
       - name: Playwright — OmniStore tenant home (fail on failure)
         working-directory: .
@@ -349,3 +372,41 @@ jobs:
           echo "Image size: $(docker image inspect omnistore-node24-ci:${{ github.sha }} --format='{{.Size}}') bytes"
           echo "Image architecture: $(docker image inspect omnistore-node24-ci:${{ github.sha }} --format='{{.architecture}}')"
           echo "Image OS: $(docker image inspect omnistore-node24-ci:${{ github.sha }} --format='{{.Os}}')"
+
+  # Commercial ERP E2E: drives 7 commercial workspaces (car rental, tourism,
+  # contracting, computer shop, mobile shop, spare parts, electrical shop)
+  # across 2 viewports and 2 RTL/LTR directions. Uploads screenshots as CI
+  # artifact. Never touches production data.
+  commercial-erp-e2e:
+    name: Commercial ERP E2E (7 workspaces × 2 viewports × 2 directions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: cd backend && npm ci
+      - run: cd tests/e2e && npm ci
+      - name: Install Playwright browsers
+        run: cd tests/e2e && npx playwright install chromium
+      - name: Run Commercial ERP E2E
+        run: cd tests/e2e && node commercial-erp-e2e.js
+      - name: Playwright - Laptop responsive acceptance
+        run: cd tests/e2e && node laptop-responsive.spec.js
+      - name: Upload laptop responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laptop-responsive-screenshots
+          path: tests/e2e/test-results/laptop-responsive/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Upload screenshot artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commercial-erp-screenshots
+          path: tests/e2e/test-results/commercial-erp/
+          retention-days: 30

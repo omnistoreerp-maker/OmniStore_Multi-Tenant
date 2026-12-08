@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="services" data-omni-workspace data-omni-ui>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الأعمال السياحية — OmniStore ERP</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../platform/platform.css">
+<link rel="stylesheet" href="../platform/omni-design.css">
+<link rel="stylesheet" href="../platform/omni-unified.css">
+<style>
+  .ts-shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .ts-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .ts-title { font-size: 24px; font-weight: 800; color: var(--omni-text); margin: 0; }
+  .ts-subtitle { font-size: 14px; color: var(--omni-muted); margin-top: 4px; }
+  .ts-kpi-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .ts-kpi-card { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 16px; min-width: 170px; flex: 1; }
+  .ts-kpi-value { font-size: 26px; font-weight: 800; color: var(--omni-text); margin: 0 0 4px 0; }
+  .ts-kpi-label { font-size: 12px; color: var(--omni-muted); }
+  .ts-tab-bar { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--omni-border); overflow-x: auto; }
+  .ts-tab { padding: 10px 18px; font-size: 13px; color: var(--omni-muted); background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: 600; white-space: nowrap; }
+  .ts-tab.active { color: var(--omni-primary); border-bottom-color: var(--omni-primary); background: rgba(var(--omni-primary-rgb, 16, 103, 255), 0.05); }
+  .ts-tab:hover:not(.active) { background: var(--omni-surface-2); color: var(--omni-text); }
+  .ts-panel { display: none; }
+  .ts-panel.active { display: block; }
+  .ts-section { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); margin-bottom: 20px; overflow: hidden; }
+  .ts-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--omni-border); background: var(--omni-surface-2); }
+  .ts-section-title { font-size: 15px; font-weight: 800; color: var(--omni-text); margin: 0; }
+  .ts-section-body { padding: 16px 18px; }
+  .ts-actions { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .ts-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ts-table th { text-align: right; padding: 10px 12px; color: var(--omni-muted); border-bottom: 1px solid var(--omni-border); background: var(--omni-surface-2); }
+  .ts-table td { padding: 10px 12px; border-bottom: 1px solid var(--omni-border); color: var(--omni-text); }
+  .ts-table tr:hover { background: var(--omni-surface-2); }
+  .ts-table tr:last-child td { border-bottom: none; }
+  .ts-badge { display: inline-block; font-size: 11px; padding: 4px 8px; border-radius: 10px; font-weight: 700; }
+  .ts-badge-lead { background: #dbeafe; color: #1e40af; }
+  .ts-badge-quoted { background: #fef3c7; color: #92400e; }
+  .ts-badge-accepted { background: #dcfce7; color: #166534; }
+  .ts-badge-booked { background: #fcd34d; color: #713f12; }
+  .ts-badge-completed { background: #e2e8f0; color: #475569; }
+  .ts-badge-cancelled { background: #fee2e2; color: #991b1b; }
+  .ts-badge-confirmed { background: #dbeafe; color: #1e40af; }
+  .ts-badge-active { background: #dcfce7; color: #166534; }
+  .ts-badge-pending { background: #fef3c7; color: #92400e; }
+  .ts-btn { padding: 8px 16px; font-size: 13px; border-radius: var(--omni-radius-sm); cursor: pointer; border: none; font-weight: 600; }
+  .ts-btn-primary { background: var(--omni-primary); color: #fff; }
+  .ts-btn-primary:hover { background: var(--omni-primary-strong); }
+  .ts-btn-ghost { background: transparent; color: var(--omni-text); border: 1px solid var(--omni-border); }
+  .ts-btn-ghost:hover { background: var(--omni-surface-2); }
+  .ts-btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .ts-btn-danger:hover { background: #fecaca; }
+  .ts-btn-sm { padding: 6px 12px; font-size: 12px; }
+  .ts-form-group { margin-bottom: 14px; }
+  .ts-form-label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--omni-text); }
+  .ts-form-input { width: 100%; padding: 10px; border: 1px solid var(--omni-border); border-radius: var(--omni-radius-sm); background: var(--omni-surface-2); color: var(--omni-text); box-sizing: border-box; font-size: 13px; }
+  .ts-form-input:focus { outline: none; border-color: var(--omni-primary); }
+  .ts-form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .ts-form-col { flex: 1; min-width: 200px; }
+  .ts-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 7, 22, 0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 24px; box-sizing: border-box; }
+  .ts-modal { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); padding: 24px; width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; position: relative; }
+  .ts-modal h3 { margin: 0 0 16px 0; font-size: 17px; color: var(--omni-text); }
+  .ts-modal-close { position: absolute; top: 12px; left: 12px; background: transparent; border: none; font-size: 20px; cursor: pointer; color: var(--omni-muted); line-height: 1; }
+  .ts-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .ts-alert { padding: 12px 16px; border-radius: var(--omni-radius-sm); margin-bottom: 16px; font-size: 13px; display: none; }
+  .ts-alert-error { background: rgba(248, 113, 113, 0.1); color: var(--omni-danger); border: 1px solid rgba(248, 113, 113, 0.2); }
+  .ts-alert-success { background: rgba(52, 211, 153, 0.1); color: var(--omni-success); border: 1px solid rgba(52, 211, 153, 0.2); }
+  .ts-loading { text-align: center; padding: 40px; color: var(--omni-muted); }
+  .ts-empty { text-align: center; padding: 40px; color: var(--omni-muted); }
+  .ts-empty-icon { font-size: 44px; margin-bottom: 12px; display: block; }
+  @media (max-width: 768px) { .ts-shell { padding: 12px; } .ts-kpi-row { flex-direction: column; } .ts-tab-bar { flex-wrap: nowrap; } .ts-modal { width: 95%; padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <header class="ts-header">
+    <div>
+      <h1 class="ts-title">الأعمال السياحية</h1>
+      <p class="ts-subtitle">إدارة علاقات العملاء، العروض، الحجوزات، المدفوعات، والعمولات.</p>
+    </div>
+    <button class="ts-btn ts-btn-ghost" onclick="location.href='../index.html'">العودة للوحة القيادة</button>
+  </header>
+
+  <div id="tsAlert" class="ts-alert ts-alert-error"></div>
+  <div id="tsAlertSuccess" class="ts-alert ts-alert-success"></div>
+
+  <div class="ts-kpi-row" id="tsKpiRow">
+    <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiCustomers">—</p><p class="ts-kpi-label">العملاء</p></div>
+    <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiQuotations">—</p><p class="ts-kpi-label">العروض</p></div>
+    <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiReservations">—</p><p class="ts-kpi-label">الحجوزات</p></div>
+    <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiBookings">—</p><p class="ts-kpi-label">الحجوزات المؤكدة</p></div>
+    <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiCommissions">—</p><p class="ts-kpi-label">العمولات</p></div>
+    <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiRevenue">—</p><p class="ts-kpi-label">الإيرادات</p></div>
+  </div>
+
+  <div class="ts-tab-bar">
+    <button class="ts-tab active" onclick="tsSwitchTab('crm')" id="tabCrm">إدارة العملاء (CRM)</button>
+    <button class="ts-tab" onclick="tsSwitchTab('quotations')" id="tabQuotations">العروض</button>
+    <button class="ts-tab" onclick="tsSwitchTab('reservations')" id="tabReservations">الحجوزات</button>
+    <button class="ts-tab" onclick="tsSwitchTab('bookings')" id="tabBookings">الحجوزات المؤكدة</button>
+    <button class="ts-tab" onclick="tsSwitchTab('payments')" id="tabPayments">المدفوعات</button>
+    <button class="ts-tab" onclick="tsSwitchTab('commissions')" id="tabCommissions">العمولات</button>
+  </div>
+
+  <!-- CRM -->
+  <div class="ts-panel ts-panel-active" id="panelCrm">
+    <div class="ts-section">
+      <div class="ts-section-header">
+        <h2 class="ts-section-title">إدارة علاقات العملاء</h2>
+        <button class="ts-btn ts-btn-primary" onclick="tsOpenCustomerModal()">عميل جديد</button>
+      </div>
+      <div class="ts-section-body">
+        <table class="ts-table" id="tblCustomers">
+          <thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>الجنسية</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyCustomers"><tr><td colspan="6" class="ts-empty"><span class="ts-empty-icon">👤</span>لا توجد عملاء</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quotations -->
+  <div class="ts-panel" id="panelQuotations">
+    <div class="ts-section">
+      <div class="ts-section-header">
+        <h2 class="ts-section-title">إدارة العروض السياحية</h2>
+        <button class="ts-btn ts-btn-primary" onclick="tsOpenQuotationModal()">عرض سعر جديد</button>
+      </div>
+      <div class="ts-section-body">
+        <table class="ts-table" id="tblQuotations">
+          <thead><tr><th>رقم العرض</th><th>العميل</th><th>الوجهة</th><th>تاريخ البداية</th><th>تاريخ النهاية</th><th>المبلغ الإجمالي</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyQuotations"><tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">🧾</span>لا توجد عروض</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reservations -->
+  <div class="ts-panel" id="panelReservations">
+    <div class="ts-section">
+      <div class="ts-section-header">
+        <h2 class="ts-section-title">إدارة الحجوزات</h2>
+        <button class="ts-btn ts-btn-primary" onclick="tsOpenReservationModal()">حجز جديد</button>
+      </div>
+      <div class="ts-section-body">
+        <table class="ts-table" id="tblReservations">
+          <thead><tr><th>العميل</th><th>الوجهة</th><th>تاريخ الوصول</th><th>تاريخ المغادرة</th><th>عدد الضيوف</th><th>المبلغ المقدر</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyReservations"><tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">🏨</span>لا توجد حجوزات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bookings -->
+  <div class="ts-panel" id="panelBookings">
+    <div class="ts-section">
+      <div class="ts-section-header">
+        <h2 class="ts-section-title">الحجوزات المؤكدة</h2>
+        <button class="ts-btn ts-btn-primary" onclick="tsOpenBookingModal()">حجز جديد</button>
+      </div>
+      <div class="ts-section-body">
+        <table class="ts-table" id="tblBookings">
+          <thead><tr><th>رقم الحجز</th><th>العميل</th><th>الوجهة</th><th>تاريخ الوصول</th><th>تاريخ المغادرة</th><th>المبلغ</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyBookings"><tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">✅</span>لا توجد حجوزات مؤكدة</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payments -->
+  <div class="ts-panel" id="panelPayments">
+    <div class="ts-section">
+      <div class="ts-section-header">
+        <h2 class="ts-section-title">المدفوعات</h2>
+        <button class="ts-btn ts-btn-primary" onclick="tsOpenPaymentModal()">دفعة جديدة</button>
+      </div>
+      <div class="ts-section-body">
+        <table class="ts-table" id="tblPayments">
+          <thead><tr><th>العميل</th><th>النوع</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع</th><th>التاريخ</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyPayments"><tr><td colspan="7" class="ts-empty"><span class="ts-empty-icon">💳</span>لا توجد مدفوعات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commissions -->
+  <div class="ts-panel" id="panelCommissions">
+    <div class="ts-section">
+      <div class="ts-section-header">
+        <h2 class="ts-section-title">إدارة العمولات</h2>
+        <button class="ts-btn ts-btn-primary" onclick="tsOpenCommissionModal()">عمولة جديدة</button>
+      </div>
+      <div class="ts-section-body">
+        <table class="ts-table" id="tblCommissions">
+          <thead><tr><th>الشريك</th><th>النوع</th><th>المبلغ</th><th>نسبة العمولة</th><th>قيمة العمولة</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="tbodyCommissions"><tr><td colspan="7" class="ts-empty"><span class="ts-empty-icon">💰</span>لا توجد عمولات</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div class="ts-modal-overlay" id="tsModalOverlay">
+    <div class="ts-modal" id="tsModal">
+      <button class="ts-modal-close" onclick="tsCloseModal()">×</button>
+      <h3 id="tsModalTitle">نموذج</h3>
+      <form id="tsModalForm" class="ts-submit-locked"></form>
+      <div class="ts-modal-actions">
+        <button type="button" class="ts-btn ts-btn-ghost" onclick="tsCloseModal()">إلغاء</button>
+        <button type="submit" class="ts-btn ts-btn-primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '/api/v1/tourism';
+    let currentTab = 'crm';
+
+    function tsSwitchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.ts-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+      document.querySelectorAll('.ts-panel').forEach(p => p.classList.remove('ts-panel-active'));
+      document.getElementById('panel' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('ts-panel-active');
+      tsLoadData(tab);
+    }
+
+    function tsShowAlert(msg, type = 'error') {
+      const el = document.getElementById(type === 'error' ? 'tsAlert' : 'tsAlertSuccess');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 5000);
+    }
+
+    async function tsApi(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(API + path, opts);
+      if (!res.ok) throw new Error((await res.text()) || 'Request failed');
+      return res.json();
+    }
+
+    async function tsLoadData(tab) {
+      try {
+        if (tab === 'crm') {
+          const { items } = await tsApi('/customers');
+          renderCustomers(items);
+        } else if (tab === 'quotations') {
+          const { items } = await tsApi('/quotations');
+          renderQuotations(items);
+        } else if (tab === 'reservations') {
+          const { items } = await tsApi('/reservations');
+          renderReservations(items);
+        } else if (tab === 'bookings') {
+          const { items } = await tsApi('/bookings');
+          renderBookings(items);
+        } else if (tab === 'payments') {
+          const { items } = await tsApi('/payments');
+          renderPayments(items);
+        } else if (tab === 'commissions') {
+          const { items } = await tsApi('/commissions');
+          renderCommissions(items);
+        }
+        const stats = await tsApi('/stats');
+        renderKpis(stats);
+      } catch (e) {
+        tsShowAlert('فشل في تحميل البيانات: ' + e.message);
+      }
+    }
+
+    function renderKpis(s) {
+      document.getElementById('kpiCustomers').textContent = s.customers ? s.customers.total : 0;
+      document.getElementById('kpiQuotations').textContent = s.quotations ? s.quotations.total : 0;
+      document.getElementById('kpiReservations').textContent = s.reservations ? s.reservations.total : 0;
+      document.getElementById('kpiBookings').textContent = s.bookings ? s.bookings.total : 0;
+      document.getElementById('kpiCommissions').textContent = s.commissions ? s.commissions.total : 0;
+      document.getElementById('kpiRevenue').textContent = new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(s.financial ? s.financial.revenue || 0 : 0);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        lead: 'ts-badge-lead', quoted: 'ts-badge-quoted', accepted: 'ts-badge-accepted',
+        booked: 'ts-badge-booked', completed: 'ts-badge-completed', cancelled: 'ts-badge-cancelled',
+        confirmed: 'ts-badge-confirmed', active: 'ts-badge-active', pending: 'ts-badge-pending'
+      };
+      return '<span class="ts-badge ' + (map[status] || '') + '">' + status + '</span>';
+    }
+
+    function renderCustomers(items) {
+      const tb = document.getElementById('tbodyCustomers');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="ts-empty"><span class="ts-empty-icon">👤</span>لا توجد عملاء</td></tr>'; return; }
+      items.forEach(c => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (c.name || '') + '</td>' +
+          '<td>' + (c.email || '') + '</td>' +
+          '<td>' + (c.phone || '') + '</td>' +
+          '<td>' + (c.nationality || '') + '</td>' +
+          '<td>' + statusBadge(c.status) + '</td>' +
+          '<td><button class="ts-btn ts-btn-ghost ts-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderQuotations(items) {
+      const tb = document.getElementById('tbodyQuotations');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">🧾</span>لا توجد عروض</td></tr>'; return; }
+      items.forEach(q => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + q.id + '</td>' +
+          '<td>' + (q.customerId || '') + '</td>' +
+          '<td>' + (q.destination || '') + '</td>' +
+          '<td>' + (q.startDate || '') + '</td>' +
+          '<td>' + (q.endDate || '') + '</td>' +
+          '<td>' + (Number(q.totalAmount || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(q.status) + '</td>' +
+          '<td>' +
+          (q.status === 'pending' ? '<button class="ts-btn ts-btn-primary ts-btn-sm" onclick="tsAcceptQuotation(\'' + q.id + '\')">قبول</button> ' : '') +
+          '<button class="ts-btn ts-btn-ghost ts-btn-sm">تعديل</button>' +
+          '</td>' +
+          '</tr>';
+      });
+    }
+
+    function renderReservations(items) {
+      const tb = document.getElementById('tbodyReservations');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">🏨</span>لا توجد حجوزات</td></tr>'; return; }
+      items.forEach(r => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (r.customerId || '') + '</td>' +
+          '<td>' + (r.destination || '') + '</td>' +
+          '<td>' + (r.arrivalDate || '') + '</td>' +
+          '<td>' + (r.departureDate || '') + '</td>' +
+          '<td>' + (r.guests || 0) + '</td>' +
+          '<td>' + (Number(r.estimatedTotal || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(r.status) + '</td>' +
+          '<td><button class="ts-btn ts-btn-ghost ts-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderBookings(items) {
+      const tb = document.getElementById('tbodyBookings');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">✅</span>لا توجد حجوزات مؤكدة</td></tr>'; return; }
+      items.forEach(b => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + b.id + '</td>' +
+          '<td>' + (b.customerId || '') + '</td>' +
+          '<td>' + (b.destination || '') + '</td>' +
+          '<td>' + (b.arrivalDate || '') + '</td>' +
+          '<td>' + (b.departureDate || '') + '</td>' +
+          '<td>' + (Number(b.totalAmount || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(b.status) + '</td>' +
+          '<td><button class="ts-btn ts-btn-ghost ts-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderPayments(items) {
+      const tb = document.getElementById('tbodyPayments');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="ts-empty"><span class="ts-empty-icon">💳</span>لا توجد مدفوعات</td></tr>'; return; }
+      items.forEach(p => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (p.customerId || '') + '</td>' +
+          '<td>' + (p.type || '') + '</td>' +
+          '<td>' + (Number(p.amount || 0)).toFixed(2) + '</td>' +
+          '<td>' + (p.method || '') + '</td>' +
+          '<td>' + (p.reference || '') + '</td>' +
+          '<td>' + (p.createdAt || '') + '</td>' +
+          '<td><button class="ts-btn ts-btn-ghost ts-btn-sm">تفاصيل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function renderCommissions(items) {
+      const tb = document.getElementById('tbodyCommissions');
+      tb.innerHTML = '';
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="ts-empty"><span class="ts-empty-icon">💰</span>لا توجد عمولات</td></tr>'; return; }
+      items.forEach(c => {
+        tb.innerHTML += '<tr>' +
+          '<td>' + (c.partner || '') + '</td>' +
+          '<td>' + (c.type || '') + '</td>' +
+          '<td>' + (Number(c.amount || 0)).toFixed(2) + '</td>' +
+          '<td>' + (Number(c.rate || 0)).toFixed(2) + '%</td>' +
+          '<td>' + (Number(c.commission || 0)).toFixed(2) + '</td>' +
+          '<td>' + statusBadge(c.status) + '</td>' +
+          '<td><button class="ts-btn ts-btn-ghost ts-btn-sm">تعديل</button></td>' +
+          '</tr>';
+      });
+    }
+
+    function tsOpenCustomerModal() {
+      document.getElementById('tsModalTitle').textContent = 'عميل جديد';
+      document.getElementById('tsModalForm').innerHTML = `
+        <div class="ts-form-group"><label class="ts-form-label">الاسم</label><input class="ts-form-input" id="fName" required></div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">البريد الإلكتروني</label><input class="ts-form-input" id="fEmail" type="email"></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">الهاتف</label><input class="ts-form-input" id="fPhone" required></div></div>
+        </div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">الجنسية</label><input class="ts-form-input" id="fNationality"></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">رقم جواز السفر</label><input class="ts-form-input" id="fPassport"></div></div>
+        </div>
+        <div class="ts-form-group"><label class="ts-form-label">العنوان</label><textarea class="ts-form-input" id="fAddress"></textarea></div>
+      `;
+      document.getElementById('tsModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await tsApi('/customers', 'POST', {
+            name: document.getElementById('fName').value,
+            email: document.getElementById('fEmail').value,
+            phone: document.getElementById('fPhone').value,
+            nationality: document.getElementById('fNationality').value,
+            passportNumber: document.getElementById('fPassport').value,
+            address: document.getElementById('fAddress').value
+          });
+          tsCloseModal();
+          tsLoadData(currentTab);
+          tsShowAlert('تمت إضافة العميل بنجاح', 'success');
+        } catch (err) { tsShowAlert(err.message); }
+      };
+      document.getElementById('tsModalOverlay').style.display = 'flex';
+    }
+
+    function tsOpenQuotationModal() {
+      document.getElementById('tsModalTitle').textContent = 'عرض سعر جديد';
+      document.getElementById('tsModalForm').innerHTML = `
+        <div class="ts-form-group"><label class="ts-form-label">معرف العميل</label><input class="ts-form-input" id="fCustomerId" required></div>
+        <div class="ts-form-group"><label class="ts-form-label">الوجهة</label><input class="ts-form-input" id="fDestination" required></div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">تاريخ البداية</label><input class="ts-form-input" id="fStartDate" type="datetime-local" required></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">تاريخ النهاية</label><input class="ts-form-input" id="fEndDate" type="datetime-local" required></div></div>
+        </div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">عدد الضيوف</label><input class="ts-form-input" id="fGuests" type="number"></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">المبلغ الإجمالي</label><input class="ts-form-input" id="fTotalAmount" type="number" step="0.01"></div></div>
+        </div>
+        <div class="ts-form-group"><label class="ts-form-label">التفاصيل</label><textarea class="ts-form-input" id="fDetails"></textarea></div>
+      `;
+      document.getElementById('tsModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await tsApi('/quotations', 'POST', {
+            customerId: document.getElementById('fCustomerId').value,
+            destination: document.getElementById('fDestination').value,
+            startDate: document.getElementById('fStartDate').value,
+            endDate: document.getElementById('fEndDate').value,
+            guests: document.getElementById('fGuests').value,
+            totalAmount: document.getElementById('fTotalAmount').value,
+            details: document.getElementById('fDetails').value
+          });
+          tsCloseModal();
+          tsLoadData(currentTab);
+          tsShowAlert('تم إنشاء العرض بنجاح', 'success');
+        } catch (err) { tsShowAlert(err.message); }
+      };
+      document.getElementById('tsModalOverlay').style.display = 'flex';
+    }
+
+    function tsOpenReservationModal() {
+      document.getElementById('tsModalTitle').textContent = 'حجز جديد';
+      document.getElementById('tsModalForm').innerHTML = `
+        <div class="ts-form-group"><label class="ts-form-label">معرف العميل</label><input class="ts-form-input" id="fCustomerId" required></div>
+        <div class="ts-form-group"><label class="ts-form-label">الوجهة</label><input class="ts-form-input" id="fDestination" required></div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">تاريخ الوصول</label><input class="ts-form-input" id="fArrivalDate" type="datetime-local" required></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">تاريخ المغادرة</label><input class="ts-form-input" id="fDepartureDate" type="datetime-local" required></div></div>
+        </div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">عدد الضيوف</label><input class="ts-form-input" id="fGuests" type="number"></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">المبلغ المقدر</label><input class="ts-form-input" id="fEstimatedTotal" type="number" step="0.01"></div></div>
+        </div>
+        <div class="ts-form-group"><label class="ts-form-label">ملاحظات</label><textarea class="ts-form-input" id="fNotes"></textarea></div>
+      `;
+      document.getElementById('tsModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await tsApi('/reservations', 'POST', {
+            customerId: document.getElementById('fCustomerId').value,
+            destination: document.getElementById('fDestination').value,
+            arrivalDate: document.getElementById('fArrivalDate').value,
+            departureDate: document.getElementById('fDepartureDate').value,
+            guests: document.getElementById('fGuests').value,
+            estimatedTotal: document.getElementById('fEstimatedTotal').value,
+            notes: document.getElementById('fNotes').value
+          });
+          tsCloseModal();
+          tsLoadData(currentTab);
+          tsShowAlert('تم إنشاء الحجز بنجاح', 'success');
+        } catch (err) { tsShowAlert(err.message); }
+      };
+      document.getElementById('tsModalOverlay').style.display = 'flex';
+    }
+
+    function tsOpenBookingModal() {
+      document.getElementById('tsModalTitle').textContent = 'حجز مؤكد جديد';
+      document.getElementById('tsModalForm').innerHTML = `
+        <div class="ts-form-group"><label class="ts-form-label">معرف العميل</label><input class="ts-form-input" id="fCustomerId" required></div>
+        <div class="ts-form-group"><label class="ts-form-label">الوجهة</label><input class="ts-form-input" id="fDestination" required></div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">تاريخ الوصول</label><input class="ts-form-input" id="fArrivalDate" type="datetime-local" required></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">تاريخ المغادرة</label><input class="ts-form-input" id="fDepartureDate" type="datetime-local" required></div></div>
+        </div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">عدد الضيوف</label><input class="ts-form-input" id="fGuests" type="number"></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">المبلغ</label><input class="ts-form-input" id="fTotalAmount" type="number" step="0.01"></div></div>
+        </div>
+        <div class="ts-form-group"><label class="ts-form-label">ملاحظات</label><textarea class="ts-form-input" id="fNotes"></textarea></div>
+      `;
+      document.getElementById('tsModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await tsApi('/bookings', 'POST', {
+            customerId: document.getElementById('fCustomerId').value,
+            destination: document.getElementById('fDestination').value,
+            arrivalDate: document.getElementById('fArrivalDate').value,
+            departureDate: document.getElementById('fDepartureDate').value,
+            guests: document.getElementById('fGuests').value,
+            totalAmount: document.getElementById('fTotalAmount').value,
+            notes: document.getElementById('fNotes').value
+          });
+          tsCloseModal();
+          tsLoadData(currentTab);
+          tsShowAlert('تم تأكيد الحجز بنجاح', 'success');
+        } catch (err) { tsShowAlert(err.message); }
+      };
+      document.getElementById('tsModalOverlay').style.display = 'flex';
+    }
+
+    function tsOpenPaymentModal() {
+      document.getElementById('tsModalTitle').textContent = 'دفعة جديدة';
+      document.getElementById('tsModalForm').innerHTML = `
+        <div class="ts-form-group"><label class="ts-form-label">نوع الدفعة</label><select class="ts-form-input" id="fPaymentType" required>
+          <option value="deposit">دفعة مقدمة</option>
+          <option value="payment">دفعة</option>
+          <option value="refund">استرداد</option>
+        </select></div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">المبلغ</label><input class="ts-form-input" id="fAmount" type="number" step="0.01" required></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">طريقة الدفع</label><select class="ts-form-input" id="fMethod" required>
+            <option value="cash">نقداً</option>
+            <option value="card">بطاقة</option>
+            <option value="bank">تحويل بنكي</option>
+          </select></div></div>
+        </div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">معرف الحجز</label><input class="ts-form-input" id="fBookingId"></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">معرف العرض</label><input class="ts-form-input" id="fQuotationId"></div></div>
+        </div>
+        <div class="ts-form-group"><label class="ts-form-label">المرجع</label><input class="ts-form-input" id="fReference"></div>
+      `;
+      document.getElementById('tsModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await tsApi('/payments', 'POST', {
+            type: document.getElementById('fPaymentType').value,
+            amount: document.getElementById('fAmount').value,
+            method: document.getElementById('fMethod').value,
+            bookingId: document.getElementById('fBookingId').value || null,
+            quotationId: document.getElementById('fQuotationId').value || null,
+            reference: document.getElementById('fReference').value
+          });
+          tsCloseModal();
+          tsLoadData(currentTab);
+          tsShowAlert('تم تسجيل الدفعة بنجاح', 'success');
+        } catch (err) { tsShowAlert(err.message); }
+      };
+      document.getElementById('tsModalOverlay').style.display = 'flex';
+    }
+
+    function tsOpenCommissionModal() {
+      document.getElementById('tsModalTitle').textContent = 'عمولة جديدة';
+      document.getElementById('tsModalForm').innerHTML = `
+        <div class="ts-form-group"><label class="ts-form-label">الشريك</label><input class="ts-form-input" id="fPartner" required></div>
+        <div class="ts-form-group"><label class="ts-form-label">النوع</label><input class="ts-form-input" id="fType" required></div>
+        <div class="ts-form-row">
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">المبلغ</label><input class="ts-form-input" id="fAmount" type="number" step="0.01" required></div></div>
+          <div class="ts-form-col"><div class="ts-form-group"><label class="ts-form-label">نسبة العمولة</label><input class="ts-form-input" id="fRate" type="number" step="0.01"></div></div>
+        </div>
+        <div class="ts-form-group"><label class="ts-form-label">وصف</label><textarea class="ts-form-input" id="fDescription"></textarea></div>
+      `;
+      document.getElementById('tsModalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await tsApi('/commissions', 'POST', {
+            partner: document.getElementById('fPartner').value,
+            type: document.getElementById('fType').value,
+            amount: document.getElementById('fAmount').value,
+            rate: document.getElementById('fRate').value,
+            description: document.getElementById('fDescription').value
+          });
+          tsCloseModal();
+          tsLoadData(currentTab);
+          tsShowAlert('تمت إضافة العمولة بنجاح', 'success');
+        } catch (err) { tsShowAlert(err.message); }
+      };
+      document.getElementById('tsModalOverlay').style.display = 'flex';
+    }
+
+    async function tsAcceptQuotation(id) {
+      if (!confirm('قبول العرض؟')) return;
+      try {
+        await tsApi('/quotations/' + id + '/accept', 'POST');
+        tsLoadData(currentTab);
+        tsShowAlert('تم قبول العرض', 'success');
+      } catch (err) { tsShowAlert(err.message); }
+    }
+
+    function tsCloseModal() {
+      document.getElementById('tsModalOverlay').style.display = 'none';
+    }
+
+    tsLoadData('crm');
+
+    // Global duplicate submission prevention
+    document.addEventListener('submit', function(e) {
+      const form = e.target;
+      if (!form || !form.classList.contains('ts-submit-locked')) return;
+      if (form.dataset.submitting === 'true') { e.preventDefault(); return false; }
+      form.dataset.submitting = 'true';
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+      const originalHandler = form.onsubmit;
+      if (originalHandler) {
+        Promise.resolve(originalHandler.call(form, e)).finally(() => {
+          form.dataset.submitting = 'false';
+          if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
