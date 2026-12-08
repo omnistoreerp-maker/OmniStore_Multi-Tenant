@@ -331,10 +331,17 @@ async function runAuthenticatedTests() {
         authFailures++;
       }
 
+      // Log page errors and console
+      page.on('pageerror', (err) => { console.log('  -> PAGE_ERROR: ' + err.message); });
+      page.on('console', (msg) => { if (msg.type() === 'error') console.log('  -> CONSOLE_ERROR: ' + msg.text()); });
+
       // Test private My Services catalog with authenticated session
       const servicesResponsePromise = page.waitForResponse(resp => resp.url().includes('/api/v1/services/catalog'), { timeout: 15000 }).catch(() => null);
-      await page.route('**/api/v1/services/catalog*', (route) => {
-        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
+      let routeHandlerCalled = false;
+      await page.route('**/api/v1/services/catalog*', async (route) => {
+        routeHandlerCalled = true;
+        console.log('  -> ROUTE_HANDLER_CALLED: ' + route.request().url());
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
       });
       let servicesNavResp = null;
       try {
@@ -362,6 +369,12 @@ async function runAuthenticatedTests() {
       await page.waitForTimeout(2000);
       const commCount = await page.evaluate(() => document.querySelectorAll('#commercial-grid > .osc-card').length);
       const eduCount = await page.evaluate(() => document.querySelectorAll('#education-grid > .osc-card').length);
+      const pageStatus = await page.evaluate(() => { const el = document.querySelector('#pageStatus'); return el ? el.textContent + ' [classes: ' + el.className + ']' : 'NOT_FOUND'; });
+      const serviceCount = await page.evaluate(() => { const el = document.querySelector('#serviceCount'); return el ? el.textContent : 'NOT_FOUND'; });
+      const emptyState = await page.evaluate(() => { const el = document.querySelector('#emptyState'); return el ? 'visible=' + (el.offsetParent !== null) : 'NOT_FOUND'; });
+      const contextBar = await page.evaluate(() => { const el = document.querySelector('#contextBar'); return el ? el.textContent.slice(0, 100) : 'NOT_FOUND'; });
+      console.log('  -> DIAG: routeHandlerCalled=' + routeHandlerCalled + ' commCount=' + commCount + ' eduCount=' + eduCount + ' serviceCount=' + serviceCount + ' emptyState=' + emptyState + ' pageStatus=' + pageStatus);
+      console.log('  -> DIAG: contextBar=' + contextBar);
       if (commCount !== 2) {
         console.log('  -> MY_SERVICES_COMMERCIAL_COUNT: expected 2 got ' + commCount);
         authFailures++;
@@ -375,9 +388,9 @@ async function runAuthenticatedTests() {
         console.log('  -> MY_SERVICES_EMPTY_STATE_VISIBLE');
         authFailures++;
       }
-      const pageStatus = await page.evaluate(() => { const el = document.querySelector('#pageStatus'); return el ? el.textContent : ''; });
-      if (pageStatus.toLowerCase().includes('error') || pageStatus.toLowerCase().includes('fail')) {
-        console.log('  -> MY_SERVICES_PAGE_ERROR: ' + pageStatus);
+      const pageStatusText = await page.evaluate(() => { const el = document.querySelector('#pageStatus'); return el ? el.textContent : ''; });
+      if (pageStatusText.toLowerCase().includes('error') || pageStatusText.toLowerCase().includes('fail')) {
+        console.log('  -> MY_SERVICES_PAGE_ERROR: ' + pageStatusText);
         authFailures++;
       }
 
