@@ -1,12 +1,16 @@
 // Laptop responsive layout E2E — Playwright
 // Real acceptance gate: fails on navigation errors, missing CSS, DOM overflow.
+// Includes authenticated workspace testing using real E2E fixtures.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = parseInt(process.argv[2] || '19200', 10);
+const BACKEND_PORT = 18970;
+const STATIC_PORT = 19200;
 const SCREENSHOT_DIR = path.join(__dirname, 'test-results', 'laptop-responsive');
 const VIEWPORTS = [
   { width: 1280, height: 720, name: 'small-laptop' },
@@ -32,6 +36,10 @@ const TEST_SERVICES = [
   { id: 'svc-3', title: 'Cloud Hosting', description: 'Reliable cloud hosting with 99.9% uptime guarantee', status: 'READY', url: 'https://example.com/hosting', category: 'infrastructure' },
 ];
 
+// ============================================================
+// PART 1: Public pages responsive test (static server)
+// ============================================================
+
 function serveFile(req, res) {
   const url = req.url.split('?')[0];
   const filePath = path.join(ROOT, url === '/' ? 'index.html' : url);
@@ -46,7 +54,6 @@ function serveFile(req, res) {
 async function checkPage(page, url, vp, dir) {
   const errors = [];
 
-  // 1. Navigate first
   let response;
   try {
     response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -59,7 +66,6 @@ async function checkPage(page, url, vp, dir) {
     return errors;
   }
 
-  // Wait for main DOM
   const bodyFound = await page.waitForSelector('body', { timeout: 10000 }).catch(() => null);
   if (!bodyFound) {
     errors.push('DOM_NOT_FOUND: body element not found');
@@ -67,34 +73,26 @@ async function checkPage(page, url, vp, dir) {
   }
   await page.waitForTimeout(2000);
 
-  // 2. Set direction AFTER navigation
   await page.evaluate((d) => {
     document.documentElement.dir = d;
     document.documentElement.lang = d === 'rtl' ? 'ar' : 'en';
   }, dir);
   await page.waitForTimeout(500);
 
-  // Verify actual direction
   const actualDir = await page.evaluate(() => document.documentElement.dir);
   if (actualDir !== dir) {
     errors.push('DIR_MISMATCH: expected ' + dir + ' got ' + actualDir);
   }
 
-  // 3. Check omni-unified.css loaded
   const cssInfo = await page.evaluate(() => {
     const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
     const omniLink = links.find(l => l.href && l.href.includes('omni-unified.css'));
     const hasSheet = Array.from(document.styleSheets).some(s => s.href && s.href.includes('omni-unified.css'));
-    return { hasLink: !!omniLink, hasSheet, href: omniLink ? omniLink.href : null };
+    return { hasLink: !!omniLink, hasSheet };
   });
-  if (!cssInfo.hasLink) {
-    errors.push('CSS_MISSING_LINK: omni-unified.css link not found');
-  }
-  if (!cssInfo.hasSheet) {
-    errors.push('CSS_NOT_LOADED: omni-unified.css stylesheet not available');
-  }
+  if (!cssInfo.hasLink) errors.push('CSS_MISSING_LINK: omni-unified.css link not found');
+  if (!cssInfo.hasSheet) errors.push('CSS_NOT_LOADED: omni-unified.css stylesheet not available');
 
-  // 4. Check horizontal overflow (both scrollWidth and getBoundingClientRect)
   const docOverflow = await page.evaluate(() => ({
     scrollW: document.documentElement.scrollWidth,
     clientW: document.documentElement.clientWidth,
@@ -108,7 +106,6 @@ async function checkPage(page, url, vp, dir) {
     errors.push('BODY_OVERFLOW: scrollWidth=' + docOverflow.bodyScrollW + ' clientWidth=' + docOverflow.bodyClientW);
   }
 
-  // Check all elements exceeding viewport (both left and right)
   const overflowing = await page.evaluate((vw) => {
     const results = [];
     const els = document.querySelectorAll('*');
@@ -119,32 +116,17 @@ async function checkPage(page, url, vp, dir) {
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       if (rect.left < -2 || rect.right > vw + 2) {
         const cls = el.className && typeof el.className === 'string' ? el.className.split(' ').slice(0, 3).join('.') : '';
-        const id = el.id || '';
-        results.push({
-          tag: el.tagName,
-          cls: cls,
-          id: id,
-          left: Math.round(rect.left),
-          right: Math.round(rect.right),
-          width: Math.round(rect.width),
-          minWidth: cs.minWidth,
-          overflow: cs.overflow,
-          parentWidth: el.parentElement ? Math.round(el.parentElement.getBoundingClientRect().width) : 0,
-        });
+        results.push({ tag: el.tagName, cls: cls, id: el.id || '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), minWidth: cs.minWidth, overflow: cs.overflow, parentWidth: el.parentElement ? Math.round(el.parentElement.getBoundingClientRect().width) : 0 });
       }
     }
     return results;
   }, vp.width);
 
-  let overflowCount = 0;
   for (const o of overflowing) {
-    // Skip intentional scroll containers
     if (o.overflow === 'auto' || o.overflow === 'scroll') continue;
-    overflowCount++;
     errors.push('ELEMENT_OVERFLOW: <' + o.tag + '> cls="' + o.cls + '" id="' + o.id + '" left=' + o.left + ' right=' + o.right + ' width=' + o.width + ' minWidth=' + o.minWidth + ' parentWidth=' + o.parentWidth);
   }
 
-  // Check sidebar/main-content layout
   const layoutInfo = await page.evaluate(() => {
     const sidebar = document.querySelector('.sidebar');
     const main = document.querySelector('.main-content');
@@ -160,24 +142,174 @@ async function checkPage(page, url, vp, dir) {
     errors.push('MAIN_CONTENT_OVERFLOW: right=' + layoutInfo.main.right + ' viewport=' + vp.width);
   }
 
-  // Check computed styles of real elements for responsive rules
+  // Computed style checks
   const computedCheck = await page.evaluate(() => {
     const sidebar = document.querySelector('.sidebar');
     const main = document.querySelector('.main-content');
     const result = {};
-    if (sidebar) {
-      const cs = window.getComputedStyle(sidebar);
-      result.sidebar = { width: cs.width, minWidth: cs.minWidth, flexShrink: cs.flexShrink };
-    }
-    if (main) {
-      const cs = window.getComputedStyle(main);
-      result.main = { width: cs.width, minWidth: cs.minWidth, flex: cs.flex, overflow: cs.overflow };
-    }
+    if (sidebar) { const cs = window.getComputedStyle(sidebar); result.sidebar = { width: cs.width, minWidth: cs.minWidth }; }
+    if (main) { const cs = window.getComputedStyle(main); result.main = { width: cs.width, minWidth: cs.minWidth, flex: cs.flex }; }
     return result;
   });
+  if (computedCheck.sidebar && (computedCheck.sidebar.width === '0px' || computedCheck.sidebar.width === 'auto')) {
+    // sidebar may not exist on all pages; only flag if it exists and has zero width
+  }
+  if (computedCheck.main && computedCheck.main.width === '0px') {
+    errors.push('MAIN_ZERO_WIDTH: main content has zero width');
+  }
 
   return errors;
 }
+
+// ============================================================
+// PART 2: Authenticated workspace responsive test
+// Reuses tenant-home-browser.cjs fixture pattern
+// ============================================================
+
+const bcrypt = require(path.resolve(ROOT, 'backend/node_modules/bcryptjs'));
+const JWT_SECRET = 'test-jwt-secret-for-jest-suites';
+const PW = 'Pass#1234';
+
+function hashPassword(pw) { return bcrypt.hashSync(pw, 10); }
+
+const COMPANIES = { companies: [
+  { id: 'digitronics', code: 'DIGI', name: 'DigiTronics', active: true },
+  { id: 'nile', code: 'NILE', name: 'Nile Electronics', active: true }
+]};
+
+const USERS = { users: [
+  { id: 'u-owner', username: 'e2eOwner', password: hashPassword(PW), role: 'Owner', fullName: 'E2E Owner', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Owner' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
+  { id: 'u-admin', username: 'e2eAdmin', password: hashPassword(PW), role: 'Admin', fullName: 'E2E Admin', tenantIds: ['digitronics'], tenantRoles: { digitronics: 'Admin' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tokenVersion: 0 },
+]};
+
+const PLATFORM_ADMINS_DATA = { admins: [] };
+
+async function runAuthenticatedTests() {
+  const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'laptop-auth-e2e-'));
+  process.env.DIGITRONICS_DATA_DIR = DATA_DIR;
+  process.env.JWT_SECRET = JWT_SECRET;
+  process.env.NODE_ENV = 'test';
+  process.env.AUTH_REQUIRED = 'true';
+  process.env.ENABLE_TENANT_CARRY = 'true';
+  process.env.ENABLE_MULTI_COMPANY_LOGIN = 'true';
+  process.env.RATE_LIMIT_MAX = '1000000';
+  process.env.LOG_FILE = '';
+  process.env.PLATFORM_ADMINS = '';
+
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(DATA_DIR, 'companies.json'), JSON.stringify(COMPANIES, null, 2));
+  fs.writeFileSync(path.join(DATA_DIR, 'users.json'), JSON.stringify(USERS, null, 2));
+  fs.writeFileSync(path.join(DATA_DIR, 'platformAdmins.json'), JSON.stringify(PLATFORM_ADMINS_DATA, null, 2));
+
+  const app = require(path.join(ROOT, 'backend', 'server.js'));
+  const backendPort = 18970;
+  const httpServer = app.listen(backendPort);
+  await new Promise((r) => httpServer.once('listening', r));
+
+  // Static server with API proxy
+  const staticServer = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (p.startsWith('/api/v1/')) {
+      const options = { hostname: '127.0.0.1', port: backendPort, path: req.url, method: req.method, headers: { ...req.headers } };
+      delete options.headers.host;
+      const proxyReq = http.request(options, (proxyRes) => {
+        res.writeHead(proxyRes.statusCode, proxyRes.headers);
+        proxyRes.pipe(res);
+      });
+      proxyReq.on('error', (err) => { res.writeHead(502); res.end('proxy error: ' + err.message); });
+      if (req.method === 'POST' || req.method === 'PUT') req.pipe(proxyReq); else proxyReq.end();
+      return;
+    }
+    if (p === '/') p = '/index.html';
+    const file = path.join(ROOT, p);
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404); res.end('nf'); return; }
+      const ext = path.extname(file).toLowerCase();
+      const ct = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+      res.writeHead(200, { 'Content-Type': ct[ext] || 'application/octet-stream' });
+      res.end(data);
+    });
+  });
+  await new Promise((r) => staticServer.listen(STATIC_PORT, r));
+
+  const browser = await chromium.launch();
+  let authFailures = 0;
+  let authTests = 0;
+
+  const roles = [
+    { username: 'e2eOwner', password: PW, page: 'tenant-owner.html', label: 'Owner' },
+    { username: 'e2eAdmin', password: PW, page: 'tenant-admin.html', label: 'Admin' },
+  ];
+
+  for (const role of roles) {
+    for (const vp of VIEWPORTS) {
+      authTests++;
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await context.newPage();
+
+      // Navigate to index and login
+      await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForTimeout(2000);
+
+      // Fill login form
+      await page.fill('input[name="username"], input[type="text"]', role.username).catch(() => {});
+      await page.fill('input[name="password"], input[type="password"]', role.password).catch(() => {});
+      await page.click('button[type="submit"], button:has-text("Login"), button:has-text("Sign in")').catch(() => {});
+      await page.waitForTimeout(3000);
+
+      // Check if we reached the expected page
+      const currentUrl = page.url();
+      const reachedExpected = currentUrl.includes(role.page);
+
+      if (!reachedExpected) {
+        console.log('FAIL | ' + role.label + ' auth @ ' + vp.name + ' | did not reach ' + role.page + ' (url: ' + currentUrl + ')');
+        authFailures++;
+        await context.close();
+        continue;
+      }
+
+      // Verify sidebar and main content exist
+      const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar'));
+      const hasMain = await page.evaluate(() => !!document.querySelector('.main-content'));
+      if (!hasSidebar || !hasMain) {
+        console.log('FAIL | ' + role.label + ' auth @ ' + vp.name + ' | missing sidebar=' + hasSidebar + ' main=' + hasMain);
+        authFailures++;
+        await context.close();
+        continue;
+      }
+
+      // Check overflow
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+      if (overflow) {
+        const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+        const cw = await page.evaluate(() => document.documentElement.clientWidth);
+        console.log('FAIL | ' + role.label + ' auth @ ' + vp.name + ' | overflow: scrollWidth=' + sw + ' clientWidth=' + cw);
+        authFailures++;
+      } else {
+        console.log('PASS | ' + role.label + ' auth @ ' + vp.name + ' (' + vp.width + 'x' + vp.height + ')');
+      }
+
+      const safeName = role.label.toLowerCase() + '-auth-' + vp.width + 'x' + vp.height + '-rtl.png';
+      const screenshotPath = path.join(SCREENSHOT_DIR, safeName);
+      await page.screenshot({ path: screenshotPath, fullPage: true });
+
+      await context.close();
+    }
+  }
+
+  await browser.close();
+  httpServer.close();
+  staticServer.close();
+
+  if (authTests === 0) {
+    throw new Error('No authenticated tests executed');
+  }
+  return { tested: authTests, failures: authFailures };
+}
+
+// ============================================================
+// MAIN
+// ============================================================
 
 (async () => {
   const server = http.createServer(serveFile);
@@ -185,7 +317,6 @@ async function checkPage(page, url, vp, dir) {
   const browser = await chromium.launch();
   let totalFailures = 0;
   let totalTests = 0;
-  let screenshotsTaken = 0;
 
   for (const pageConfig of PAGES) {
     const directions = [];
@@ -198,7 +329,6 @@ async function checkPage(page, url, vp, dir) {
         const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
         const page = await context.newPage();
 
-        // Route interception for services catalog API
         if (pageConfig.file.includes('services')) {
           await page.route('**/api/v1/platform-public/services-catalog*', (route) => {
             route.fulfill({
@@ -215,13 +345,9 @@ async function checkPage(page, url, vp, dir) {
         const safeName = pageConfig.file.replace('.html', '');
         const screenshotName = safeName + '-' + vp.width + 'x' + vp.height + '-' + dir + '.png';
         const screenshotPath = path.join(SCREENSHOT_DIR, screenshotName);
-
-        // Screenshot — fail on error (no catch suppression)
         await page.screenshot({ path: screenshotPath, fullPage: true });
         if (!fs.existsSync(screenshotPath) || fs.statSync(screenshotPath).size === 0) {
           errors.push('SCREENSHOT_FAILED: ' + screenshotName);
-        } else {
-          screenshotsTaken++;
         }
 
         if (errors.length > 0) {
@@ -240,125 +366,30 @@ async function checkPage(page, url, vp, dir) {
   await browser.close();
   server.close();
 
-  // Verify screenshot count
   const files = fs.readdirSync(SCREENSHOT_DIR).filter(f => f.endsWith('.png'));
   console.log('\n========================================');
-  console.log('Total tests: ' + totalTests);
-  console.log('Total failures: ' + totalFailures);
-  console.log('Screenshots taken: ' + screenshotsTaken);
-  console.log('Screenshot files on disk: ' + files.length);
-  console.log('Screenshot dir: ' + SCREENSHOT_DIR);
+  console.log('Public page tests: ' + totalTests);
+  console.log('Public page failures: ' + totalFailures);
+  console.log('Screenshots on disk: ' + files.length);
   console.log('========================================');
 
   if (files.length === 0) {
     console.log('FATAL: No screenshots captured');
     process.exit(1);
   }
-  runAuthenticatedTests().then((result) => {
-    console.log('\\nAuthenticated workspace tests: ' + result.tested + ' total, ' + result.failures + ' failures');
-    const finalFailures = totalFailures + result.failures;
+
+  // Run authenticated workspace tests
+  try {
+    const authResult = await runAuthenticatedTests();
+    console.log('\nAuthenticated workspace tests: ' + authResult.tested + ' total, ' + authResult.failures + ' failures');
+    if (authResult.tested === 0) {
+      console.log('FATAL: No authenticated tests executed');
+      process.exit(1);
+    }
+    const finalFailures = totalFailures + authResult.failures;
     process.exit(finalFailures > 0 ? 1 : 0);
-  }).catch((e) => {
-    console.log('WARN | Authenticated test error: ' + e.message);
-    process.exit(totalFailures > 0 ? 1 : 0);
-  });
+  } catch (e) {
+    console.log('FATAL | Authenticated test error: ' + e.message);
+    process.exit(1);
+  }
 })();
-// ============================================================
-// AUTHENTICATED WORKSPACE RESPONSIVE TEST
-// Reuses backend test setup pattern from playstation-erp-ui-e2e.js
-// ============================================================
-const os = require('os');
-
-async function runAuthenticatedTests() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'laptop-auth-e2e-'));
-  process.env.DIGITRONICS_DATA_DIR = tmp;
-  process.env.NODE_ENV = 'test';
-  process.env.JWT_SECRET = 'laptop-auth-e2e-test-secret';
-  process.env.JWT_REFRESH_SECRET = 'laptop-auth-e2e-refresh-secret-indep';
-  process.env.LOG_FILE = '';
-  process.env.AUTH_REQUIRED = 'true';
-  process.env.ENABLE_BRANCH_ISOLATION = 'true';
-  process.env.CORS_ORIGINS = 'http://127.0.0.1:' + PORT;
-  delete process.env.RATE_LIMIT_MAX;
-
-  const app = require(path.join(ROOT, 'backend', 'server.js'));
-  const backend = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
-  const backendPort = backend.address().port;
-  const apiBase = 'http://127.0.0.1:' + backendPort;
-
-  // Login with test credentials (must exist in test fixtures)
-  const { request } = require('playwright');
-  const ctx = await request.newContext();
-  const loginRes = await ctx.post(apiBase + '/api/v1/auth/login', {
-    data: { username: 'testadmin', password: 'testpass123' }
-  }).catch(() => null);
-
-  if (!loginRes || !loginRes.ok()) {
-    console.log('WARN | Authenticated test skipped: login failed (test identity may not exist)');
-    backend.close();
-    return { tested: 0, failures: 0 };
-  }
-
-  const browser = await chromium.launch();
-  let authFailures = 0;
-  let authTests = 0;
-
-  for (const vp of VIEWPORTS) {
-    authTests++;
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-    // Copy auth cookies from login context
-    const cookies = await ctx.storageState();
-    if (cookies.cookies) {
-      await context.addCookies(cookies.cookies);
-    }
-    const page = await context.newPage();
-
-    // Navigate to tenant home
-    let response;
-    try {
-      response = await page.goto('http://127.0.0.1:' + PORT + '/tenant-home.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
-    } catch (e) {
-      console.log('FAIL | tenant-home @ ' + vp.name + ' | NAVIGATION_FAILED: ' + e.message);
-      authFailures++;
-      await context.close();
-      continue;
-    }
-    if (!response || !response.ok()) {
-      console.log('FAIL | tenant-home @ ' + vp.name + ' | HTTP_ERROR: ' + (response ? response.status() : 'no response'));
-      authFailures++;
-      await context.close();
-      continue;
-    }
-    await page.waitForTimeout(3000);
-
-    // Check for authenticated content (sidebar, main content)
-    const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar'));
-    const hasMain = await page.evaluate(() => !!document.querySelector('.main-content'));
-    if (!hasSidebar && !hasMain) {
-      console.log('FAIL | tenant-home @ ' + vp.name + ' | No sidebar or main-content found (may be login page)');
-      authFailures++;
-    } else {
-      // Check overflow
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
-      if (overflow) {
-        const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-        const cw = await page.evaluate(() => document.documentElement.clientWidth);
-        console.log('FAIL | tenant-home @ ' + vp.name + ' | overflow: scrollWidth=' + sw + ' clientWidth=' + cw);
-        authFailures++;
-      } else {
-        console.log('PASS | tenant-home (auth) @ ' + vp.name + ' (' + vp.width + 'x' + vp.height + ') | sidebar=' + hasSidebar + ' main=' + hasMain);
-      }
-    }
-
-    const safeName = 'tenant-home-auth-' + vp.width + 'x' + vp.height + '-rtl.png';
-    const screenshotPath = path.join(SCREENSHOT_DIR, safeName);
-    await page.screenshot({ path: screenshotPath, fullPage: true });
-    await context.close();
-  }
-
-  await browser.close();
-  backend.close();
-  return { tested: authTests, failures: authFailures };
-}
-
-// Run authenticated tests after public tests
