@@ -253,14 +253,6 @@ async function runAuthenticatedTests() {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       const page = await context.newPage();
 
-      // Capture dashboard API response
-      let dashboardApiResponse = null;
-      page.on('response', async (resp) => {
-        if (resp.url().includes('/api/v1/dashboard/tenant-home')) {
-          try { dashboardApiResponse = { status: resp.status(), body: await resp.json() }; } catch (e) { dashboardApiResponse = { status: resp.status(), body: null, error: e.message }; }
-        }
-      });
-
       // Navigate to index and login
       await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForTimeout(2000);
@@ -268,8 +260,16 @@ async function runAuthenticatedTests() {
       // Fill login form
       await page.fill('#loginUser', role.username);
       await page.fill('#loginPass', role.password);
+      const dashboardResponsePromise = page.waitForResponse(resp => resp.url().includes('/api/v1/dashboard/tenant-home'), { timeout: 15000 }).catch(() => null);
       await page.click('#loginBtn');
-      await page.waitForTimeout(3000);
+      let dashboardApiResponse = null;
+      try {
+        const resp = await dashboardResponsePromise;
+        if (resp) {
+          try { dashboardApiResponse = { status: resp.status(), body: await resp.json() }; } catch (e) { dashboardApiResponse = { status: resp.status(), body: null, error: e.message }; }
+        }
+      } catch (e) {}
+      await page.waitForTimeout(1000);
 
       // Check if we reached the expected page
       const currentUrl = page.url();
