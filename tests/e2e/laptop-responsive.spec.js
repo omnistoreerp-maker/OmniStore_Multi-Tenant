@@ -60,7 +60,11 @@ async function checkPage(page, url, vp, dir) {
   }
 
   // Wait for main DOM
-  await page.waitForSelector('body', { timeout: 10000 }).catch(() => {});
+  const bodyFound = await page.waitForSelector('body', { timeout: 10000 }).catch(() => null);
+  if (!bodyFound) {
+    errors.push('DOM_NOT_FOUND: body element not found');
+    return errors;
+  }
   await page.waitForTimeout(2000);
 
   // 2. Set direction AFTER navigation
@@ -250,7 +254,14 @@ async function checkPage(page, url, vp, dir) {
     console.log('FATAL: No screenshots captured');
     process.exit(1);
   }
-  process.exit(totalFailures > 0 ? 1 : 0);
+  runAuthenticatedTests().then((result) => {
+    console.log('\\nAuthenticated workspace tests: ' + result.tested + ' total, ' + result.failures + ' failures');
+    const finalFailures = totalFailures + result.failures;
+    process.exit(finalFailures > 0 ? 1 : 0);
+  }).catch((e) => {
+    console.log('WARN | Authenticated test error: ' + e.message);
+    process.exit(totalFailures > 0 ? 1 : 0);
+  });
 })();
 // ============================================================
 // AUTHENTICATED WORKSPACE RESPONSIVE TEST
@@ -351,8 +362,3 @@ async function runAuthenticatedTests() {
 }
 
 // Run authenticated tests after public tests
-runAuthenticatedTests().then((result) => {
-  console.log('\nAuthenticated workspace tests: ' + result.tested + ' total, ' + result.failures + ' failures');
-}).catch((e) => {
-  console.log('WARN | Authenticated test error: ' + e.message);
-});
