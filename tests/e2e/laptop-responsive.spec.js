@@ -270,10 +270,15 @@ async function runAuthenticatedTests() {
   for (const role of roles) {
     for (const vp of VIEWPORTS) {
       authTests++;
-      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-      const page = await context.newPage();
-
-      // Navigate to index and login
+const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, serviceWorkers: 'block' });
+const page = await context.newPage();
+// Register route interception before any navigation
+let routeHandlerCalled = false;
+await context.route('**/api/v1/services/catalog*', async (route) => {
+  routeHandlerCalled = true;
+  console.log('  -> ROUTE_HANDLER_CALLED: ' + route.request().url());
+  await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
+});
       await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForTimeout(2000);
 
@@ -355,14 +360,8 @@ async function runAuthenticatedTests() {
       page.on('pageerror', (err) => { console.log('  -> PAGE_ERROR: ' + err.message); });
       page.on('console', (msg) => { if (msg.type() === 'error') console.log('  -> CONSOLE_ERROR: ' + msg.text()); });
 
-      // Test private My Services catalog with authenticated session
-      const servicesResponsePromise = page.waitForResponse(resp => resp.url().includes('/api/v1/services/catalog'), { timeout: 15000 }).catch(() => null);
-      let routeHandlerCalled = false;
-      await page.route('**/api/v1/services/catalog*', async (route) => {
-        routeHandlerCalled = true;
-        console.log('  -> ROUTE_HANDLER_CALLED: ' + route.request().url());
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
-      });
+// Test private My Services catalog with authenticated session
+const servicesResponsePromise = page.waitForResponse(resp => resp.url().includes('/api/v1/services/catalog'), { timeout: 15000 }).catch(() => null);
       let servicesNavResp = null;
       try {
         servicesNavResp = await page.goto('http://127.0.0.1:' + STATIC_PORT + '/services.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
