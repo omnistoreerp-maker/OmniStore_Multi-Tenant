@@ -1372,10 +1372,9 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
 }
 
 
-[data-omni-ui][dir="rtl"] .omni-text-right { text-align: left !important; }
 [data-omni-ui][dir="ltr"] .omni-text-right { text-align: right !important; }
 /* ============================================================
-   OmniStore Legacy Compatibility Layer â€” omni-legacy-compat.css
+   OmniStore Legacy Compatibility Layer أ¢â‚¬â€‌ omni-legacy-compat.css
    Maps legacy page structures to unified design tokens.
    Scoped to [data-omni-ui] to avoid affecting non-unified pages.
    ============================================================ */
@@ -1385,7 +1384,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   font-family: var(--omni-font);
 }
 
-/* â”€â”€ os-shell / os-topbar / os-sidebar / os-main mapping â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ os-shell / os-topbar / os-sidebar / os-main mapping أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui] .os-shell {
   display: flex;
   min-height: 100vh;
@@ -1427,7 +1426,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   margin-bottom: var(--omni-space-md);
 }
 
-/* â”€â”€ Legacy button mapping â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Legacy button mapping أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui] .os-btn,
 [data-omni-ui] .btn-primary,
 [data-omni-ui] button[type="submit"] {
@@ -1447,7 +1446,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   background: var(--omni-primary-hover);
 }
 
-/* â”€â”€ Legacy card/panel mapping â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Legacy card/panel mapping أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui] .card,
 [data-omni-ui] .panel,
 [data-omni-ui] .box {
@@ -1458,7 +1457,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   padding: var(--omni-space-md);
 }
 
-/* â”€â”€ Legacy form control mapping â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Legacy form control mapping أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui] input,
 [data-omni-ui] select,
 [data-omni-ui] textarea {
@@ -1478,7 +1477,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   box-shadow: 0 0 0 3px var(--omni-primary-light);
 }
 
-/* â”€â”€ Legacy table mapping â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Legacy table mapping أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui] table {
   width: 100%;
   border-collapse: collapse;
@@ -1499,7 +1498,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   color: var(--omni-text-secondary);
 }
 
-/* â”€â”€ Legacy heading mapping â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Legacy heading mapping أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui] h1, [data-omni-ui] h2, [data-omni-ui] h3,
 [data-omni-ui] h4, [data-omni-ui] h5, [data-omni-ui] h6 {
   font-family: var(--omni-font);
@@ -1507,7 +1506,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   font-weight: var(--omni-weight-bold);
 }
 
-/* â”€â”€ Dark theme variant (media/entertainment pages) â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Dark theme variant (media/entertainment pages) أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui][data-omni-tone="dark"] {
   --omni-surface: #1e1b2e;
   --omni-surface-alt: #2a2640;
@@ -1518,7 +1517,7 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   --omni-border: #3a3555;
 }
 
-/* â”€â”€ Responsive base â”€â”€ */
+/* أ¢â€‌â‚¬أ¢â€‌â‚¬ Responsive base أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 @media (max-width: 768px) {
   [data-omni-ui] .os-shell {
     flex-direction: column;
