@@ -253,6 +253,14 @@ async function runAuthenticatedTests() {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       const page = await context.newPage();
 
+      // Capture dashboard API response
+      let dashboardApiResponse = null;
+      page.on('response', async (resp) => {
+        if (resp.url().includes('/api/v1/dashboard/tenant-home')) {
+          try { dashboardApiResponse = { status: resp.status(), body: await resp.json() }; } catch (e) { dashboardApiResponse = { status: resp.status(), body: null, error: e.message }; }
+        }
+      });
+
       // Navigate to index and login
       await page.goto('http://127.0.0.1:' + STATIC_PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForTimeout(2000);
@@ -284,13 +292,16 @@ async function runAuthenticatedTests() {
       // Verify dashboard API response
       if (dashboardApiResponse) {
         if (dashboardApiResponse.status !== 200) {
-          errors.push('DASHBOARD_API_ERROR: status=' + dashboardApiResponse.status);
+          console.log('  -> DASHBOARD_API_ERROR: status=' + dashboardApiResponse.status);
+          authFailures++;
         }
         if (!dashboardApiResponse.body || !dashboardApiResponse.body.success) {
-          errors.push('DASHBOARD_API_INVALID: no success response');
+          console.log('  -> DASHBOARD_API_INVALID: no success response');
+          authFailures++;
         }
       } else {
-        errors.push('DASHBOARD_API_MISSING: no dashboard API response captured');
+        console.log('  -> DASHBOARD_API_MISSING: no dashboard API response captured');
+        authFailures++;
       }
 
       if (!hasTopbar || !hasSidebar || !hasMain || !hasHero || kpiCardCount === 0 || !hasLogout) {
