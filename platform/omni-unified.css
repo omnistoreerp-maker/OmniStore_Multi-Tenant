@@ -491,7 +491,891 @@
 [data-omni-ui][dir="rtl"] .omni-text-right { text-align: left !important; }
 [data-omni-ui][dir="ltr"] .omni-text-right { text-align: right !important; }
 /* ============================================================
-   OmniStore Legacy Compatibility Layer — omni-legacy-compat.css
+   OmniStore Unified Design — Bridge Rules for Legacy Class Names
+   Maps existing HTML class names to unified design tokens
+   when scoped inside [data-omni-ui].
+   ============================================================ */
+
+/* ── Brand ── */
+[data-omni-ui] .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--omni-space-sm);
+  font-weight: var(--omni-weight-bold);
+  font-size: 1.125rem;
+  color: var(--omni-primary);
+}
+[data-omni-ui] .brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--omni-radius-md);
+  background: var(--omni-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+[data-omni-ui] .brand-mark img,
+[data-omni-ui] .brand-mark svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-omni-ui] .brand-mark-sm {
+  width: 28px;
+  height: 28px;
+}
+[data-omni-ui] .brand-name {
+  font-weight: var(--omni-weight-bold);
+  color: var(--omni-text-primary);
+}
+[data-omni-ui] .brand-badge {
+  font-size: 0.75rem;
+  font-weight: var(--omni-weight-semibold);
+  color: var(--omni-text-secondary);
+  background: var(--omni-surface-alt);
+  padding: 2px 8px;
+  border-radius: var(--omni-radius-full);
+  margin-left: var(--omni-space-xs);
+}
+[data-omni-ui] .brand-text {
+  color: var(--omni-text-primary);
+}
+[data-omni-ui] .brand-tag {
+  font-size: 0.82rem;
+  color: var(--omni-text-secondary);
+}
+
+/* ── Buttons ── */
+[data-omni-ui] .btn-primary,
+[data-omni-ui] .omni-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--omni-space-sm);
+  padding: 10px 16px;
+  border-radius: var(--omni-radius-md);
+  font-weight: var(--omni-weight-semibold);
+  font-size: 0.875rem;
+  background: var(--omni-primary);
+  color: #fff;
+  border: 1px solid transparent;
+  transition: all var(--omni-transition);
+  cursor: pointer;
+  text-decoration: none;
+}
+[data-omni-ui] .btn-primary:hover,
+[data-omni-ui] .omni-btn-primary:hover {
+  background: var(--omni-primary-hover);
+  box-shadow: var(--omni-shadow-md);
+  text-decoration: none;
+}
+[data-omni-ui] .btn-secondary,
+[data-omni-ui] .omni-btn-secondary {
+  background: var(--omni-surface-alt);
+  color: var(--omni-text-primary);
+  border: 1px solid var(--omni-border);
+}
+[data-omni-ui] .btn-secondary:hover,
+[data-omni-ui] .omni-btn-secondary:hover {
+  background: var(--omni-text-muted);
+  color: #fff;
+}
+[data-omni-ui] .btn-ghost,
+[data-omni-ui] .omni-btn-ghost {
+  background: transparent;
+  color: var(--omni-text-secondary);
+}
+[data-omni-ui] .btn-ghost:hover,
+[data-omni-ui] .omni-btn-ghost:hover {
+  background: var(--omni-surface-alt);
+  color: var(--omni-text-primary);
+}
+[data-omni-ui] .btn-login {
+  background: var(--omni-surface-alt);
+  color: var(--omni-text-primary);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius-md);
+  padding: 10px 16px;
+  font-weight: var(--omni-weight-semibold);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all var(--omni-transition);
+}
+[data-omni-ui] .btn-login:hover {
+  background: var(--omni-text-muted);
+  color: #fff;
+}
+
+/* ── Header ── */
+[data-omni-ui] .header-wrap {
+  position: sticky;
+  top: 0;
+  z-index: var(--omni-z-dropdown);
+  width: 100%;
+  max-width: 100vw;
+  padding: 0;
+  margin: 0;
+  background: var(--omni-surface);
+  border-bottom: 1px solid var(--omni-border);
+}
+[data-omni-ui] .glass-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--omni-space-sm) var(--omni-space-md);
+  background: var(--omni-surface);
+  border-bottom: 1px solid var(--omni-border);
+}
+[data-omni-ui] .header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--omni-space-sm);
+}
+
+/* ── Navigation ── */
+[data-omni-ui] .glass-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--omni-space-sm);
+  flex-wrap: wrap;
+}
+[data-omni-ui] .glass-nav-link {
+  padding: var(--omni-space-xs) var(--omni-space-sm);
+  border-radius: var(--omni-radius-md);
+  color: var(--omni-text-secondary);
+  font-weight: var(--omni-weight-medium);
+  font-size: 0.875rem;
+  transition: all var(--omni-transition);
+  text-decoration: none;
+}
+[data-omni-ui] .glass-nav-link:hover {
+  background: var(--omni-surface-alt);
+  color: var(--omni-text-primary);
+}
+[data-omni-ui] .glass-nav-link.is-active {
+  background: var(--omni-primary-light);
+  color: var(--omni-primary);
+}
+[data-omni-ui] .glass-nav-link.is-soon {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Hero ── */
+[data-omni-ui] .hero {
+  padding: var(--omni-space-xl) var(--omni-space-md);
+  text-align: center;
+  background: var(--omni-surface);
+}
+[data-omni-ui] .hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--omni-space-xs);
+  padding: var(--omni-space-xs) var(--omni-space-sm);
+  background: var(--omni-primary-light);
+  color: var(--omni-primary);
+  border-radius: var(--omni-radius-full);
+  font-size: 0.75rem;
+  font-weight: var(--omni-weight-semibold);
+  margin-bottom: var(--omni-space-md);
+}
+[data-omni-ui] .hero-pill-badge {
+  font-size: 0.75rem;
+  font-weight: var(--omni-weight-semibold);
+}
+[data-omni-ui] .hero-title {
+  font-size: 2rem;
+  font-weight: var(--omni-weight-bold);
+  color: var(--omni-text-primary);
+  margin-bottom: var(--omni-space-sm);
+  line-height: var(--omni-line-height-tight);
+}
+[data-omni-ui] .hero-desc {
+  font-size: 1rem;
+  color: var(--omni-text-secondary);
+  margin-bottom: var(--omni-space-lg);
+  line-height: var(--omni-line-height-relaxed);
+}
+[data-omni-ui] .hero-sub {
+  font-size: 0.95rem;
+  color: var(--omni-text-muted);
+  margin-bottom: var(--omni-space-xl);
+}
+[data-omni-ui] .hero-actions {
+  display: flex;
+  gap: var(--omni-space-sm);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--omni-space-xl);
+}
+
+/* ── Cards ── */
+[data-omni-ui] .dest-card,
+[data-omni-ui] .feature-card,
+[data-omni-ui] .section-card,
+[data-omni-ui] .activity-card,
+[data-omni-ui] .omni-card {
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius-lg);
+  padding: var(--omni-space-lg);
+  box-shadow: var(--omni-shadow-sm);
+  transition: all var(--omni-transition);
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+[data-omni-ui] .dest-card:hover,
+[data-omni-ui] .feature-card:hover,
+[data-omni-ui] .section-card:hover,
+[data-omni-ui] .activity-card:hover,
+[data-omni-ui] .omni-card-hover:hover {
+  box-shadow: var(--omni-shadow-lg);
+  border-color: var(--omni-primary);
+}
+[data-omni-ui] .dest-icon,
+[data-omni-ui] .feature-icon,
+[data-omni-ui] .section-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--omni-radius-md);
+  background: var(--omni-primary-light);
+  color: var(--omni-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--omni-space-sm);
+}
+[data-omni-ui] .dest-icon svg,
+[data-omni-ui] .feature-icon svg,
+[data-omni-ui] .section-icon svg {
+  width: 24px;
+  height: 24px;
+}
+[data-omni-ui] .dest-info,
+[data-omni-ui] .feature-body,
+[data-omni-ui] .section-desc {
+  color: var(--omni-text-secondary);
+  font-size: 0.875rem;
+  line-height: var(--omni-line-height-relaxed);
+}
+[data-omni-ui] .dest-title,
+[data-omni-ui] .feature-title,
+[data-omni-ui] .section-card-title {
+  font-weight: var(--omni-weight-semibold);
+  color: var(--omni-text-primary);
+  font-size: 1rem;
+  margin-bottom: var(--omni-space-xs);
+}
+[data-omni-ui] .dest-badge,
+[data-omni-ui] .section-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--omni-radius-full);
+  font-size: 0.75rem;
+  font-weight: var(--omni-weight-semibold);
+}
+[data-omni-ui] .dest-badge,
+[data-omni-ui] .section-badge-active {
+  background: var(--omni-success-light);
+  color: var(--omni-success);
+}
+[data-omni-ui] .section-badge-coming-soon,
+[data-omni-ui] .badge-coming-soon,
+[data-omni-ui] .badge-soon {
+  background: var(--omni-surface-alt);
+  color: var(--omni-text-muted);
+}
+[data-omni-ui] .section-link {
+  font-size: 0.875rem;
+  color: var(--omni-primary);
+  font-weight: var(--omni-weight-medium);
+}
+[data-omni-ui] .section-link-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Bottom Nav ── */
+[data-omni-ui] .bottom-nav {
+  display: flex;
+  justify-content: space-around;
+  padding: var(--omni-space-sm) 0;
+  background: var(--omni-surface);
+  border-top: 1px solid var(--omni-border);
+}
+[data-omni-ui] .bottom-nav-link {
+  padding: var(--omni-space-xs) var(--omni-space-sm);
+  border-radius: var(--omni-radius-md);
+  color: var(--omni-text-secondary);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+[data-omni-ui] .bottom-nav-link.is-active {
+  color: var(--omni-primary);
+  background: var(--omni-primary-light);
+}
+
+/* ── Footer ── */
+[data-omni-ui] .footer-brand,
+[data-omni-ui] .footer-inner {
+  color: var(--omni-text-secondary);
+  font-size: 0.875rem;
+}
+[data-omni-ui] .footer-links {
+  display: flex;
+  gap: var(--omni-space-sm);
+  flex-wrap: wrap;
+}
+[data-omni-ui] .footer-link {
+  color: var(--omni-text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+[data-omni-ui] .footer-link:hover {
+  color: var(--omni-primary);
+}
+
+/* ── Forms ── */
+[data-omni-ui] .auth-field,
+[data-omni-ui] .form-group,
+[data-omni-ui] .reg-field {
+  margin-bottom: var(--omni-space-md);
+  text-align: right;
+}
+[data-omni-ui] .auth-field label,
+[data-omni-ui] .form-group label,
+[data-omni-ui] .reg-field label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--omni-text-secondary);
+  margin-bottom: var(--omni-space-xs);
+  font-weight: var(--omni-weight-medium);
+}
+[data-omni-ui] .auth-field input,
+[data-omni-ui] .form-group input,
+[data-omni-ui] .reg-field input,
+[data-omni-ui] .omni-form-input,
+[data-omni-ui] .omni-form-select,
+[data-omni-ui] .omni-form-textarea {
+  width: 100%;
+  background: var(--omni-surface-alt);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius-md);
+  padding: 12px 14px;
+  color: var(--omni-text-primary);
+  font-family: var(--omni-font);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+[data-omni-ui] .auth-field input:focus,
+[data-omni-ui] .form-group input:focus,
+[data-omni-ui] .reg-field input:focus,
+[data-omni-ui] .omni-form-input:focus,
+[data-omni-ui] .omni-form-select:focus,
+[data-omni-ui] .omni-form-textarea:focus {
+  border-color: var(--omni-primary);
+}
+[data-omni-ui] .auth-error {
+  color: var(--omni-danger);
+  font-size: 0.82rem;
+  margin-top: var(--omni-space-xs);
+}
+
+/* ── Sections ── */
+[data-omni-ui] .section {
+  margin: var(--omni-space-lg) 0;
+}
+[data-omni-ui] .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--omni-space-lg);
+}
+[data-omni-ui] .section-title {
+  font-size: 1.5rem;
+  font-weight: var(--omni-weight-bold);
+  color: var(--omni-text-primary);
+}
+[data-omni-ui] .section-kicker {
+  font-size: 0.75rem;
+  font-weight: var(--omni-weight-semibold);
+  color: var(--omni-text-muted);
+  text-transform: uppercase;
+}
+
+/* ── Auth Drawer ── */
+[data-omni-ui] .auth-drawer {
+  background: var(--omni-surface);
+  border-radius: var(--omni-radius-lg);
+  box-shadow: var(--omni-shadow-xl);
+  padding: var(--omni-space-lg);
+}
+[data-omni-ui] .auth-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--omni-space-md);
+}
+[data-omni-ui] .auth-drawer-head h2 {
+  font-size: 1.25rem;
+  font-weight: var(--omni-weight-bold);
+  color: var(--omni-text-primary);
+  margin: 0;
+}
+[data-omni-ui] .auth-drawer-sub {
+  color: var(--omni-text-secondary);
+  font-size: 0.875rem;
+  margin-bottom: var(--omni-space-lg);
+}
+[data-omni-ui] .auth-drawer-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--omni-text-muted);
+}
+[data-omni-ui] .auth-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+[data-omni-ui] .auth-pass-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.25rem;
+  padding: var(--omni-space-xs);
+}
+
+/* ── Ambient Effects ── */
+[data-omni-ui] .ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+[data-omni-ui] .ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(100px);
+  opacity: 0.22;
+  transition: all 1s ease-in-out;
+}
+
+/* ── Trust Chips ── */
+[data-omni-ui] .trust-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--omni-space-sm);
+  padding: var(--omni-space-sm);
+  background: var(--omni-surface-alt);
+  border-radius: var(--omni-radius-md);
+}
+[data-omni-ui] .trust-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--omni-primary);
+}
+[data-omni-ui] .trust-text strong {
+  color: var(--omni-text-primary);
+  font-weight: var(--omni-weight-semibold);
+}
+[data-omni-ui] .trust-text small {
+  color: var(--omni-text-muted);
+  font-size: 0.82rem;
+}
+
+/* ── Page Layout ── */
+[data-omni-ui] .page {
+  min-height: 100vh;
+  background: var(--omni-bg);
+}
+[data-omni-ui] .cta-actions {
+  display: flex;
+  gap: var(--omni-space-sm);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+[data-omni-ui] .cta-title {
+  font-size: 1.5rem;
+  font-weight: var(--omni-weight-bold);
+  color: var(--omni-text-primary);
+  margin-bottom: var(--omni-space-sm);
+}
+[data-omni-ui] .cta-sub {
+  font-size: 1rem;
+  color: var(--omni-text-secondary);
+  margin-bottom: var(--omni-space-lg);
+}
+
+/* ── RTL Support ── */
+[data-omni-ui][dir="rtl"] .brand-text {
+  text-align: right;
+}
+[data-omni-ui][dir="rtl"] .hero-title,
+[data-omni-ui][dir="rtl"] .hero-desc,
+[data-omni-ui][dir="rtl"] .hero-sub {
+  text-align: center;
+}
+/* ============================================================
+   OmniStore Unified Design — Index.html Login Bridge Rules
+   ============================================================ */
+
+/* ── Login Screen ── */
+[data-omni-ui] #loginScreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--omni-bg);
+  padding: var(--omni-space-md);
+}
+[data-omni-ui] .login-box {
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius-lg);
+  padding: var(--omni-space-xl);
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--omni-shadow-lg);
+  text-align: center;
+}
+[data-omni-ui] .login-logo {
+  font-size: 2rem;
+  font-weight: var(--omni-weight-bold);
+  color: var(--omni-primary);
+  margin-bottom: var(--omni-space-xs);
+}
+[data-omni-ui] .login-sub {
+  color: var(--omni-text-secondary);
+  font-size: 0.875rem;
+  margin-bottom: var(--omni-space-lg);
+}
+
+/* ── Form Group (already covered, but ensure index.html variant) ── */
+[data-omni-ui] .form-group input,
+[data-omni-ui] .form-group select,
+[data-omni-ui] .form-group textarea {
+  font-family: var(--omni-font);
+}
+
+/* ── Buttons (index.html variant) ── */
+[data-omni-ui] .btn-primary {
+  width: 100%;
+  padding: 14px;
+  font-size: 1rem;
+  margin-top: var(--omni-space-sm);
+}
+
+/* ── Social Buttons ── */
+[data-omni-ui] .login-social {
+  display: flex;
+  justify-content: center;
+  gap: var(--omni-space-sm);
+  margin-top: var(--omni-space-lg);
+  padding-top: var(--omni-space-md);
+  border-top: 1px solid var(--omni-border);
+}
+[data-omni-ui] .social-btn {
+  width: 45px;
+  height: 45px;
+  border-radius: var(--omni-radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  font-size: 1.25rem;
+  color: #fff;
+}
+[data-omni-ui] .social-btn.whatsapp { background: #25d366; }
+[data-omni-ui] .social-btn.facebook { background: #1877f2; }
+[data-omni-ui] .social-btn.google { background: #4285f4; }
+
+/* ── Error Messages ── */
+[data-omni-ui] #loginError {
+  color: var(--omni-danger);
+  font-size: 0.82rem;
+  margin-top: var(--omni-space-xs);
+}
+
+/* ── Global Reset Override ── */
+/* Ensure omni-unified.css wins over inline :root variables in index.html */
+[data-omni-ui] html {
+  font-size: 14px;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+}
+[data-omni-ui] body {
+  margin: 0;
+  font-family: var(--omni-font);
+  font-size: 14px;
+  line-height: var(--omni-line-height-normal);
+  color: var(--omni-text-primary);
+  background: var(--omni-bg);
+  min-height: 100vh;
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-font-smoothing: antialiased;
+}
+[data-omni-ui] * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+[data-omni-ui] img,
+[data-omni-ui] svg,
+[data-omni-ui] video,
+[data-omni-ui] canvas,
+[data-omni-ui] iframe {
+  max-width: 100%;
+  display: block;
+}
+[data-omni-ui] a {
+  color: inherit;
+  text-decoration: none;
+}
+/* ============================================================
+   LEGACY COMPONENT COMPATIBILITY BRIDGE â€” INDEX PAGE ONLY
+   Scoped to html[data-omni-page="index"] so other pages unaffected.
+   Maps legacy class names to unified tokens (no !important).
+   ============================================================ */
+
+html[data-omni-ui][data-omni-page="index"] {
+  --bg: var(--omni-bg);
+  --surface: var(--omni-surface);
+  --surface2: var(--omni-surface-alt);
+  --border: #e2e8f0;
+  --text: var(--omni-text-primary);
+  --text2: var(--omni-text-secondary);
+  --muted: var(--omni-text-muted);
+  --accent: var(--omni-primary);
+  --accent2: var(--omni-primary-hover);
+  font-family: var(--omni-font);
+}
+
+html[data-omni-ui][data-omni-page="index"] body {
+  background: var(--omni-bg);
+  color: var(--omni-text-primary);
+  font-family: var(--omni-font);
+}
+
+html[data-omni-ui][data-omni-page="index"] .btn.btn-primary,
+html[data-omni-ui][data-omni-page="index"] button.btn-primary {
+  background: var(--omni-primary);
+  color: var(--omni-text-inverse);
+  border: 1px solid var(--omni-primary);
+  border-radius: 8px;
+  font-family: var(--omni-font);
+  font-weight: var(--omni-weight-semibold);
+}
+
+html[data-omni-ui][data-omni-page="index"] .btn.btn-primary:hover {
+  background: var(--omni-primary-hover);
+}
+
+html[data-omni-ui][data-omni-page="index"] .card,
+html[data-omni-ui][data-omni-page="index"] .d6-kpi-card {
+  background: var(--omni-surface);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+
+html[data-omni-ui][data-omni-page="index"] input,
+html[data-omni-ui][data-omni-page="index"] select,
+html[data-omni-ui][data-omni-page="index"] textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: var(--omni-font);
+  color: var(--omni-text-primary);
+}
+
+html[data-omni-ui][data-omni-page="index"] .login-social {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+html[data-omni-ui][data-omni-page="index"] .social-btn.google {
+  width: auto;
+  min-width: 0;
+  height: 40px;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-size: 0.9rem;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: visible;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  html[data-omni-ui][data-omni-page="index"] .login-social {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html[data-omni-ui][data-omni-page="index"] .social-btn.google {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+
+html[data-omni-ui][data-omni-page="index"] input:focus,
+html[data-omni-ui][data-omni-page="index"] select:focus,
+html[data-omni-ui][data-omni-page="index"] textarea:focus {
+  border-color: var(--omni-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--omni-primary-light);
+}
+
+/* ============================================================
+   LAPTOP RESPONSIVE ADJUSTMENTS (REAL SELECTORS)
+   Handles common laptop viewports (1024-1600px).
+   Uses actual DOM class names from index.html and other pages.
+   ============================================================ */
+
+@media (min-width: 1024px) and (max-width: 1600px) {
+  [data-omni-ui] .sidebar {
+    width: clamp(200px, 16vw, 260px);
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  [data-omni-ui] .main-content {
+    min-width: 0;
+    flex: 1 1 0%;
+    overflow: visible;
+  }
+
+  [data-omni-ui] .d6-kpi-grid,
+  [data-omni-ui] .stats-grid,
+  [data-omni-ui] .exec-grid,
+  [data-omni-ui] .exec-grid-md,
+  [data-omni-ui] .exec-grid-lg,
+  [data-omni-ui] .exec-grid-sm {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .d6-chart-grid,
+  [data-omni-ui] .d6-modules-grid,
+  [data-omni-ui] .pos-product-grid,
+  [data-omni-ui] .grid-2,
+  [data-omni-ui] .form-grid,
+  [data-omni-ui] .partners-grid,
+  [data-omni-ui] .doc-center-grid,
+  [data-omni-ui] .command-grid,
+  [data-omni-ui] .live-sync-grid,
+  [data-omni-ui] .plugin-grid,
+  [data-omni-ui] .serial-picker-grid,
+  [data-omni-ui] .config-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .dashboard-kpi-row,
+  [data-omni-ui] .dashboard-alerts-grid,
+  [data-omni-ui] .quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: clamp(10px, 1.5vw, 16px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .dashboard-section {
+    min-width: 0;
+    overflow: visible;
+  }
+
+  [data-omni-ui] .dashboard-chart-wrapper {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  [data-omni-ui] .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-omni-ui] table {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  [data-omni-ui] th,
+  [data-omni-ui] td {
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  [data-omni-ui] .service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .omni-hero h1,
+  [data-omni-ui] h1.omni-hero-title {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  [data-omni-ui] .omni-nav {
+    gap: clamp(8px, 1.5vw, 16px);
+  }
+
+  [data-omni-ui] .omni-logo {
+    max-width: 100%;
+    height: auto;
+  }
+
+  [data-omni-ui] .omni-card,
+  [data-omni-ui] .card {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1440px) {
+  [data-omni-ui] .d6-kpi-grid,
+  [data-omni-ui] .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-omni-ui] .sidebar {
+    width: 100%;
+  }
+  [data-omni-ui] .main-content {
+    min-width: 0;
+  }
+}
+
+
+[data-omni-ui][dir="rtl"] .omni-text-right { text-align: left !important; }
+[data-omni-ui][dir="ltr"] .omni-text-right { text-align: right !important; }
+/* ============================================================
+   OmniStore Legacy Compatibility Layer â€” omni-legacy-compat.css
    Maps legacy page structures to unified design tokens.
    Scoped to [data-omni-ui] to avoid affecting non-unified pages.
    ============================================================ */
@@ -501,7 +1385,7 @@
   font-family: var(--omni-font);
 }
 
-/* ── os-shell / os-topbar / os-sidebar / os-main mapping ── */
+/* â”€â”€ os-shell / os-topbar / os-sidebar / os-main mapping â”€â”€ */
 [data-omni-ui] .os-shell {
   display: flex;
   min-height: 100vh;
@@ -543,7 +1427,7 @@
   margin-bottom: var(--omni-space-md);
 }
 
-/* ── Legacy button mapping ── */
+/* â”€â”€ Legacy button mapping â”€â”€ */
 [data-omni-ui] .os-btn,
 [data-omni-ui] .btn-primary,
 [data-omni-ui] button[type="submit"] {
@@ -563,7 +1447,7 @@
   background: var(--omni-primary-hover);
 }
 
-/* ── Legacy card/panel mapping ── */
+/* â”€â”€ Legacy card/panel mapping â”€â”€ */
 [data-omni-ui] .card,
 [data-omni-ui] .panel,
 [data-omni-ui] .box {
@@ -574,7 +1458,7 @@
   padding: var(--omni-space-md);
 }
 
-/* ── Legacy form control mapping ── */
+/* â”€â”€ Legacy form control mapping â”€â”€ */
 [data-omni-ui] input,
 [data-omni-ui] select,
 [data-omni-ui] textarea {
@@ -594,7 +1478,7 @@
   box-shadow: 0 0 0 3px var(--omni-primary-light);
 }
 
-/* ── Legacy table mapping ── */
+/* â”€â”€ Legacy table mapping â”€â”€ */
 [data-omni-ui] table {
   width: 100%;
   border-collapse: collapse;
@@ -615,7 +1499,7 @@
   color: var(--omni-text-secondary);
 }
 
-/* ── Legacy heading mapping ── */
+/* â”€â”€ Legacy heading mapping â”€â”€ */
 [data-omni-ui] h1, [data-omni-ui] h2, [data-omni-ui] h3,
 [data-omni-ui] h4, [data-omni-ui] h5, [data-omni-ui] h6 {
   font-family: var(--omni-font);
@@ -623,7 +1507,7 @@
   font-weight: var(--omni-weight-bold);
 }
 
-/* ── Dark theme variant (media/entertainment pages) ── */
+/* â”€â”€ Dark theme variant (media/entertainment pages) â”€â”€ */
 [data-omni-ui][data-omni-tone="dark"] {
   --omni-surface: #1e1b2e;
   --omni-surface-alt: #2a2640;
@@ -634,7 +1518,7 @@
   --omni-border: #3a3555;
 }
 
-/* ── Responsive base ── */
+/* â”€â”€ Responsive base â”€â”€ */
 @media (max-width: 768px) {
   [data-omni-ui] .os-shell {
     flex-direction: column;
