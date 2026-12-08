@@ -332,11 +332,34 @@ async function runAuthenticatedTests() {
       }
 
       // Test private My Services catalog with authenticated session
+      const servicesResponsePromise = page.waitForResponse(resp => resp.url().includes('/api/v1/services/catalog'), { timeout: 15000 }).catch(() => null);
       await page.route('**/api/v1/services/catalog*', (route) => {
         route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
       });
-      await page.goto('http://127.0.0.1:' + STATIC_PORT + '/services.html', { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
-      await page.waitForTimeout(3000);
+      let servicesNavResp = null;
+      try {
+        servicesNavResp = await page.goto('http://127.0.0.1:' + STATIC_PORT + '/services.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      } catch (e) {
+        console.log('  -> SERVICES_NAV_ERROR: ' + e.message);
+        authFailures++;
+        await context.close();
+        continue;
+      }
+      if (!servicesNavResp || !servicesNavResp.ok()) {
+        console.log('  -> SERVICES_NAV_HTTP_ERROR: ' + (servicesNavResp ? servicesNavResp.status() : 'no response'));
+        authFailures++;
+        await context.close();
+        continue;
+      }
+      // Wait for API response
+      const servicesResp = await servicesResponsePromise;
+      if (!servicesResp) {
+        console.log('  -> SERVICES_API_NO_RESPONSE');
+        authFailures++;
+      } else {
+        console.log('  -> SERVICES_API_STATUS: ' + servicesResp.status());
+      }
+      await page.waitForTimeout(2000);
       const commCount = await page.evaluate(() => document.querySelectorAll('#commercial-grid > .osc-card').length);
       const eduCount = await page.evaluate(() => document.querySelectorAll('#education-grid > .osc-card').length);
       if (commCount !== 2) {
