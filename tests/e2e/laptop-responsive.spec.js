@@ -322,16 +322,29 @@ async function runAuthenticatedTests() {
         console.log('PASS | ' + role.label + ' auth @ ' + vp.name + ' (' + vp.width + 'x' + vp.height + ')');
       }
 
+      // Take dashboard screenshot BEFORE navigating to services
+      const dashScreenshotName = role.label.toLowerCase() + '-dashboard-' + vp.width + 'x' + vp.height + '-rtl.png';
+      const dashScreenshotPath = path.join(SCREENSHOT_DIR, dashScreenshotName);
+      await page.screenshot({ path: dashScreenshotPath, fullPage: true });
+      if (!fs.existsSync(dashScreenshotPath) || fs.statSync(dashScreenshotPath).size === 0) {
+        console.log('  -> DASHBOARD_SCREENSHOT_FAILED: ' + dashScreenshotName);
+        authFailures++;
+      }
+
       // Test private My Services catalog with authenticated session
       await page.route('**/api/v1/services/catalog*', (route) => {
         route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
       });
       await page.goto('http://127.0.0.1:' + STATIC_PORT + '/services.html', { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(3000);
-      const commCount = await page.evaluate(() => document.querySelectorAll('#commercial-grid .service-card, #commercial-grid [class*="card"]').length);
-      const eduCount = await page.evaluate(() => document.querySelectorAll('#education-grid .service-card, #education-grid [class*="card"]').length);
-      if (commCount < 2 || eduCount < 1) {
-        console.log('  -> MY_SERVICES_FAIL: commercial=' + commCount + ' education=' + eduCount);
+      const commCount = await page.evaluate(() => document.querySelectorAll('#commercial-grid > .osc-card').length);
+      const eduCount = await page.evaluate(() => document.querySelectorAll('#education-grid > .osc-card').length);
+      if (commCount !== 2) {
+        console.log('  -> MY_SERVICES_COMMERCIAL_COUNT: expected 2 got ' + commCount);
+        authFailures++;
+      }
+      if (eduCount !== 1) {
+        console.log('  -> MY_SERVICES_EDUCATION_COUNT: expected 1 got ' + eduCount);
         authFailures++;
       }
       const emptyStateVisible = await page.evaluate(() => { const el = document.querySelector('#emptyState'); return el ? el.offsetParent !== null : false; });
@@ -339,8 +352,13 @@ async function runAuthenticatedTests() {
         console.log('  -> MY_SERVICES_EMPTY_STATE_VISIBLE');
         authFailures++;
       }
+      const pageStatus = await page.evaluate(() => { const el = document.querySelector('#pageStatus'); return el ? el.textContent : ''; });
+      if (pageStatus.toLowerCase().includes('error') || pageStatus.toLowerCase().includes('fail')) {
+        console.log('  -> MY_SERVICES_PAGE_ERROR: ' + pageStatus);
+        authFailures++;
+      }
 
-      const safeName = role.label.toLowerCase() + '-auth-' + vp.width + 'x' + vp.height + '-rtl.png';
+      const safeName = role.label.toLowerCase() + '-services-' + vp.width + 'x' + vp.height + '-rtl.png';
       const screenshotPath = path.join(SCREENSHOT_DIR, safeName);
       await page.screenshot({ path: screenshotPath, fullPage: true });
 
