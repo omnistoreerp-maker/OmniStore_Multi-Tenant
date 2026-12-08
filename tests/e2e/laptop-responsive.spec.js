@@ -36,6 +36,12 @@ const TEST_SERVICES = [
   { id: 'svc-3', title: 'Cloud Hosting', description: 'Reliable cloud hosting with 99.9% uptime guarantee', status: 'READY', url: 'https://example.com/hosting', category: 'infrastructure' },
 ];
 
+const TEST_PRIVATE_SERVICES = [
+  { id: 'psvc-1', name: { ar: 'تصميم مواقع', en: 'Web Design' }, description: { ar: 'تصميم مواقع احترافي', en: 'Professional web design' }, scope: 'commercial', status: 'READY', destination: 'https://example.com/web', category: 'commercial' },
+  { id: 'psvc-2', name: { ar: 'تحسين SEO', en: 'SEO Optimization' }, description: { ar: 'تحسين محركات البحث', en: 'Search engine optimization' }, scope: 'commercial', status: 'READY', destination: 'https://example.com/seo', category: 'commercial' },
+  { id: 'psvc-3', name: { ar: 'استضافة سحابية', en: 'Cloud Hosting' }, description: { ar: 'استضافة سحابية موثوقة', en: 'Reliable cloud hosting' }, scope: 'education', status: 'READY', destination: 'https://example.com/hosting', category: 'education' },
+];
+
 // ============================================================
 // PART 1: Public pages responsive test (static server)
 // ============================================================
@@ -275,7 +281,19 @@ async function runAuthenticatedTests() {
       const hasHero = await page.evaluate(() => !!document.querySelector('.hero-section'));
       const kpiCardCount = await page.evaluate(() => document.querySelectorAll('.kpi-card').length);
       const hasLogout = await page.evaluate(() => !!document.querySelector('#logoutBtn'));
-      if (!hasTopbar || !hasMain || kpiCardCount === 0) {
+      // Verify dashboard API response
+      if (dashboardApiResponse) {
+        if (dashboardApiResponse.status !== 200) {
+          errors.push('DASHBOARD_API_ERROR: status=' + dashboardApiResponse.status);
+        }
+        if (!dashboardApiResponse.body || !dashboardApiResponse.body.success) {
+          errors.push('DASHBOARD_API_INVALID: no success response');
+        }
+      } else {
+        errors.push('DASHBOARD_API_MISSING: no dashboard API response captured');
+      }
+
+      if (!hasTopbar || !hasSidebar || !hasMain || !hasHero || kpiCardCount === 0 || !hasLogout) {
         console.log('FAIL | ' + role.label + ' auth @ ' + vp.name + ' | missing sidebar=' + hasSidebar + ' main=' + hasMain);
         authFailures++;
         await context.close();
@@ -334,6 +352,9 @@ async function runAuthenticatedTests() {
         const page = await context.newPage();
 
         if (pageConfig.file.includes('services')) {
+          await page.route('**/api/v1/services/catalog*', (route) => {
+            route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: 'testuser', role: 'Owner' } } }) });
+          });\n          await page.route('**/api/v1/services/catalog*', (route) => {\n            route.fulfill({\n              status: 200,\n              contentType: 'application/json',\n              body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: 'testuser', role: 'Owner' } } }),\n            });\n          });
           await page.route('**/api/v1/platform-public/services-catalog*', (route) => {
             route.fulfill({
               status: 200,
