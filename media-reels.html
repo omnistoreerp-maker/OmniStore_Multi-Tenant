@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl" data-omni-section="media" data-omni-tone="dark" data-omni-ui>
 <head>
 <meta charset="UTF-8">
-  <link rel="stylesheet" href="platform/omni-unified.css">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070a12">
 <meta name="description" content="Omnistore Media / Reels — public short-form video feed.">
@@ -218,6 +217,7 @@
   }
 </style>
 <link rel="stylesheet" href="platform/omni-design.css">
+  <link rel="stylesheet" href="platform/omni-unified.css">
 <script src="platform/omni-i18n.js"></script>
 <script src="platform/i18n/media.dict.js"></script>
 </head>
@@ -300,7 +300,7 @@
 (function(){
   'use strict';
 
-  var API = '/api/v1/platform-public/reels';
+  var API = '/api/v1/platform-public/tiktok/reels';
   var feed = document.getElementById('feed');
   var feedInner = document.getElementById('feedInner');
   var loadingState = document.getElementById('loadingState');
@@ -322,15 +322,8 @@
   var videoPool = [];
   var MAX_POOL = 3;
 
-  // Tenant scope: the feed is tenant-scoped server-side. The page resolves the
-  // tenant once (URL param, else the platform default) and keeps it on every
-  // feed page request and on shared links.
-  var tenantId = 'default';
-  try {
-    var qp = new URLSearchParams(location.search);
-    var qpTenant = qp.get('tenant');
-    if (qpTenant) tenantId = qpTenant;
-  } catch (e) {}
+  // Public feed: no tenant required — global TikTok platform content.
+  // The page does NOT send a tenant parameter; the public feed is anonymous.
   var nextCursor = null; // cursor pagination token returned by the API
   var loadingMore = false;
   var io = null; // single shared IntersectionObserver for the whole feed
@@ -468,7 +461,7 @@
   }
 
   function feedUrl(cursor){
-    var url = API + '?tenant=' + encodeURIComponent(tenantId) + '&limit=12';
+    var url = API + '?limit=12';
     if (cursor) url += '&cursor=' + encodeURIComponent(cursor);
     return url;
   }
@@ -480,7 +473,7 @@
       .then(function(body){
         if (!body || !body.success) throw new Error('invalid response');
         var data = body.data || {};
-        var list = Array.isArray(data.reels) ? data.reels : [];
+        var list = Array.isArray(data.items) ? data.items : [];
         reels = list.slice();
         nextCursor = data.nextCursor || null;
         if (reels.length === 0){
@@ -508,7 +501,7 @@
       .then(function(body){
         if (!body || !body.success) throw new Error('invalid response');
         var data = body.data || {};
-        var list = Array.isArray(data.reels) ? data.reels : [];
+        var list = Array.isArray(data.items) ? data.items : [];
         nextCursor = data.nextCursor || null;
         if (list.length === 0){ nextCursor = null; return; }
         var offset = reels.length;
@@ -809,7 +802,7 @@
   function shareCurrentReel(){
     if (currentIndex < 0 || currentIndex >= reels.length) return;
     var reel = reels[currentIndex];
-    var url = location.origin + location.pathname + '?tenant=' + encodeURIComponent(tenantId) + '#reel/' + encodeURIComponent(reel.id);
+    var url = location.origin + location.pathname + '#reel/' + encodeURIComponent(reel.id);
     if (navigator.share){
       navigator.share({ title: t('page_title'), text: reel.caption || t('page_title'), url: url })
         .catch(function(){});
