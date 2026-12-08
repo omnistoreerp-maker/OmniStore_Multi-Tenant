@@ -79,6 +79,18 @@ async function checkPage(page, url, vp, dir) {
   }
   await page.waitForTimeout(2000);
 
+  // DOM contract check for services pages
+  if (url.includes('services.html') || url.includes('services-public.html')) {
+    const requiredElements = ['categoryChips', 'scopeChips', 'serviceCount', 'commercial-grid', 'education-grid', 'commercial-section', 'education-section', 'emptyState', 'pageStatus', 'contextBar'];
+    const searchElements = ['searchInput', 'clearFilters'];
+    for (const id of requiredElements) {
+      const exists = await page.evaluate((elId) => !!document.getElementById(elId), id);
+      if (!exists) {
+        errors.push('SERVICES_DOM_CONTRACT_FAILURE: missing #' + id);
+      }
+    }
+  }
+
   await page.evaluate((d) => {
     document.documentElement.dir = d;
     document.documentElement.lang = d === 'rtl' ? 'ar' : 'en';
