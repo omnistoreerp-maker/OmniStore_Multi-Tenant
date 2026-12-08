@@ -1243,3 +1243,78 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   outline: none;
   box-shadow: 0 0 0 3px var(--omni-primary-light);
 }
+
+/* ============================================================
+   LAPTOP RESPONSIVE ADJUSTMENTS
+   Handles common laptop viewports (1024-1600px) without
+   breaking mobile layout. Uses flexible grids and clamp().
+   ============================================================ */
+
+@media (min-width: 1024px) and (max-width: 1600px) {
+  [data-omni-ui] .omni-container,
+  [data-omni-ui] .container {
+    max-width: 100%;
+    padding-left: clamp(16px, 3vw, 40px);
+    padding-right: clamp(16px, 3vw, 40px);
+  }
+
+  [data-omni-ui] .omni-kpi-grid,
+  [data-omni-ui] .omni-card-grid {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: clamp(12px, 2vw, 24px);
+  }
+
+  [data-omni-ui] .omni-sidebar {
+    width: clamp(220px, 18vw, 280px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .omni-main-content {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  [data-omni-ui] .omni-card {
+    min-width: 0;
+  }
+
+  [data-omni-ui] table {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  [data-omni-ui] th,
+  [data-omni-ui] td {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  [data-omni-ui] .omni-hero {
+    padding: clamp(24px, 4vw, 48px);
+  }
+
+  [data-omni-ui] .omni-hero h1 {
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  [data-omni-ui] .omni-nav {
+    gap: clamp(8px, 1.5vw, 20px);
+  }
+
+  [data-omni-ui] .omni-logo {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1440px) {
+  [data-omni-ui] .omni-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-omni-ui] .omni-sidebar {
+    width: 100%;
+  }
+}
