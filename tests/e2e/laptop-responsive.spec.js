@@ -354,13 +354,9 @@ async function runAuthenticatedTests() {
         if (pageConfig.file.includes('services')) {
           await page.route('**/api/v1/services/catalog*', (route) => {
             route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: 'testuser', role: 'Owner' } } }) });
-          });\n          await page.route('**/api/v1/services/catalog*', (route) => {\n            route.fulfill({\n              status: 200,\n              contentType: 'application/json',\n              body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: 'testuser', role: 'Owner' } } }),\n            });\n          });
+          });
           await page.route('**/api/v1/platform-public/services-catalog*', (route) => {
-            route.fulfill({
-              status: 200,
-              contentType: 'application/json',
-              body: JSON.stringify({ success: true, data: { services: TEST_SERVICES } }),
-            });
+            route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_SERVICES } }) });
           });
         }
 
