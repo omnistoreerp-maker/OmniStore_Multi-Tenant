@@ -322,6 +322,24 @@ async function runAuthenticatedTests() {
         console.log('PASS | ' + role.label + ' auth @ ' + vp.name + ' (' + vp.width + 'x' + vp.height + ')');
       }
 
+      // Test private My Services catalog with authenticated session
+      await page.route('**/api/v1/services/catalog*', (route) => {
+        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: role.username, role: role.label } } }) });
+      });
+      await page.goto('http://127.0.0.1:' + STATIC_PORT + '/services.html', { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+      await page.waitForTimeout(3000);
+      const commCount = await page.evaluate(() => document.querySelectorAll('#commercial-grid .service-card, #commercial-grid [class*="card"]').length);
+      const eduCount = await page.evaluate(() => document.querySelectorAll('#education-grid .service-card, #education-grid [class*="card"]').length);
+      if (commCount < 2 || eduCount < 1) {
+        console.log('  -> MY_SERVICES_FAIL: commercial=' + commCount + ' education=' + eduCount);
+        authFailures++;
+      }
+      const emptyStateVisible = await page.evaluate(() => { const el = document.querySelector('#emptyState'); return el ? el.offsetParent !== null : false; });
+      if (emptyStateVisible) {
+        console.log('  -> MY_SERVICES_EMPTY_STATE_VISIBLE');
+        authFailures++;
+      }
+
       const safeName = role.label.toLowerCase() + '-auth-' + vp.width + 'x' + vp.height + '-rtl.png';
       const screenshotPath = path.join(SCREENSHOT_DIR, safeName);
       await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -363,9 +381,6 @@ async function runAuthenticatedTests() {
         const page = await context.newPage();
 
         if (pageConfig.file.includes('services')) {
-          await page.route('**/api/v1/services/catalog*', (route) => {
-            route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_PRIVATE_SERVICES, user: { username: 'testuser', role: 'Owner' } } }) });
-          });
           await page.route('**/api/v1/platform-public/services-catalog*', (route) => {
             route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { services: TEST_SERVICES } }) });
           });
