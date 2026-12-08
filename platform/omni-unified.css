@@ -1243,3 +1243,130 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   outline: none;
   box-shadow: 0 0 0 3px var(--omni-primary-light);
 }
+
+/* ============================================================
+   LAPTOP RESPONSIVE ADJUSTMENTS (REAL SELECTORS)
+   Handles common laptop viewports (1024-1600px).
+   Uses actual DOM class names from index.html and other pages.
+   ============================================================ */
+
+@media (min-width: 1024px) and (max-width: 1600px) {
+  [data-omni-ui] .sidebar {
+    width: clamp(200px, 16vw, 260px);
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  [data-omni-ui] .main-content {
+    min-width: 0;
+    flex: 1 1 0%;
+    overflow: visible;
+  }
+
+  [data-omni-ui] .d6-kpi-grid,
+  [data-omni-ui] .stats-grid,
+  [data-omni-ui] .exec-grid,
+  [data-omni-ui] .exec-grid-md,
+  [data-omni-ui] .exec-grid-lg,
+  [data-omni-ui] .exec-grid-sm {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .d6-chart-grid,
+  [data-omni-ui] .d6-modules-grid,
+  [data-omni-ui] .pos-product-grid,
+  [data-omni-ui] .grid-2,
+  [data-omni-ui] .form-grid,
+  [data-omni-ui] .partners-grid,
+  [data-omni-ui] .doc-center-grid,
+  [data-omni-ui] .command-grid,
+  [data-omni-ui] .live-sync-grid,
+  [data-omni-ui] .plugin-grid,
+  [data-omni-ui] .serial-picker-grid,
+  [data-omni-ui] .config-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .dashboard-kpi-row,
+  [data-omni-ui] .dashboard-alerts-grid,
+  [data-omni-ui] .quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: clamp(10px, 1.5vw, 16px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .dashboard-section {
+    min-width: 0;
+    overflow: visible;
+  }
+
+  [data-omni-ui] .dashboard-chart-wrapper {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  [data-omni-ui] .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-omni-ui] table {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  [data-omni-ui] th,
+  [data-omni-ui] td {
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  [data-omni-ui] .service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+    min-width: 0;
+  }
+
+  [data-omni-ui] .omni-hero h1,
+  [data-omni-ui] h1.omni-hero-title {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  [data-omni-ui] .omni-nav {
+    gap: clamp(8px, 1.5vw, 16px);
+  }
+
+  [data-omni-ui] .omni-logo {
+    max-width: 100%;
+    height: auto;
+  }
+
+  [data-omni-ui] .omni-card,
+  [data-omni-ui] .card {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1440px) {
+  [data-omni-ui] .d6-kpi-grid,
+  [data-omni-ui] .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-omni-ui] .sidebar {
+    width: 100%;
+  }
+  [data-omni-ui] .main-content {
+    min-width: 0;
+  }
+}

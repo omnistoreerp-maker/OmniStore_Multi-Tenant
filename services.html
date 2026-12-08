@@ -45,6 +45,26 @@
   <!-- Page status -->
   <div id="pageStatus" class="page-status hidden"></div>
 
+  <!-- Filters section -->
+  <section class="filters-section" aria-label="فلاتر الخدمات">
+    <div class="filter-group">
+      <label for="searchInput" class="filter-label">بحث:</label>
+      <input type="text" id="searchInput" class="filter-input" placeholder="ابحث عن خدمة..." />
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">الفئة:</span>
+      <div id="categoryChips" class="chip-group"></div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">النطاق:</span>
+      <div id="scopeChips" class="chip-group"></div>
+    </div>
+    <div class="filter-actions">
+      <button id="clearFilters" class="btn-clear">مسح الفلاتر</button>
+      <span id="serviceCount" class="service-count"></span>
+    </div>
+  </section>
+
   <!-- Main content: grouped service sections -->
   <main id="main-content" role="main">
 
