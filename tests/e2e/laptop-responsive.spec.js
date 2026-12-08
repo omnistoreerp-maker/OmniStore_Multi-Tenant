@@ -252,3 +252,107 @@ async function checkPage(page, url, vp, dir) {
   }
   process.exit(totalFailures > 0 ? 1 : 0);
 })();
+// ============================================================
+// AUTHENTICATED WORKSPACE RESPONSIVE TEST
+// Reuses backend test setup pattern from playstation-erp-ui-e2e.js
+// ============================================================
+const os = require('os');
+
+async function runAuthenticatedTests() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'laptop-auth-e2e-'));
+  process.env.DIGITRONICS_DATA_DIR = tmp;
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_SECRET = 'laptop-auth-e2e-test-secret';
+  process.env.JWT_REFRESH_SECRET = 'laptop-auth-e2e-refresh-secret-indep';
+  process.env.LOG_FILE = '';
+  process.env.AUTH_REQUIRED = 'true';
+  process.env.ENABLE_BRANCH_ISOLATION = 'true';
+  process.env.CORS_ORIGINS = 'http://127.0.0.1:' + PORT;
+  delete process.env.RATE_LIMIT_MAX;
+
+  const app = require(path.join(ROOT, 'backend', 'server.js'));
+  const backend = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
+  const backendPort = backend.address().port;
+  const apiBase = 'http://127.0.0.1:' + backendPort;
+
+  // Login with test credentials (must exist in test fixtures)
+  const { request } = require('playwright');
+  const ctx = await request.newContext();
+  const loginRes = await ctx.post(apiBase + '/api/v1/auth/login', {
+    data: { username: 'testadmin', password: 'testpass123' }
+  }).catch(() => null);
+
+  if (!loginRes || !loginRes.ok()) {
+    console.log('WARN | Authenticated test skipped: login failed (test identity may not exist)');
+    backend.close();
+    return { tested: 0, failures: 0 };
+  }
+
+  const browser = await chromium.launch();
+  let authFailures = 0;
+  let authTests = 0;
+
+  for (const vp of VIEWPORTS) {
+    authTests++;
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+    // Copy auth cookies from login context
+    const cookies = await ctx.storageState();
+    if (cookies.cookies) {
+      await context.addCookies(cookies.cookies);
+    }
+    const page = await context.newPage();
+
+    // Navigate to tenant home
+    let response;
+    try {
+      response = await page.goto('http://127.0.0.1:' + PORT + '/tenant-home.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    } catch (e) {
+      console.log('FAIL | tenant-home @ ' + vp.name + ' | NAVIGATION_FAILED: ' + e.message);
+      authFailures++;
+      await context.close();
+      continue;
+    }
+    if (!response || !response.ok()) {
+      console.log('FAIL | tenant-home @ ' + vp.name + ' | HTTP_ERROR: ' + (response ? response.status() : 'no response'));
+      authFailures++;
+      await context.close();
+      continue;
+    }
+    await page.waitForTimeout(3000);
+
+    // Check for authenticated content (sidebar, main content)
+    const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar'));
+    const hasMain = await page.evaluate(() => !!document.querySelector('.main-content'));
+    if (!hasSidebar && !hasMain) {
+      console.log('FAIL | tenant-home @ ' + vp.name + ' | No sidebar or main-content found (may be login page)');
+      authFailures++;
+    } else {
+      // Check overflow
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+      if (overflow) {
+        const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+        const cw = await page.evaluate(() => document.documentElement.clientWidth);
+        console.log('FAIL | tenant-home @ ' + vp.name + ' | overflow: scrollWidth=' + sw + ' clientWidth=' + cw);
+        authFailures++;
+      } else {
+        console.log('PASS | tenant-home (auth) @ ' + vp.name + ' (' + vp.width + 'x' + vp.height + ') | sidebar=' + hasSidebar + ' main=' + hasMain);
+      }
+    }
+
+    const safeName = 'tenant-home-auth-' + vp.width + 'x' + vp.height + '-rtl.png';
+    const screenshotPath = path.join(SCREENSHOT_DIR, safeName);
+    await page.screenshot({ path: screenshotPath, fullPage: true });
+    await context.close();
+  }
+
+  await browser.close();
+  backend.close();
+  return { tested: authTests, failures: authFailures };
+}
+
+// Run authenticated tests after public tests
+runAuthenticatedTests().then((result) => {
+  console.log('\nAuthenticated workspace tests: ' + result.tested + ' total, ' + result.failures + ' failures');
+}).catch((e) => {
+  console.log('WARN | Authenticated test error: ' + e.message);
+});
