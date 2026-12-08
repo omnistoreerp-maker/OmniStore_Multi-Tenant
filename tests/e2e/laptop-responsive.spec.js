@@ -79,14 +79,22 @@ async function checkPage(page, url, vp, dir) {
   }
   await page.waitForTimeout(2000);
 
-  // DOM contract check for services pages
-  if (url.includes('services.html') || url.includes('services-public.html')) {
-    const requiredElements = ['categoryChips', 'scopeChips', 'serviceCount', 'commercial-grid', 'education-grid', 'commercial-section', 'education-section', 'emptyState', 'pageStatus', 'contextBar'];
-    const searchElements = ['searchInput', 'clearFilters'];
+  // DOM contract check for services pages (separate contracts)
+  if (url.includes('services.html') && !url.includes('services-public.html')) {
+    const requiredElements = ['categoryChips', 'scopeChips', 'serviceCount', 'searchInput', 'clearFilters', 'commercial-grid', 'education-grid', 'commercial-section', 'education-section', 'emptyState', 'pageStatus', 'contextBar'];
     for (const id of requiredElements) {
       const exists = await page.evaluate((elId) => !!document.getElementById(elId), id);
       if (!exists) {
         errors.push('SERVICES_DOM_CONTRACT_FAILURE: missing #' + id);
+      }
+    }
+  }
+  if (url.includes('services-public.html')) {
+    const requiredElements = ['publicSearchInput', 'publicCategoryChips', 'publicScopeChips', 'publicStatusChips', 'publicClearFilters', 'publicServiceCount', 'publicServiceGrid', 'publicEmptyState', 'pageTitle', 'pageSubtitle', 'contextBar', 'filtersSection'];
+    for (const id of requiredElements) {
+      const exists = await page.evaluate((elId) => !!document.getElementById(elId), id);
+      if (!exists) {
+        errors.push('PUBLIC_SERVICES_DOM_CONTRACT_FAILURE: missing #' + id);
       }
     }
   }
