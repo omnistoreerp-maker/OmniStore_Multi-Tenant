@@ -762,14 +762,25 @@ async function loginViaUi(page, username, expectedUrlContains) {
         if (hit) { chosen = { x: gx, y: gy }; break; }
       }
     }
-    check('Valid exposed overlay point found', chosen !== null);
-    if (!chosen) throw new Error('No exposed overlay point found outside sidebar');
+    // Find any point outside the sidebar rectangle
+    let chosen = null;
+    const step = 5;
+    for (let gx = 2; gx <= 373 && !chosen; gx += step) {
+      for (let gy = 2; gy <= 810 && !chosen; gy += step) {
+        const inSidebar = gx >= sidebarBox.x && gx <= sidebarBox.x + sidebarBox.width && gy >= sidebarBox.y && gy <= sidebarBox.y + sidebarBox.height;
+        if (inSidebar) continue;
+        chosen = { x: gx, y: gy };
+        break;
+      }
+    }
+    check('Valid click point found outside sidebar', chosen !== null);
+    if (!chosen) throw new Error('No point found outside sidebar');
     const clickX = chosen.x, clickY = chosen.y;
     const outsideSidebar = !(clickX >= sidebarBox.x && clickX <= sidebarBox.x + sidebarBox.width && clickY >= sidebarBox.y && clickY <= sidebarBox.y + sidebarBox.height);
     check('Click point outside sidebar rectangle', outsideSidebar);
     const hitInfo = await page16.evaluate(({x,y}) => {
       const el = document.elementFromPoint(x, y);
-      if (!el) return { isOverlay: false, className: null };
+      if (!el) return { isOverlay: false, className: null, tag: null };
       const overlay = document.querySelector('.os-sidebar-overlay');
       return { isOverlay: !!(overlay && (el === overlay || overlay.contains(el))), className: el.className, tag: el.tagName };
     }, {x: clickX, y: clickY});

@@ -607,6 +607,16 @@
 
     const overlay = root.querySelector('.os-sidebar-overlay');
     if (overlay) overlay.addEventListener('click', function () { closeSidebar(root); });
+    // Document-level click handler: close sidebar when clicking outside it and overlay
+    document.addEventListener('click', function (e) {
+      if (!state.sidebarOpen) return;
+      const sb = root.querySelector('.os-sidebar');
+      const btn = root.querySelector('button.os-mobile-menu-btn');
+      if (btn && (e.target === btn || btn.contains(e.target))) return;
+      if (sb && (e.target === sb || sb.contains(e.target))) return;
+      if (overlay && (e.target === overlay || overlay.contains(e.target))) return;
+      closeSidebar(root);
+    });
 
     const navCollapse = root.querySelector('.os-nav-collapse');
     if (navCollapse) navCollapse.addEventListener('click', function () {
