@@ -94,12 +94,12 @@ const fileStore = {
   // read cache directly — callers that need cache consistency should use
   // the public write() method.
   _persistStore(name, store) {
-    this._ensureDir();
     const filePath = this._path(name);
     // Ensure the parent directory exists (e.g. car_rental/, tourism/).
     const dir = path.dirname(filePath);
     const tmpPath = filePath + '.tmp';
     try {
+      this._ensureDir();
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
       // Atomic replacement: rename overwrites on POSIX and Windows (Node 14+)
@@ -154,10 +154,12 @@ const fileStore = {
     }
     // Legacy mode: write(name, data)
     const data = arg2;
-    this._ensureDir();
     const filePath = this._path(name);
     const tmpPath = filePath + '.tmp';
     try {
+      this._ensureDir();
+      const dir = path.dirname(filePath);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
       fs.renameSync(tmpPath, filePath);
       const stat = fs.statSync(filePath);

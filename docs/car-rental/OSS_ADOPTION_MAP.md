@@ -95,8 +95,8 @@ Statuses: Void ? Pending ? Deposit ? Paid ? PaidInFull ? Reserved ? Cancelled
 - Payment session expiry cleanup
 
 ## Database Migration
-- MongoDB ? OmniStore DB (SQLite/PostgreSQL TBD)
-- Schema mapping required for all 14 models
+- OmniStore continues to use its existing fileStore (JSON-based). No new database introduced.
+- BookCars MongoDB/Mongoose data layer is NOT adopted. Only domain logic concepts are reused.
 
 ## MIT Attribution
 - Add to LICENSE/NOTICE: "Car rental module adapted from BookCars (MIT) by Akram El Assas"

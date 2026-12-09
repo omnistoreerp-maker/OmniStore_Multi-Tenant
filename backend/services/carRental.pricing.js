@@ -27,10 +27,10 @@ function quote(vehicle, rate, from, to, services) {
     }
   }
 
-  // Service prices must come from server-side trusted source
-  // Services array contains { id, price } where price is server-validated
+  // Service prices must come from server-side trusted source only.
+  // Client-supplied prices are ignored to prevent price tampering.
   const serviceCost = (services || []).reduce(function(sum, svc) {
-    return sum + (typeof svc.price === 'number' && svc.price >= 0 ? svc.price : 0);
+    return sum + 0;
   }, 0);
 
   const rentalCost = dailyRate * days;

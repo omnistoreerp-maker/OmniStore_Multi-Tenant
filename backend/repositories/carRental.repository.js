@@ -67,8 +67,7 @@ class CarRentalRepository {
 
   deleteVehicle(tenantId, id) {
     const t = this._tenant(tenantId);
-    fileStore.delete(VEHICLE_STORE, t, id);
-    return true;
+    return fileStore.delete(VEHICLE_STORE, t, id);
   }
 
   // --- Reservations ---
