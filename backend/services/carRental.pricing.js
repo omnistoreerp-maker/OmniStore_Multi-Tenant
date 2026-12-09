@@ -4,63 +4,91 @@ const fileStore = require('../utils/fileStore');
 
 const SERVICE_PRICE_STORE = 'car_rental/service_prices';
 
-/**
- * Look up a trusted server-side price for a service/add-on.
- * Client-supplied prices are never trusted.
- */
 function _trustedServicePrice(serviceId, tenantId) {
+  if (!tenantId) throw new Error('tenant context required for service pricing');
+  const id = String(serviceId || '').trim();
+  if (!id) throw new Error('serviceId is required');
+
   const items = fileStore.list(SERVICE_PRICE_STORE, tenantId);
-  const match = items.find(function(s) { return s.serviceId === serviceId && s.tenantId === tenantId; });
+  const match = items.find(function(service) {
+    return String(service.serviceId || service.id) === id &&
+      service.active !== false &&
+      service.enabled !== false;
+  });
+
   if (!match) return null;
-  const price = Number(match.price);
-  if (isNaN(price) || price < 0) return null;
+
+  const rawPrice = match.unitPrice !== undefined ? match.unitPrice : match.price;
+  const price = Number(rawPrice);
+  if (!Number.isFinite(price) || price < 0) return null;
   return price;
 }
 
 function quote(vehicle, rate, from, to, services, tenantId) {
   if (!vehicle) throw new Error('vehicle not found');
+  if (!tenantId) throw new Error('tenant context required for pricing');
 
   const fromD = new Date(from);
   const toD = new Date(to);
-  if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) throw new Error('invalid date range');
+  if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) {
+    throw new Error('invalid date range');
+  }
 
   const msPerDay = 1000 * 60 * 60 * 24;
   const days = Math.ceil((toD - fromD) / msPerDay);
   if (days < 1) throw new Error('rental must be at least 1 day');
 
-  const baseRate = (rate && rate.baseRate) || vehicle.dailyRate || 0;
+  const baseRate = Number((rate && rate.baseRate) || vehicle.dailyRate || 0);
+  if (!Number.isFinite(baseRate) || baseRate < 0) throw new Error('invalid vehicle rate');
   const currency = (rate && rate.currency) || 'SAR';
 
-  // Date-based rate precedence - handle multiple periods
   let dailyRate = baseRate;
   const dateBasedRates = (rate && rate.dateBasedRates) || [];
   for (let i = 0; i < dateBasedRates.length; i++) {
-    const dbr = dateBasedRates[i];
-    const dbrFrom = new Date(dbr.from);
-    const dbrTo = new Date(dbr.to);
-    if (!isNaN(dbrFrom.getTime()) && !isNaN(dbrTo.getTime()) && fromD >= dbrFrom && toD <= dbrTo) {
-      dailyRate = dbr.rate;
+    const period = dateBasedRates[i];
+    const periodFrom = new Date(period.from || period.startDate);
+    const periodTo = new Date(period.to || period.endDate);
+    const candidate = Number(period.rate !== undefined ? period.rate : period.dailyRate);
+    if (!isNaN(periodFrom.getTime()) && !isNaN(periodTo.getTime()) &&
+        Number.isFinite(candidate) && candidate >= 0 &&
+        fromD >= periodFrom && toD <= periodTo) {
+      dailyRate = candidate;
       break;
     }
   }
 
-  // Trusted server-side service/add-on pricing.
-  // Client-supplied prices are ignored to prevent price tampering.
-  // Unknown service IDs are rejected.
-  const serviceList = (services || []).map(function(svc) {
-    const sid = svc && svc.serviceId ? String(svc.serviceId) : null;
-    const qty = svc && svc.quantity ? Math.max(1, Math.floor(Number(svc.quantity))) : 1;
-    if (!sid) throw new Error('service without serviceId');
-    const price = _trustedServicePrice(sid, tenantId);
-    if (price === null) throw new Error('unknown service: ' + sid);
-    return { serviceId: sid, quantity: qty, price: price, lineTotal: price * qty };
+  const resolvedServices = (services || []).map(function(input) {
+    const serviceId = typeof input === 'string'
+      ? input
+      : (input && (input.serviceId || input.id));
+    if (!serviceId) throw new Error('service without serviceId');
+
+    const rawQuantity = input && typeof input === 'object' && input.quantity !== undefined
+      ? Number(input.quantity)
+      : 1;
+    if (!Number.isInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > 100) {
+      throw new Error('invalid service quantity: ' + serviceId);
+    }
+
+    const unitPrice = _trustedServicePrice(serviceId, tenantId);
+    if (unitPrice === null) throw new Error('unknown service: ' + serviceId);
+
+    return {
+      serviceId: String(serviceId),
+      quantity: rawQuantity,
+      unitPrice: unitPrice,
+      price: unitPrice,
+      lineTotal: unitPrice * rawQuantity
+    };
   });
 
-  const serviceCost = serviceList.reduce(function(sum, svc) { return sum + svc.lineTotal; }, 0);
-
+  const serviceCost = resolvedServices.reduce(function(sum, service) {
+    return sum + service.lineTotal;
+  }, 0);
   const rentalCost = dailyRate * days;
   const total = rentalCost + serviceCost;
-  const deposit = vehicle.depositAmount || 0;
+  const deposit = Number(vehicle.depositAmount || 0);
+  if (!Number.isFinite(deposit) || deposit < 0) throw new Error('invalid vehicle deposit');
 
   return {
     vehicleId: vehicle.id,
@@ -68,7 +96,7 @@ function quote(vehicle, rate, from, to, services, tenantId) {
     days: days,
     dailyRate: dailyRate,
     rentalCost: rentalCost,
-    services: serviceList,
+    services: resolvedServices,
     serviceCost: serviceCost,
     deposit: deposit,
     total: total,

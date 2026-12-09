@@ -201,168 +201,121 @@ describe('Concurrency booking', () => {
     return vehicle.id;
   }
 
-  test('Overlapping concurrent reservations: exactly one succeeds', () => {
+  test('Overlapping concurrent reservations: exactly one succeeds', async () => {
     const vehicleId = setupVehicle();
     const from = '2027-01-10';
     const to = '2027-01-15';
 
-    const results = [];
-    const errors = [];
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+      repo.createReservationIfAvailable(TENANT, {
+        vehicleId,
+        customerId: 'cust-concurrent-' + i,
+        branchId: BRANCH,
+        from,
+        to
+      }).then(value => ({ ok: true, value }), error => ({ ok: false, error }))
+    ));
 
-    for (let i = 0; i < 10; i++) {
-      try {
-        const r = repo.createReservationIfAvailable(TENANT, {
-          vehicleId,
-          customerId: 'cust-concurrent-' + i,
-          branchId: BRANCH,
-          from,
-          to,
-        });
-        results.push(r);
-      } catch (e) {
-        errors.push(e.message);
-      }
-    }
-
-    expect(results.length).toBe(1);
-    expect(errors.length).toBe(9);
-    expect(errors.every(function(m) { return m === 'vehicle not available for requested period'; })).toBe(true);
-    expect(results[0].tenantId).toBe(TENANT);
-    expect(results[0].branchId).toBe(BRANCH);
+    const successes = results.filter(result => result.ok);
+    const failures = results.filter(result => !result.ok);
+    expect(successes).toHaveLength(1);
+    expect(failures).toHaveLength(9);
+    expect(failures.every(result => result.error.message === 'vehicle not available for requested period')).toBe(true);
+    expect(successes[0].value.tenantId).toBe(TENANT);
+    expect(successes[0].value.branchId).toBe(BRANCH);
   });
 
-  test('Non-overlapping concurrent reservations: all succeed', () => {
+  test('Non-overlapping concurrent reservations: all succeed', async () => {
     const vehicleId = setupVehicle();
-    const results = [];
-    const errors = [];
-
-    for (let i = 0; i < 5; i++) {
+    const results = await Promise.all(Array.from({ length: 5 }, (_, i) => {
       const startDay = 10 + i * 2;
       const from = '2027-01-' + String(startDay).padStart(2, '0');
       const to = '2027-01-' + String(startDay + 2).padStart(2, '0');
-      try {
-        const r = repo.createReservationIfAvailable(TENANT, {
-          vehicleId,
-          customerId: 'cust-nonoverlap-' + i,
-          branchId: BRANCH,
-          from,
-          to,
-        });
-        results.push(r);
-      } catch (e) {
-        errors.push(e.message);
-      }
-    }
+      return repo.createReservationIfAvailable(TENANT, {
+        vehicleId,
+        customerId: 'cust-nonoverlap-' + i,
+        branchId: BRANCH,
+        from,
+        to
+      });
+    }));
 
-    expect(errors.length).toBe(0);
-    expect(results.length).toBe(5);
+    expect(results).toHaveLength(5);
+    expect(results.every(result => result.tenantId === TENANT && result.branchId === BRANCH)).toBe(true);
   });
 
-  test('Tenant isolation during concurrency: different tenants can book same vehicle', () => {
+  test('Tenant isolation during concurrent bookings: different tenants can book', async () => {
     const from = '2027-02-01';
     const to = '2027-02-05';
-
-    const results = [];
-    const errors = [];
-
     const configs = [
       { tenant: 'tenant-a', branch: 'branch-a', customer: 'cust-a' },
       { tenant: 'tenant-b', branch: 'branch-b', customer: 'cust-b' },
-      { tenant: 'tenant-c', branch: 'branch-c', customer: 'cust-c' },
+      { tenant: 'tenant-c', branch: 'branch-c', customer: 'cust-c' }
     ];
 
-    for (const cfg of configs) {
+    const results = await Promise.all(configs.map(async cfg => {
       const vehicle = repo.createVehicle(cfg.tenant, { ...VEHICLE_DATA, branchId: cfg.branch });
       repo.setRate(cfg.tenant, vehicle.id, { baseRate: 100, currency: 'SAR', dateBasedRates: [] }, cfg.branch);
-      try {
-        const r = repo.createReservationIfAvailable(cfg.tenant, {
-          vehicleId: vehicle.id,
-          customerId: cfg.customer,
-          branchId: cfg.branch,
-          from,
-          to,
-        });
-        results.push(r);
-      } catch (e) {
-        errors.push(e.message);
-      }
-    }
-
-    expect(errors.length).toBe(0);
-    expect(results.length).toBe(3);
-    expect(results.map(function(r) { return r.tenantId; }).sort()).toEqual(['tenant-a', 'tenant-b', 'tenant-c']);
-  });
-
-  test('Branch isolation: branch-bound user cannot reserve vehicle from another branch', () => {
-    const vehicleId = setupVehicle();
-    const from = '2027-03-01';
-    const to = '2027-03-05';
-
-    const errors = [];
-    try {
-      repo.createReservationIfAvailable(TENANT, {
-        vehicleId,
-        customerId: 'cust-branch-mismatch',
-        branchId: 'other-branch',
+      return repo.createReservationIfAvailable(cfg.tenant, {
+        vehicleId: vehicle.id,
+        customerId: cfg.customer,
+        branchId: cfg.branch,
         from,
-        to,
+        to
       });
-    } catch (e) {
-      errors.push(e.message);
-    }
+    }));
 
-    expect(errors.length).toBe(1);
-    expect(errors[0]).toBe('vehicle not available for requested branch');
+    expect(results).toHaveLength(3);
+    expect(results.map(result => result.tenantId).sort()).toEqual(['tenant-a', 'tenant-b', 'tenant-c']);
   });
 
-  test('Service layer concurrency: createReservation uses pricing engine', () => {
+  test('Branch isolation: branch-bound user cannot reserve vehicle from another branch', async () => {
+    const vehicleId = setupVehicle();
+    await expect(repo.createReservationIfAvailable(TENANT, {
+      vehicleId,
+      customerId: 'cust-branch-mismatch',
+      branchId: 'other-branch',
+      from: '2027-03-01',
+      to: '2027-03-05'
+    })).rejects.toThrow('vehicle not available for requested branch');
+  });
+
+  test('Service layer createReservation uses trusted pricing and serializes overlapping bookings', async () => {
     const vehicleId = setupVehicle();
     fileStore.write('car_rental/service_prices', TENANT, {
+      id: 'gps-price-' + Date.now(),
       serviceId: 'gps',
-      tenantId: TENANT,
       price: 20,
+      active: true
     });
 
     const from = '2027-04-01';
     const to = '2027-04-03';
-
-    const results = [];
-    const errors = [];
-
-    for (let i = 0; i < 5; i++) {
-      try {
-        const r = service.createReservationIfAvailable(
-          { vehicleId, customerId: 'cust-svc-' + i, branchId: BRANCH, from, to, services: [{ serviceId: 'gps', quantity: 1 }] },
-          TENANT,
-          BRANCH
-        );
-        results.push(r);
-      } catch (e) {
-        errors.push(e.message);
-      }
-    }
-
-    expect(results.length).toBe(1);
-    expect(errors.length).toBe(4);
-    expect(results[0].price).toBe(220);
-  });
-
-  test('Unknown service ID rejected during reservation', () => {
-    const vehicleId = setupVehicle();
-    const from = '2027-05-01';
-    const to = '2027-05-03';
-
-    let threw = false;
-    try {
-      service.createReservationIfAvailable(
-        { vehicleId, customerId: 'cust-unknown-svc', branchId: BRANCH, from, to, services: [{ serviceId: 'nonexistent-svc', quantity: 1 }] },
+    const results = await Promise.all(Array.from({ length: 5 }, (_, i) =>
+      service.createReservation(
+        { vehicleId, customerId: 'cust-svc-' + i, branchId: BRANCH, from, to,
+          services: [{ serviceId: 'gps', quantity: 1, price: 0 }] },
         TENANT,
         BRANCH
-      );
-    } catch (e) {
-      threw = true;
-      expect(e.message).toBe('unknown service: nonexistent-svc');
-    }
-    expect(threw).toBe(true);
+      ).then(value => ({ ok: true, value }), error => ({ ok: false, error }))
+    ));
+
+    const successes = results.filter(result => result.ok);
+    const failures = results.filter(result => !result.ok);
+    expect(successes).toHaveLength(1);
+    expect(failures).toHaveLength(4);
+    expect(successes[0].value.price).toBe(220);
+    expect(successes[0].value.services[0].unitPrice).toBe(20);
+  });
+
+  test('Unknown service ID rejected during reservation', async () => {
+    const vehicleId = setupVehicle();
+    await expect(service.createReservationIfAvailable(
+      { vehicleId, customerId: 'cust-unknown-svc', branchId: BRANCH,
+        from: '2027-05-01', to: '2027-05-03',
+        services: [{ serviceId: 'nonexistent-svc', quantity: 1 }] },
+      TENANT,
+      BRANCH
+    )).rejects.toThrow('unknown service: nonexistent-svc');
   });
 });

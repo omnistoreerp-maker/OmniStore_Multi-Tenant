@@ -47,7 +47,7 @@ MIT — compatible with OmniStore commercial use. Attribution required in LICENS
 - Reservations: server-computed quotes, active server branch binding, vehicle status checks, overlap checks and cross-process file locking around fresh-read/check/write; persistence preserves other tenant records.
 - Active workspace: `services/car-rental/index.html` uses OmniStore runtime API configuration and auth, handles the common API response envelope, carries the official logo, renders responsive/RTL tables, and wires fleet, customer, reservation, contract, payment, deposit, maintenance and expense workflows to existing APIs. No JavaScript `prompt()` dialogs remain in the active page.
 - Integration coverage: `backend/tests/carRental.pricing.integration.test.js` includes trusted prices, untrusted client prices, unknown services, branch/tenant isolation, non-overlapping bookings, cross-tenant persistence and 8 independent Node processes racing for one booking (exactly one succeeds).
-- Dedicated checks: `backend/tests/carRental.dedicated.test.js` plus the integration test (43 checks locally).
+- Dedicated checks: `backend/tests/carRental.dedicated.test.js` plus `backend/tests/carRental.pricing.integration.test.js` (49 checks locally after the PR #137 follow-up fixes).
 - Browser workflow: `tests/e2e/commercial-erp-e2e.js` checks active Car Rental API load, logo, customer form, reservation creation and trusted persisted price; the broader local run covered 7 workspaces x 4 desktop/mobile + RTL/LTR combinations (28 screenshots).
 
 ## MIT Attribution

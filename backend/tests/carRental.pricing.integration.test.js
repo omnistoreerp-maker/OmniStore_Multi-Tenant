@@ -20,12 +20,24 @@ function seed() {
     ]
   });
   fileStore.write('car_rental/rates', { items: [] });
-  fileStore.write('car_rental/services', {
-    items: [
-      { id: 'gps', tenantId: 'tenant-a', price: 15, active: true },
-      { id: 'child-seat', tenantId: 'tenant-a', unitPrice: 20, active: true },
-      { id: 'disabled-addon', tenantId: 'tenant-a', price: 99, active: false }
-    ]
+  fileStore.write('car_rental/service_prices', { items: [] });
+  fileStore.write('car_rental/service_prices', 'tenant-a', {
+    id: 'gps-price',
+    serviceId: 'gps',
+    price: 15,
+    active: true
+  });
+  fileStore.write('car_rental/service_prices', 'tenant-a', {
+    id: 'child-seat-price',
+    serviceId: 'child-seat',
+    unitPrice: 20,
+    active: true
+  });
+  fileStore.write('car_rental/service_prices', 'tenant-a', {
+    id: 'disabled-addon-price',
+    serviceId: 'disabled-addon',
+    price: 99,
+    active: false
   });
   fileStore.write('car_rental/reservations', { items: [] });
 }
@@ -76,14 +88,14 @@ describe('Car Rental trusted pricing and reservation integrity', () => {
       from: '2026-12-10',
       to: '2026-12-11',
       services: [{ serviceId: 'made-up', price: 0 }]
-    }, 'tenant-a')).toThrow(/unknown or inactive service/);
+    }, 'tenant-a')).toThrow(/unknown service/);
 
     expect(() => service.quote({
       vehicleId: 'vehicle-a',
       from: '2026-12-10',
       to: '2026-12-11',
       services: ['disabled-addon']
-    }, 'tenant-a')).toThrow(/unknown or inactive service/);
+    }, 'tenant-a')).toThrow(/unknown service/);
   });
 
   test('reservation persists server-calculated total, trusted services and breakdown', async () => {
@@ -108,7 +120,7 @@ describe('Car Rental trusted pricing and reservation integrity', () => {
       branchId: 'branch-b',
       from: '2026-12-10',
       to: '2026-12-11'
-    }, 'tenant-a')).rejects.toThrow(/does not belong to active branch/);
+    }, 'tenant-a')).rejects.toThrow(/vehicle not available for requested branch/);
   });
 
   test('tenant cannot quote another tenant vehicle or service', () => {
