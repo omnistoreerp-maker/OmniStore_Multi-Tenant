@@ -134,4 +134,3 @@ router.put('/rates/:vehicleId', requirePermission('car_rental.vehicles.edit'), a
 router.get('/stats', requirePermission('car_rental.reports.view'), asyncHandler(ctrl.stats));
 
 module.exports = router;
-CRROUTES4

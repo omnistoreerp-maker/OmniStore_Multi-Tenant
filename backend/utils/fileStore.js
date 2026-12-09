@@ -146,7 +146,8 @@ const fileStore = {
         items.push(record);
         result = record;
       }
-      this._persistStore(name, store);
+      const persisted = this._persistStore(name, store);
+      if (!persisted) return false;
       return result;
     }
     // Legacy mode: write(name, data)
