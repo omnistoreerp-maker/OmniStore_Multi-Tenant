@@ -300,9 +300,10 @@
     top: 0;
     inset-inline-start: 0;
     bottom: 0;
+    width: 260px;
+    max-width: 80vw;
     z-index: 1000;
     transform: none;
-    z-index: 1000;
     box-shadow: var(--omni-shadow);
   }
   [data-omni-workspace] .os-sidebar:not(.os-open) {
