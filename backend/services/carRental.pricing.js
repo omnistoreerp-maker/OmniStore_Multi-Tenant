@@ -59,4 +59,3 @@ function quote(vehicle, rate, from, to, services) {
 }
 
 module.exports = { quote };
-CRPRICING2
