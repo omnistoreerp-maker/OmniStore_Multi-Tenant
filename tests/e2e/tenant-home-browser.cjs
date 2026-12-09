@@ -762,17 +762,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
         if (hit) { chosen = { x: gx, y: gy }; break; }
       }
     }
-    // Find any point outside the sidebar rectangle
-    let chosen = null;
-    const step = 5;
-    for (let gx = 2; gx <= 373 && !chosen; gx += step) {
-      for (let gy = 2; gy <= 810 && !chosen; gy += step) {
-        const inSidebar = gx >= sidebarBox.x && gx <= sidebarBox.x + sidebarBox.width && gy >= sidebarBox.y && gy <= sidebarBox.y + sidebarBox.height;
-        if (inSidebar) continue;
-        chosen = { x: gx, y: gy };
-        break;
-      }
-    }
+    // (duplicate removed - using overlay grid search above)
     check('Valid click point found outside sidebar', chosen !== null);
     if (!chosen) throw new Error('No point found outside sidebar');
     const clickX = chosen.x, clickY = chosen.y;
