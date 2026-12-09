@@ -7,6 +7,42 @@
 <link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
 <link rel="stylesheet" href="platform/omni-unified.css">
 <link rel="stylesheet" href="platform/omni-legacy-compat.css">
+<style>
+  .crud-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 16px 0; }
+  .crud-card { border: 1px solid var(--omni-border); border-radius: var(--omni-radius-md); padding: 16px; background: var(--omni-surface); }
+  .crud-card h3 { margin: 0 0 8px 0; font-size: 1rem; }
+  .crud-card p { margin: 4px 0; font-size: 0.9rem; color: var(--omni-text-secondary); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+  .badge-available { background: var(--omni-success-light); color: #15803d; }
+  .badge-rented { background: var(--omni-danger-light); color: #dc2626; }
+  .badge-maintenance { background: var(--omni-warning-light); color: #d97706; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 16px 0; }
+  .kpi-card { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius-md); padding: 16px; }
+  .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--omni-text-primary); }
+  .kpi-label { font-size: 0.85rem; color: var(--omni-text-muted); margin-top: 4px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--omni-text-primary); }
+  .form-group input, .form-group select { padding: 8px 10px; border: 1px solid var(--omni-border); border-radius: var(--omni-radius-sm); background: var(--omni-surface); color: var(--omni-text-primary); font-family: inherit; }
+  .btn-group { display: flex; gap: 8px; margin-top: 16px; }
+  .os-btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+  .danger-btn { background: var(--omni-danger); color: #fff; border: none; }
+  .success-msg { color: var(--omni-success); margin: 8px 0; font-size: 0.9rem; }
+  .error-msg { color: var(--omni-danger); margin: 8px 0; font-size: 0.9rem; }
+  .empty-state { text-align: center; padding: 32px; color: var(--omni-text-muted); }
+  .table { width: 100%; border-collapse: collapse; margin: 12px 0; background: var(--omni-surface); }
+  .table th, .table td { border: 1px solid var(--omni-border); padding: 10px; text-align: right; font-size: 0.9rem; }
+  .table th { background: var(--omni-surface-alt); font-weight: 600; }
+  .loading { display: none; text-align: center; padding: 16px; color: var(--omni-text-muted); }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  .modal { background: var(--omni-surface); border-radius: var(--omni-radius-md); padding: 24px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--omni-border); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-title { font-size: 1.1rem; font-weight: 600; color: var(--omni-text-primary); }
+  .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--omni-text-muted); }
+  @media (max-width: 768px) { .crud-grid { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: 1fr; } }
+  [dir="rtl"] .table th, [dir="rtl"] .table td { text-align: right; }
+  [dir="ltr"] .table th, [dir="ltr"] .table td { text-align: left; }
+</style>
 </head>
 <body>
 <div class="os-shell">
@@ -35,7 +71,8 @@
       <ul class="os-nav-list">
         <li class="os-nav-item"><a class="os-nav-link is-active" href="#dashboard" data-section="dashboard"><span class="os-nav-icon">📊</span><span class="os-nav-label">لوحة التحكم</span></a></li>
         <li class="os-nav-item"><a class="os-nav-link" href="#fleet" data-section="fleet"><span class="os-nav-icon">🚗</span><span class="os-nav-label">الأسطول</span></a></li>
-        <li class="os-nav-item"><a class="os-nav-link" href="#reservations" data-section="reservations"><span class="os-nav-icon">📅</span><span class="os-nav-label">الحجوزات</span></a></li>
+        <li class="os-nav-item"><a class="os-nav-link" href="#availability" data-section="availability"><span class="os-nav-icon">📅</span><span class="os-nav-label">الإتاحة</span></a></li>
+        <li class="os-nav-item"><a class="os-nav-link" href="#reservations" data-section="reservations"><span class="os-nav-icon">📋</span><span class="os-nav-label">الحجوزات</span></a></li>
         <li class="os-nav-item"><a class="os-nav-link" href="#pricing" data-section="pricing"><span class="os-nav-icon">💰</span><span class="os-nav-label">التسعير</span></a></li>
         <li class="os-nav-item"><a class="os-nav-link" href="#customers" data-section="customers"><span class="os-nav-icon">👥</span><span class="os-nav-label">العملاء</span></a></li>
         <li class="os-nav-item"><a class="os-nav-link" href="#contracts" data-section="contracts"><span class="os-nav-icon">📄</span><span class="os-nav-label">العقود</span></a></li>
@@ -51,106 +88,415 @@
         <span class="os-empty-title">غير مسموح بالدخول</span>
         <span class="os-empty-desc">الرجاء تسجيل الدخول لعرض نظام التأجير.</span>
       </div>
+
+      <!-- Dashboard -->
       <section id="dashboard" class="os-section-card">
         <div class="os-section-header"><span class="os-section-title">لوحة التحكم</span></div>
         <div class="os-section-body">
-          <div id="statsContainer" class="os-context-bar"></div>
-          <div id="vehicleList" class="os-empty-state"><span>جاري التحميل...</span></div>
+          <div id="dashboardLoading" class="loading">جاري التحميل...</div>
+          <div id="dashboardError" class="error-msg" style="display:none"></div>
+          <div id="kpiRow" class="kpi-row"></div>
+          <div id="dashboardStats" class="empty-state"><span>لا توجد بيانات</span></div>
         </div>
       </section>
+
+      <!-- Fleet -->
       <section id="fleet" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">الأسطول</span></div>
+        <div class="os-section-header">
+          <span class="os-section-title">الأسطول</span>
+          <button class="os-btn os-btn-primary os-btn-sm" id="openAddVehicleModal">إضافة مركبة</button>
+        </div>
         <div class="os-section-body">
-          <button class="os-btn os-btn-primary" id="addVehicleBtn">إضافة مركبة</button>
-          <div id="fleetTable" class="os-empty-state"><span>جاري التحميل...</span></div>
+          <div id="fleetLoading" class="loading">جاري التحميل...</div>
+          <div id="fleetError" class="error-msg" style="display:none"></div>
+          <div id="fleetGrid" class="crud-grid"></div>
         </div>
       </section>
+
+      <!-- Add Vehicle Modal -->
+      <div class="modal-overlay" id="addVehicleModalOverlay">
+        <div class="modal">
+          <div class="modal-header"><span class="modal-title">إضافة مركبة جديدة</span><button class="close-btn" id="closeAddVehicleModal">&times;</button></div>
+          <form id="addVehicleForm">
+            <div class="form-row">
+              <div class="form-group"><label>رقم الهيكل (VIN)</label><input type="text" name="vin" required></div>
+              <div class="form-group"><label>لوحة الترخيص</label><input type="text" name="licensePlate" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>الصناعة</label><input type="text" name="make" required></div>
+              <div class="form-group"><label>الموديل</label><input type="text" name="model" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>الفئة</label><select name="category" required><option value="sedan">سيدان</option><option value="suv">دفع رباعي</option><option value="truck">شاحنة</option><option value="van">فان</option></select></div>
+              <div class="form-group"><label>السعر اليومي</label><input type="number" name="dailyRate" min="0" step="0.01" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>مبلغ الوديعة</label><input type="number" name="depositAmount" min="0" step="0.01" value="0"></div>
+              <div class="form-group"><label>اللون</label><input type="text" name="color"></div>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="os-btn os-btn-outline os-btn-sm" id="cancelAddVehicle">إلغاء</button>
+              <button type="submit" class="os-btn os-btn-primary os-btn-sm">حفظ المركبة</button>
+            </div>
+            <div id="addVehicleResult" style="margin-top:12px"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Availability -->
+      <section id="availability" class="os-section-card" style="display:none">
+        <div class="os-section-header"><span class="os-section-title">فحص الإتاحة</span></div>
+        <div class="os-section-body">
+          <div class="form-row">
+            <div class="form-group"><label>معرف المركبة</label><input type="text" id="availVehicleId" placeholder="veh-xxx"></div>
+            <div class="form-group"><label>تاريخ الاستلام</label><input type="date" id="availFrom"></div>
+            <div class="form-group"><label>تاريخ الإرجاع</label><input type="date" id="availTo"></div>
+          </div>
+          <div class="btn-group" style="margin-top:16px">
+            <button class="os-btn os-btn-primary os-btn-sm" id="checkAvailabilityBtn">فحص الإتاحة</button>
+          </div>
+          <div id="availabilityResult" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <!-- Reservations -->
       <section id="reservations" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">الحجوزات</span></div>
+        <div class="os-section-header">
+          <span class="os-section-title">الحجوزات</span>
+          <button class="os-btn os-btn-primary os-btn-sm" id="openAddReservationModal">حجز جديد</button>
+        </div>
         <div class="os-section-body">
-          <button class="os-btn os-btn-primary" id="addReservationBtn">حجز جديد</button>
-          <div id="reservationList" class="os-empty-state"><span>جاري التحميل...</span></div>
+          <div id="reservationsLoading" class="loading">جاري التحميل...</div>
+          <div id="reservationsError" class="error-msg" style="display:none"></div>
+          <table class="table" id="reservationsTable">
+            <thead><tr><th>المعرف</th><th>العميل</th><th>المركبة</th><th>الاستلام</th><th>الإرجاع</th><th>الحالة</th><th>الإجمالي</th><th>الإجراءات</th></tr></thead>
+            <tbody id="reservationsBody"></tbody>
+          </table>
+          <div id="reservationsEmpty" class="empty-state" style="display:none"><span>لا توجد حجوزات</span></div>
         </div>
       </section>
+
+      <!-- Add Reservation Modal -->
+      <div class="modal-overlay" id="addReservationModalOverlay">
+        <div class="modal">
+          <div class="modal-header"><span class="modal-title">إنشاء حجز جديد</span><button class="close-btn" id="closeAddReservationModal">&times;</button></div>
+          <form id="addReservationForm">
+            <div class="form-row">
+              <div class="form-group"><label>معرف العميل</label><input type="text" name="customerId" required placeholder="cust-xxx"></div>
+              <div class="form-group"><label>معرف المركبة</label><input type="text" name="vehicleId" required placeholder="veh-xxx"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>تاريخ الاستلام</label><input type="date" name="pickupDate" required></div>
+              <div class="form-group"><label>تاريخ الإرجاع</label><input type="date" name="returnDate" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>موقع الاستلام</label><input type="text" name="pickupLocation"></div>
+              <div class="form-group"><label>موقع الإرجاع</label><input type="text" name="returnLocation"></div>
+            </div>
+            <div class="form-group"><label>ملاحظات</label><textarea name="notes" rows="2"></textarea></div>
+            <div class="btn-group">
+              <button type="button" class="os-btn os-btn-outline os-btn-sm" id="cancelAddReservation">إلغاء</button>
+              <button type="submit" class="os-btn os-btn-primary os-btn-sm">إنشاء الحجز</button>
+            </div>
+            <div id="addReservationResult" style="margin-top:12px"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Pricing -->
       <section id="pricing" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">التسعير</span></div>
-        <div class="os-section-body"><div id="pricingContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div class="form-row">
+            <div class="form-group"><label>معرف المركبة</label><input type="text" id="priceVehicleId" placeholder="veh-xxx"></div>
+            <div class="form-group"><label>السعر الأساسي اليومي</label><input type="number" id="priceBaseRate" min="0" step="0.01"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>التاريخ من</label><input type="date" id="priceFrom"></div>
+            <div class="form-group"><label>التاريخ إلى</label><input type="date" id="priceTo"></div>
+            <div class="form-group"><label>سعر الفترة</label><input type="number" id="pricePeriodRate" min="0" step="0.01"></div>
+          </div>
+          <div class="btn-group" style="margin-top:16px">
+            <button class="os-btn os-btn-primary os-btn-sm" id="setRateBtn">تعيين السعر</button>
+            <button class="os-btn os-btn-outline os-btn-sm" id="loadRateBtn">تحميل السعر الحالي</button>
+          </div>
+          <div id="pricingResult" style="margin-top:16px"></div>
+          <div id="pricingQuoteResult" style="margin-top:16px"></div>
+        </div>
       </section>
+
+      <!-- Customers -->
       <section id="customers" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">العملاء</span></div>
-        <div class="os-section-body"><div id="customersContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div id="customersContent" class="empty-state"><span>جاري التحميل...</span></div>
+        </div>
       </section>
+
+      <!-- Contracts -->
       <section id="contracts" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">العقود</span></div>
-        <div class="os-section-body"><div id="contractsContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div id="contractsContent" class="empty-state"><span>جاري التحميل...</span></div>
+        </div>
       </section>
+
+      <!-- Payments -->
       <section id="payments" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">المدفوعات</span></div>
-        <div class="os-section-body"><div id="paymentsContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div id="paymentsContent" class="empty-state"><span>جاري التحميل...</span></div>
+        </div>
       </section>
+
+      <!-- Maintenance -->
       <section id="maintenance" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">الصيانة</span></div>
-        <div class="os-section-body"><div id="maintenanceContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div id="maintenanceContent" class="empty-state"><span>جاري التحميل...</span></div>
+        </div>
       </section>
+
+      <!-- Expenses -->
       <section id="expenses" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">المصروفات</span></div>
-        <div class="os-section-body"><div id="expensesContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div id="expensesContent" class="empty-state"><span>جاري التحميل...</span></div>
+        </div>
       </section>
+
+      <!-- Reports -->
       <section id="reports" class="os-section-card" style="display:none">
         <div class="os-section-header"><span class="os-section-title">التقارير</span></div>
-        <div class="os-section-body"><div id="reportsContent" class="os-empty-state"><span>جاري التحميل...</span></div></div>
+        <div class="os-section-body">
+          <div id="reportsContent" class="empty-state"><span>جاري التحميل...</span></div>
+        </div>
       </section>
     </main>
   </div>
 </div>
 <script>
 const API = '/api/v1/car-rental';
+function apiJson(url, opts = {}) {
+  const options = { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }, ...opts };
+  if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) options.body = JSON.stringify(options.body);
+  return fetch(url, options).then(async r => {
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.message || `HTTP ${r.status}`);
+    return body;
+  });
+}
+function show(msg, type) {
+  const el = document.getElementById('addVehicleResult') || document.getElementById('addReservationResult') || document.getElementById('availabilityResult') || document.getElementById('pricingResult');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = type === 'success' ? 'success-msg' : 'error-msg';
+  el.style.display = 'block';
+}
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
 function showSection(id) {
   document.querySelectorAll('.os-section-card').forEach(s => s.style.display = 'none');
   const sec = document.getElementById(id);
   if (sec) sec.style.display = '';
   document.querySelectorAll('.os-nav-link').forEach(l => l.classList.remove('is-active'));
-  document.querySelector('[data-section="' + id + '"]')?.classList.add('is-active');
+  const link = document.querySelector('[data-section="' + id + '"]');
+  if (link) link.classList.add('is-active');
 }
 document.querySelectorAll('[data-section]').forEach(link => {
   link.addEventListener('click', e => { e.preventDefault(); showSection(link.dataset.section); });
 });
-async function loadStats() {
+
+// ---------- Dashboard ----------
+async function loadDashboard() {
+  const loading = document.getElementById('dashboardLoading');
+  const error = document.getElementById('dashboardError');
+  const kpi = document.getElementById('kpiRow');
+  const stats = document.getElementById('dashboardStats');
+  loading.style.display = 'block'; error.style.display = 'none'; kpi.innerHTML = ''; stats.style.display = 'none';
   try {
-    const r = await fetch(API + '/stats', { credentials: 'include' });
-    const d = await r.json();
-    document.getElementById('statsContainer').textContent = JSON.stringify(d);
-  } catch (e) { document.getElementById('statsContainer').textContent = 'Error: ' + e.message; }
+    const d = await apiJson(API + '/stats');
+    const data = d.data || d;
+    const items = [
+      { label: 'إجمالي المركبات', value: data.totalVehicles || data.vehicles || 0 },
+      { label: 'متاحة', value: data.availableVehicles || data.available || 0 },
+      { label: 'مؤجرة', value: data.rentedVehicles || data.rented || 0 },
+      { label: 'إجمالي الحجوزات', value: data.totalReservations || data.reservations || 0 },
+      { label: 'معلقة', value: data.pendingReservations || data.pending || 0 },
+      { label: 'مؤكدة', value: data.confirmedReservations || data.confirmed || 0 }
+    ];
+    kpi.innerHTML = items.map(it => `
+      <div class="kpi-card">
+        <div class="kpi-value">${escapeHtml(String(it.value))}</div>
+        <div class="kpi-label">${escapeHtml(it.label)}</div>
+      </div>
+    `).join('');
+    stats.style.display = 'none';
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
 }
+
+// ---------- Fleet ----------
 async function loadFleet() {
+  const loading = document.getElementById('fleetLoading');
+  const error = document.getElementById('fleetError');
+  const grid = document.getElementById('fleetGrid');
+  loading.style.display = 'block'; error.style.display = 'none'; grid.innerHTML = '';
   try {
-    const r = await fetch(API + '/vehicles', { credentials: 'include' });
-    const d = await r.json();
-    const items = d.items || d || [];
-    document.getElementById('fleetTable').innerHTML = items.map(v => '<div class="os-context-bar"><span>' + (v.make||'') + ' ' + (v.model||'') + ' — ' + (v.status||'') + '</span></div>').join('') || '<span>لا توجد مركبات</span>';
-  } catch (e) { document.getElementById('fleetTable').textContent = 'Error: ' + e.message; }
+    const d = await apiJson(API + '/vehicles');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { grid.innerHTML = '<div class="empty-state"><span>لا توجد مركبات</span></div>'; return; }
+    grid.innerHTML = items.map(v => `
+      <div class="crud-card">
+        <h3>${escapeHtml(v.make || '')} ${escapeHtml(v.model || '')}</h3>
+        <p><strong>VIN:</strong> ${escapeHtml(v.vin || '')}</p>
+        <p><strong>اللوحة:</strong> ${escapeHtml(v.licensePlate || '')}</p>
+        <p><strong>الفئة:</strong> ${escapeHtml(v.category || '')}</p>
+        <p><strong>السعر اليومي:</strong> ${Number(v.dailyRate || 0).toFixed(2)} SAR</p>
+        <p><strong>الحالة:</strong> <span class="badge badge-${v.status === 'available' ? 'available' : v.status === 'rented' ? 'rented' : 'maintenance'}">${escapeHtml(v.status || '')}</span></p>
+        <div class="btn-group" style="margin-top:12px">
+          <button class="os-btn os-btn-outline os-btn-sm" onclick="editVehicle('${escapeHtml(v.id || '')}')">تعديل</button>
+          <button class="danger-btn os-btn os-btn-sm" onclick="deleteVehicle('${escapeHtml(v.id || '')}')">حذف</button>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
 }
+async function deleteVehicle(id) {
+  if (!confirm('تأكيد حذف المركبة؟')) return;
+  try {
+    await apiJson(API + '/vehicles/' + id, { method: 'DELETE' });
+    loadFleet(); loadDashboard();
+  } catch (e) { show(e.message, 'error'); }
+}
+async function editVehicle(id) {
+  const make = prompt('الصناعة:'); const model = prompt('الموديل:'); const cat = prompt('الفئة:');
+  if (!make || !model || !cat) return;
+  try {
+    await apiJson(API + '/vehicles/' + id, { method: 'PUT', body: { make, model, category: cat } });
+    loadFleet();
+  } catch (e) { show(e.message, 'error'); }
+}
+// Add vehicle modal
+const addVehicleModal = document.getElementById('addVehicleModalOverlay');
+const openAddVehicle = document.getElementById('openAddVehicleModal');
+const closeAddVehicle = document.getElementById('closeAddVehicleModal');
+const cancelAddVehicle = document.getElementById('cancelAddVehicle');
+const addVehicleForm = document.getElementById('addVehicleForm');
+openAddVehicle?.addEventListener('click', () => { addVehicleModal.style.display = 'flex'; });
+closeAddVehicle?.addEventListener('click', () => { addVehicleModal.style.display = 'none'; });
+cancelAddVehicle?.addEventListener('click', () => { addVehicleModal.style.display = 'none'; });
+addVehicleForm?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(addVehicleForm);
+  const body = Object.fromEntries(fd);
+  try {
+    await apiJson(API + '/vehicles', { method: 'POST', body });
+    addVehicleModal.style.display = 'none'; addVehicleForm.reset(); loadFleet(); loadDashboard();
+  } catch (err) { show(err.message, 'error'); }
+});
+// ---------- Availability ----------
+const checkAvailabilityBtn = document.getElementById('checkAvailabilityBtn');
+checkAvailabilityBtn?.addEventListener('click', async () => {
+  const vid = document.getElementById('availVehicleId').value; const from = document.getElementById('availFrom').value; const to = document.getElementById('availTo').value;
+  if (!vid || !from || !to) { show('الرجاء تعبئة جميع الحقول', 'error'); return; }
+  try {
+    const d = await apiJson(API + '/availability?vehicleId=' + encodeURIComponent(vid) + '&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to));
+    const data = d.data ? d.data : d;
+    document.getElementById('availabilityResult').innerHTML = `<div class="${data.available ? 'success-msg' : 'error-msg'}">${data.available ? 'المركبة متاحة' : 'غير متاحة للفترة المختارة'}</div>`;
+  } catch (err) { show(err.message, 'error'); }
+});
+// ---------- Reservations ----------
 async function loadReservations() {
+  const loading = document.getElementById('reservationsLoading');
+  const error = document.getElementById('reservationsError');
+  const body = document.getElementById('reservationsBody');
+  const empty = document.getElementById('reservationsEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; body.innerHTML = ''; empty.style.display = 'none';
   try {
-    const r = await fetch(API + '/reservations', { credentials: 'include' });
-    const d = await r.json();
-    const items = d.items || d || [];
-    document.getElementById('reservationList').innerHTML = items.map(x => '<div class="os-context-bar"><span>' + (x.id||'') + ' — ' + (x.status||'') + '</span></div>').join('') || '<span>لا توجد حجوزات</span>';
-  } catch (e) { document.getElementById('reservationList').textContent = 'Error: ' + e.message; }
+    const d = await apiJson(API + '/reservations');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { empty.style.display = 'block'; return; }
+    body.innerHTML = items.map(r => `
+      <tr>
+        <td>${escapeHtml(r.id || '')}</td>
+        <td>${escapeHtml(r.customerId || '')}</td>
+        <td>${escapeHtml(r.vehicleId || '')}</td>
+        <td>${escapeHtml(r.pickupDate || '')}</td>
+        <td>${escapeHtml(r.returnDate || '')}</td>
+        <td><span class="badge badge-${r.status === 'pending' ? 'warning' : r.status === 'confirmed' ? 'success' : 'danger'}">${escapeHtml(r.status || '')}</span></td>
+        <td>${Number(r.estimatedTotal || 0).toFixed(2)} SAR</td>
+        <td><button class="danger-btn os-btn os-btn-sm" onclick="cancelReservation('${escapeHtml(r.id || '')}')">إلغاء</button></td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
 }
-document.getElementById('addVehicleBtn')?.addEventListener('click', async () => {
-  const vin = prompt('VIN:'); const lp = prompt('License Plate:'); const make = prompt('Make:'); const model = prompt('Model:'); const cat = prompt('Category:');
-  if (!vin || !lp || !make || !model || !cat) return;
-  await fetch(API + '/vehicles', { method: 'POST', credentials: 'include', headers: {'Content-Type':'application/json'}, body: JSON.stringify({vin,licensePlate:lp,make,model,category:cat}) });
-  loadFleet();
+async function cancelReservation(id) {
+  if (!confirm('تأكيد إلغاء الحجز؟')) return;
+  try {
+    await apiJson(API + '/reservations/' + id + '/cancel', { method: 'POST' });
+    loadReservations(); loadDashboard();
+  } catch (e) { show(e.message, 'error'); }
+}
+// Add reservation modal
+const addReservationModal = document.getElementById('addReservationModalOverlay');
+const openAddReservation = document.getElementById('openAddReservationModal');
+const closeAddReservation = document.getElementById('closeAddReservationModal');
+const cancelAddReservation = document.getElementById('cancelAddReservation');
+const addReservationForm = document.getElementById('addReservationForm');
+openAddReservation?.addEventListener('click', () => { addReservationModal.style.display = 'flex'; });
+closeAddReservation?.addEventListener('click', () => { addReservationModal.style.display = 'none'; });
+cancelAddReservation?.addEventListener('click', () => { addReservationModal.style.display = 'none'; });
+addReservationForm?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(addReservationForm);
+  const body = Object.fromEntries(fd);
+  try {
+    await apiJson(API + '/reservations', { method: 'POST', body });
+    addReservationModal.style.display = 'none'; addReservationForm.reset(); loadReservations(); loadDashboard();
+  } catch (err) { show(err.message, 'error'); }
 });
-document.getElementById('addReservationBtn')?.addEventListener('click', async () => {
-  const cid = prompt('Customer ID:'); const vid = prompt('Vehicle ID:'); const from = prompt('Pickup (YYYY-MM-DD):'); const to = prompt('Return (YYYY-MM-DD):');
-  if (!cid || !vid || !from || !to) return;
-  await fetch(API + '/reservations', { method: 'POST', credentials: 'include', headers: {'Content-Type':'application/json'}, body: JSON.stringify({customerId:cid,vehicleId:vid,pickupDate:from,returnDate:to}) });
-  loadReservations();
+// ---------- Pricing ----------
+const setRateBtn = document.getElementById('setRateBtn');
+const loadRateBtn = document.getElementById('loadRateBtn');
+setRateBtn?.addEventListener('click', async () => {
+  const vid = document.getElementById('priceVehicleId').value; const base = document.getElementById('priceBaseRate').value;
+  if (!vid || !base) { show('الرجاء إدخال معرف المركبة والسعر الأساسي', 'error'); return; }
+  try {
+    await apiJson(API + '/rates/' + vid, { method: 'PUT', body: { baseRate: Number(base), currency: 'SAR' } });
+    show('تم تعيين السعر بنجاح', 'success');
+  } catch (err) { show(err.message, 'error'); }
 });
-loadStats(); loadFleet(); loadReservations();
+loadRateBtn?.addEventListener('click', async () => {
+  const vid = document.getElementById('priceVehicleId').value;
+  if (!vid) { show('الرجاء إدخال معرف المركبة', 'error'); return; }
+  try {
+    const d = await apiJson(API + '/rates/' + vid);
+    const data = d.data ? d.data : d;
+    document.getElementById('priceBaseRate').value = data.baseRate || data.dailyRate || 0;
+    document.getElementById('pricingResult').innerHTML = `<div class="success-msg">السعر الحالي: ${Number(data.baseRate || data.dailyRate || 0).toFixed(2)} SAR</div>`;
+  } catch (err) { show(err.message, 'error'); }
+});
+// ---------- Init ----------
+document.getElementById('logoutBtn')?.addEventListener('click', () => { localStorage.removeItem('token'); location.reload(); });
+showSection('dashboard');
+loadDashboard();
+loadFleet();
+loadReservations();
 </script>
 </body>
 </html>
