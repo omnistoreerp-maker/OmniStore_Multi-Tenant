@@ -214,14 +214,14 @@ const fileStore = {
     const store = _normalizeStore(this.read(name));
     const itemId = String(id);
     const idx = (store.items || []).findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
-    if (idx < 0) return false;
+    if (idx < 0) return undefined;
     store.items.splice(idx, 1);
     const persisted = this._persistStore(name, store);
     if (!persisted) {
       _cache.delete(name);
       return false;
     }
-    return true;
+    return undefined;
   },
 
   // Writes are synchronous and write-through, so there is never anything

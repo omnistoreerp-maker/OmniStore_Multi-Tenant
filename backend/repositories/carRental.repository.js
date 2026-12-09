@@ -69,8 +69,8 @@ class CarRentalRepository {
     const t = this._tenant(tenantId);
     const existing = fileStore.get(VEHICLE_STORE, t, id);
     if (!existing) return { error: 'Not found' };
-    const persisted = fileStore.delete(VEHICLE_STORE, t, id);
-    if (!persisted) return false;
+    const result = fileStore.delete(VEHICLE_STORE, t, id);
+    if (result === false) return false;
     return true;
   }
 
