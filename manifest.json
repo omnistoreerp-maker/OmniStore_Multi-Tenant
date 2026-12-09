@@ -10,71 +10,35 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui", "browser"],
   "orientation": "any",
-  "background_color": "#f8fbff",
-  "theme_color": "#2563eb",
+  "background_color": "#0A0716",
+  "theme_color": "#0A0716",
   "categories": ["business", "productivity", "finance"],
   "icons": [
-    {
-      "src": "icons/digitronics-icon-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/digitronics-icon-256.svg",
-      "sizes": "256x256",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/digitronics-icon-384.svg",
-      "sizes": "384x384",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/digitronics-icon-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/digitronics-maskable-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    },
-    {
-      "src": "icons/digitronics-maskable-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    },
-    {
-      "src": "icons/digitronics-dark-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/digitronics-light-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "icons/omnistore-icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/omnistore-icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/omnistore-maskable-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "icons/omnistore-maskable-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "icons/digitronics-icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/digitronics-icon-256.svg", "sizes": "256x256", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/digitronics-icon-384.svg", "sizes": "384x384", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/digitronics-icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/digitronics-maskable-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "icons/digitronics-maskable-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "icons/digitronics-dark-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/digitronics-light-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
     {
       "name": "نقطة البيع",
       "short_name": "بيع",
       "url": "./index.html#pos",
-      "icons": [{ "src": "icons/digitronics-icon-192.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+      "icons": [{ "src": "icons/omnistore-icon-192.svg", "sizes": "192x192", "type": "image/svg+xml" }]
     },
     {
       "name": "بحث بالسيريال",
       "short_name": "سيريال",
       "url": "./index.html#serialsearch",
-      "icons": [{ "src": "icons/digitronics-icon-192.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+      "icons": [{ "src": "icons/omnistore-icon-192.svg", "sizes": "192x192", "type": "image/svg+xml" }]
     }
   ]
 }
