@@ -4,14 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>OmniStore ERP</title>
-<meta name="theme-color" content="#f8fbff">
+<meta name="theme-color" content="#0A0716">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="OmniStore ERP">
 <meta name="application-name" content="OmniStore ERP">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/digitronics-icon-192.svg">
+<link rel="icon" href="icons/omnistore-icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/omnistore-icon-192.svg">
+<link rel="stylesheet" href="platform/omni-design.css">
 <link rel="stylesheet" href="platform/ui/omnistore-workspace.css">
 <script src="platform/omni-i18n.js"></script>
 <script src="platform/i18n/index.dict.js"></script>
@@ -96,7 +98,9 @@ body.accent-orange{--accent:#ea580c;--accent2:#c2410c;--accent-color:#ea580c;}
 /* LOGIN */
 #loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at center,#dce8f8 0%,#f0f4f8 70%);padding:20px;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));}
 .login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;width:100%;max-width:420px;box-shadow:0 0 60px rgba(0,100,255,0.15);text-align:center;}
-.login-logo{font-size:2.2rem;font-weight:900;color:var(--accent);text-shadow:0 0 30px rgba(0,212,255,0.5);margin-bottom:4px;}
+.login-logo{display:flex;align-items:center;justify-content:center;gap:12px;font-size:1.9rem;font-weight:800;color:#0A0716;text-shadow:none;margin:0 0 8px;min-height:48px;}
+.login-logo img{display:block;width:42px;height:42px;object-fit:contain;border-radius:0;flex:0 0 auto;}
+.login-logo small{display:block;font-size:.58em;color:var(--text2);font-weight:500;}
 .login-sub{color:var(--text2);font-size:0.85rem;margin-bottom:28px;}
 .form-group{margin-bottom:14px;text-align:right;}
 .form-group label{display:block;font-size:0.82rem;color:var(--text2);margin-bottom:6px;}
@@ -1553,7 +1557,7 @@ window.DIGITRONICS_SUPABASE = window.DIGITRONICS_SUPABASE || {
 <!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-box">
-    <div class="login-logo">◈ OmniStore ERP</div>
+    <div class="login-logo"><img src="brand/logo/omnistore-mark.svg" alt="OmniStore"><span>OmniStore ERP</span></div>
     <div class="login-sub">نظام الإدارة الاحترافي بالسيريالات v6</div>
     <div data-omni-lang-slot style="display:flex;justify-content:center;margin:10px 0 4px"></div>
     <div id="loginCompanyIdentity" style="display:none;text-align:center;margin:6px 0 14px;padding:12px 14px;border:1px solid var(--accent);border-radius:14px;background:rgba(0,102,255,.06)">

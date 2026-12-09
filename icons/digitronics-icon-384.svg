@@ -1,10 +1,10 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">
-  <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8fbff"/><stop offset=".5" stop-color="#dbeafe"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
-  <rect width="384" height="384" rx="84" fill="url(#g)"/>
-  <rect x="74" y="82" width="236" height="220" rx="34" fill="#ffffff" fill-opacity="0.78" stroke="#fff" stroke-width="10"/>
-  <rect x="108" y="210" width="38" height="56" rx="10" fill="#22c55e"/>
-  <rect x="174" y="154" width="38" height="112" rx="10" fill="#2563eb"/>
-  <rect x="238" y="116" width="38" height="150" rx="10" fill="#f59e0b"/>
-  <path d="M108 292h168" stroke="#0f172a" stroke-width="16" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">
+  <rect width="384" height="384" rx="76.80000000000001" fill="#0A0716"/>
+  <svg x="30.72" y="30.72" width="322.56" height="322.56" viewBox="0 0 100 100">
+    <g transform="translate(50 50) scale(1.2) translate(-50 -50)">
+      <path fill="#7C5CF0" fill-rule="evenodd" d="M30 36H70A14 14 0 0 1 84 50V74A14 14 0 0 1 70 88H30A14 14 0 0 1 16 74V50A14 14 0 0 1 30 36ZM32 62a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z"/>
+      <path fill="#7C5CF0" d="M30 38V32A20 20 0 0 1 70 32V38H61V32A11 11 0 0 0 39 32V38Z"/>
+      <circle cx="50" cy="62" r="7" fill="#22D3EE"/>
+    </g>
+  </svg>
 </svg>
-
