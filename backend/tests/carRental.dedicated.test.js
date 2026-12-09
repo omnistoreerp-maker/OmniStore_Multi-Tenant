@@ -142,7 +142,7 @@ describe('Pricing integrity', () => {
   });
 
   test('Pricing exports quote function', () => {
-    expect(pricingCode.includes('module.exports = { quote }')).toBe(true);
+    expect(pricingCode.includes('module.exports = { quote, _trustedServicePrice }')).toBe(true);
   });
 });
 
@@ -172,5 +172,197 @@ describe('OSS adoption map', () => {
   test('OSS map references fileStore', () => {
     const ossCode = readFile(ossPath);
     expect(ossCode.includes('fileStore')).toBe(true);
+  });
+});
+
+// ── 7. Concurrency booking test ─────────────────────────────────────────────
+
+describe('Concurrency booking', () => {
+  const repo = require(path.join(ROOT, 'backend/repositories/carRental.repository'));
+  const service = require(path.join(ROOT, 'backend/services/carRental.service'));
+
+  const TENANT = 'tenant-concurrent';
+  const BRANCH = 'branch-concurrent';
+  const VEHICLE_DATA = {
+    vin: 'CONC-VIN-001',
+    licensePlate: 'CONC-001',
+    make: 'TestMake',
+    model: 'TestModel',
+    category: 'sedan',
+    dailyRate: 100,
+    depositAmount: 500,
+    branchId: BRANCH,
+  };
+
+  function setupVehicle() {
+    fileStore.flushAll();
+    const vehicle = repo.createVehicle(TENANT, VEHICLE_DATA);
+    repo.setRate(TENANT, vehicle.id, { baseRate: 100, currency: 'SAR', dateBasedRates: [] }, BRANCH);
+    return vehicle.id;
+  }
+
+  test('Overlapping concurrent reservations: exactly one succeeds', () => {
+    const vehicleId = setupVehicle();
+    const from = '2027-01-10';
+    const to = '2027-01-15';
+
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < 10; i++) {
+      try {
+        const r = repo.createReservationIfAvailable(TENANT, {
+          vehicleId,
+          customerId: 'cust-concurrent-' + i,
+          branchId: BRANCH,
+          from,
+          to,
+        });
+        results.push(r);
+      } catch (e) {
+        errors.push(e.message);
+      }
+    }
+
+    expect(results.length).toBe(1);
+    expect(errors.length).toBe(9);
+    expect(errors.every(function(m) { return m === 'vehicle not available for requested period'; })).toBe(true);
+    expect(results[0].tenantId).toBe(TENANT);
+    expect(results[0].branchId).toBe(BRANCH);
+  });
+
+  test('Non-overlapping concurrent reservations: all succeed', () => {
+    const vehicleId = setupVehicle();
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < 5; i++) {
+      const startDay = 10 + i * 2;
+      const from = '2027-01-' + String(startDay).padStart(2, '0');
+      const to = '2027-01-' + String(startDay + 2).padStart(2, '0');
+      try {
+        const r = repo.createReservationIfAvailable(TENANT, {
+          vehicleId,
+          customerId: 'cust-nonoverlap-' + i,
+          branchId: BRANCH,
+          from,
+          to,
+        });
+        results.push(r);
+      } catch (e) {
+        errors.push(e.message);
+      }
+    }
+
+    expect(errors.length).toBe(0);
+    expect(results.length).toBe(5);
+  });
+
+  test('Tenant isolation during concurrency: different tenants can book same vehicle', () => {
+    const from = '2027-02-01';
+    const to = '2027-02-05';
+
+    const results = [];
+    const errors = [];
+
+    const configs = [
+      { tenant: 'tenant-a', branch: 'branch-a', customer: 'cust-a' },
+      { tenant: 'tenant-b', branch: 'branch-b', customer: 'cust-b' },
+      { tenant: 'tenant-c', branch: 'branch-c', customer: 'cust-c' },
+    ];
+
+    for (const cfg of configs) {
+      const vehicle = repo.createVehicle(cfg.tenant, { ...VEHICLE_DATA, branchId: cfg.branch });
+      repo.setRate(cfg.tenant, vehicle.id, { baseRate: 100, currency: 'SAR', dateBasedRates: [] }, cfg.branch);
+      try {
+        const r = repo.createReservationIfAvailable(cfg.tenant, {
+          vehicleId: vehicle.id,
+          customerId: cfg.customer,
+          branchId: cfg.branch,
+          from,
+          to,
+        });
+        results.push(r);
+      } catch (e) {
+        errors.push(e.message);
+      }
+    }
+
+    expect(errors.length).toBe(0);
+    expect(results.length).toBe(3);
+    expect(results.map(function(r) { return r.tenantId; }).sort()).toEqual(['tenant-a', 'tenant-b', 'tenant-c']);
+  });
+
+  test('Branch isolation: branch-bound user cannot reserve vehicle from another branch', () => {
+    const vehicleId = setupVehicle();
+    const from = '2027-03-01';
+    const to = '2027-03-05';
+
+    const errors = [];
+    try {
+      repo.createReservationIfAvailable(TENANT, {
+        vehicleId,
+        customerId: 'cust-branch-mismatch',
+        branchId: 'other-branch',
+        from,
+        to,
+      });
+    } catch (e) {
+      errors.push(e.message);
+    }
+
+    expect(errors.length).toBe(1);
+    expect(errors[0]).toBe('vehicle not available for requested branch');
+  });
+
+  test('Service layer concurrency: createReservation uses pricing engine', () => {
+    const vehicleId = setupVehicle();
+    fileStore.write('car_rental/service_prices', TENANT, {
+      serviceId: 'gps',
+      tenantId: TENANT,
+      price: 20,
+    });
+
+    const from = '2027-04-01';
+    const to = '2027-04-03';
+
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < 5; i++) {
+      try {
+        const r = service.createReservationIfAvailable(
+          { vehicleId, customerId: 'cust-svc-' + i, branchId: BRANCH, from, to, services: [{ serviceId: 'gps', quantity: 1 }] },
+          TENANT,
+          BRANCH
+        );
+        results.push(r);
+      } catch (e) {
+        errors.push(e.message);
+      }
+    }
+
+    expect(results.length).toBe(1);
+    expect(errors.length).toBe(4);
+    expect(results[0].price).toBe(220);
+  });
+
+  test('Unknown service ID rejected during reservation', () => {
+    const vehicleId = setupVehicle();
+    const from = '2027-05-01';
+    const to = '2027-05-03';
+
+    let threw = false;
+    try {
+      service.createReservationIfAvailable(
+        { vehicleId, customerId: 'cust-unknown-svc', branchId: BRANCH, from, to, services: [{ serviceId: 'nonexistent-svc', quantity: 1 }] },
+        TENANT,
+        BRANCH
+      );
+    } catch (e) {
+      threw = true;
+      expect(e.message).toBe('unknown service: nonexistent-svc');
+    }
+    expect(threw).toBe(true);
   });
 });

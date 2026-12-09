@@ -31,14 +31,17 @@ router.post('/vehicles', requirePermission('car_rental.vehicles.create'), asyncH
 router.get('/vehicles/:id', requirePermission('car_rental.vehicles.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  const v = await svc.getVehicle(req.params.id, t);
+  const b = _branch(req);
+  const v = await svc.getVehicle(req.params.id, t, b);
   if (!v) return error(res, 'not found', 404);
   success(res, v, 'Vehicle retrieved');
 }));
 router.put('/vehicles/:id', requirePermission('car_rental.vehicles.edit'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  const v = await svc.updateVehicle(req.params.id, req.body, t);
+  const b = _branch(req);
+  const v = await svc.updateVehicle(req.params.id, req.body, t, b);
+  if (v === null) return error(res, 'not found or branch mismatch', 404);
   if (v && v.error === 'Not found') return error(res, 'not found', 404);
   if (v && v.error === 'Persistence failed') return error(res, 'Persistence failed', 500);
   if (!v || (v && v.error)) return error(res, (v && v.error) || 'not found', 404);
@@ -47,9 +50,11 @@ router.put('/vehicles/:id', requirePermission('car_rental.vehicles.edit'), async
 router.delete('/vehicles/:id', requirePermission('car_rental.vehicles.delete'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  const ok = await svc.deleteVehicle(req.params.id, t);
+  const b = _branch(req);
+  const ok = await svc.deleteVehicle(req.params.id, t, b);
   if (ok === true) return success(res, { ok: true }, 'Vehicle deleted');
   if (ok && ok.error === 'Not found') return error(res, 'not found', 404);
+  if (ok === null) return error(res, 'not found or branch mismatch', 404);
   error(res, 'Persistence failed', 500);
 }));
 
@@ -57,14 +62,16 @@ router.delete('/vehicles/:id', requirePermission('car_rental.vehicles.delete'), 
 router.get('/availability', requirePermission('car_rental.vehicles.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
+  const b = _branch(req);
   const { vehicleId, from, to } = req.query;
-  const available = await svc.checkAvailability(vehicleId, from, to, t);
+  const available = await svc.checkAvailability(vehicleId, from, to, t, b);
   success(res, { available }, 'Availability checked');
 }));
 router.post('/quote', requirePermission('car_rental.reservations.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  success(res, await svc.quote(req.body, t), 'Quote calculated');
+  const b = _branch(req);
+  success(res, await svc.quote(req.body, t, b), 'Quote calculated');
 }));
 
 // ---------- Reservations ----------
@@ -88,13 +95,40 @@ router.post('/reservations', requirePermission('car_rental.reservations.create')
 router.get('/reservations/:id', requirePermission('car_rental.reservations.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  const r = await svc.getReservation(req.params.id, t);
+  const b = _branch(req);
+  const r = await svc.getReservation(req.params.id, t, b);
   if (!r) return error(res, 'not found', 404);
   success(res, r, 'Reservation retrieved');
 }));
-router.post('/reservations/:id/confirm', requirePermission('car_rental.reservations.edit'), asyncHandler(ctrl.confirmReservation));
-router.put('/reservations/:id', requirePermission('car_rental.reservations.edit'), asyncHandler(ctrl.updateReservation));
-router.post('/reservations/:id/cancel', requirePermission('car_rental.reservations.edit'), asyncHandler(ctrl.cancelReservation));
+router.post('/reservations/:id/confirm', requirePermission('car_rental.reservations.edit'), asyncHandler(async (req, res) => {
+  const t = _tenant(req);
+  if (!t) return error(res, 'tenant required', 401);
+  const b = _branch(req);
+  const r = await svc.confirmReservation(req.params.id, t, b);
+  if (r === null) return error(res, 'not found or branch mismatch', 404);
+  if (r && r.error === 'Not found') return error(res, 'not found', 404);
+  success(res, r, 'Reservation confirmed');
+}));
+router.put('/reservations/:id', requirePermission('car_rental.reservations.edit'), asyncHandler(async (req, res) => {
+  const t = _tenant(req);
+  if (!t) return error(res, 'tenant required', 401);
+  const b = _branch(req);
+  const existing = await svc.getReservation(req.params.id, t, b);
+  if (!existing) return error(res, 'not found', 404);
+  const updated = await svc.updateReservation(req.params.id, req.body, t, b);
+  if (updated === null) return error(res, 'not found or branch mismatch', 404);
+  if (updated && updated.error) return error(res, updated.error, 404);
+  success(res, updated, 'Reservation updated');
+}));
+router.post('/reservations/:id/cancel', requirePermission('car_rental.reservations.edit'), asyncHandler(async (req, res) => {
+  const t = _tenant(req);
+  if (!t) return error(res, 'tenant required', 401);
+  const b = _branch(req);
+  const r = await svc.cancelReservation(req.params.id, t, b);
+  if (r === null) return error(res, 'not found or branch mismatch', 404);
+  if (r && r.error === 'Not found') return error(res, 'not found', 404);
+  success(res, r, 'Reservation cancelled');
+}));
 
 // ---------- Contracts ----------
 router.get('/contracts', requirePermission('car_rental.contracts.view'), asyncHandler(ctrl.listContracts));
@@ -124,13 +158,18 @@ router.post('/expenses', requirePermission('car_rental.expenses.create'), asyncH
 router.get('/rates/:vehicleId', requirePermission('car_rental.vehicles.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  const r = await svc.getRate(req.params.vehicleId, t);
+  const b = _branch(req);
+  const r = await svc.getRate(req.params.vehicleId, t, b);
   success(res, r || {}, 'Rate retrieved');
 }));
 router.put('/rates/:vehicleId', requirePermission('car_rental.vehicles.edit'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
-  success(res, await svc.setRate(req.params.vehicleId, req.body, t), 'Rate updated');
+  const b = _branch(req);
+  const r = await svc.setRate(req.params.vehicleId, req.body, t, b);
+  if (r === null) return error(res, 'not found or branch mismatch', 404);
+  if (r && r.error === 'Not found') return error(res, 'not found', 404);
+  success(res, r, 'Rate updated');
 }));
 
 // ---------- Stats ----------

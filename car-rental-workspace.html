@@ -225,53 +225,108 @@
         </div>
       </section>
 
-      <!-- Customers -->
-      <section id="customers" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">العملاء</span></div>
-        <div class="os-section-body">
-          <div id="customersContent" class="empty-state"><span>جاري التحميل...</span></div>
-        </div>
-      </section>
+<!-- Customers -->
+<section id="customers" class="os-section-card" style="display:none">
+  <div class="os-section-header">
+    <span class="os-section-title">العملاء</span>
+    <button class="os-btn os-btn-primary os-btn-sm" id="openAddCustomerModal">إضافة عميل</button>
+  </div>
+  <div class="os-section-body">
+    <div id="customersLoading" class="loading">جاري التحميل...</div>
+    <div id="customersError" class="error-msg" style="display:none"></div>
+    <div id="customersGrid" class="crud-grid"></div>
+    <div id="customersEmpty" class="empty-state" style="display:none"><span>لا توجد عملاء</span></div>
+  </div>
+</section>
 
-      <!-- Contracts -->
-      <section id="contracts" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">العقود</span></div>
-        <div class="os-section-body">
-          <div id="contractsContent" class="empty-state"><span>جاري التحميل...</span></div>
-        </div>
-      </section>
+<!-- Add Customer Modal -->
+<div class="modal-overlay" id="addCustomerModalOverlay">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">إضافة عميل جديد</span><button class="close-btn" id="closeAddCustomerModal">&times;</button></div>
+    <form id="addCustomerForm">
+      <div class="form-row">
+        <div class="form-group"><label>الاسم الكامل</label><input type="text" name="name" required></div>
+        <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>رقم الهاتف</label><input type="text" name="phone" required></div>
+        <div class="form-group"><label>رخصة القيادة</label><input type="text" name="driverLicense" required></div>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="os-btn os-btn-outline os-btn-sm" id="cancelAddCustomer">إلغاء</button>
+        <button type="submit" class="os-btn os-btn-primary os-btn-sm">حفظ العميل</button>
+      </div>
+      <div id="addCustomerResult" style="margin-top:12px"></div>
+    </form>
+  </div>
+</div>
 
-      <!-- Payments -->
-      <section id="payments" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">المدفوعات</span></div>
-        <div class="os-section-body">
-          <div id="paymentsContent" class="empty-state"><span>جاري التحميل...</span></div>
-        </div>
-      </section>
+<!-- Contracts -->
+<section id="contracts" class="os-section-card" style="display:none">
+  <div class="os-section-header"><span class="os-section-title">العقود</span></div>
+  <div class="os-section-body">
+    <div id="contractsLoading" class="loading">جاري التحميل...</div>
+    <div id="contractsError" class="error-msg" style="display:none"></div>
+    <table class="table" id="contractsTable">
+      <thead><tr><th>المعرف</th><th>العميل</th><th>المركبة</th><th>تاريخ البدء</th><th>تاريخ النهاية</th><th>الحالة</th><th>الإجمالي</th></tr></thead>
+      <tbody id="contractsBody"></tbody>
+    </table>
+    <div id="contractsEmpty" class="empty-state" style="display:none"><span>لا توجد عقود</span></div>
+  </div>
+</section>
 
-      <!-- Maintenance -->
-      <section id="maintenance" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">الصيانة</span></div>
-        <div class="os-section-body">
-          <div id="maintenanceContent" class="empty-state"><span>جاري التحميل...</span></div>
-        </div>
-      </section>
+<!-- Payments -->
+<section id="payments" class="os-section-card" style="display:none">
+  <div class="os-section-header"><span class="os-section-title">المدفوعات</span></div>
+  <div class="os-section-body">
+    <div id="paymentsLoading" class="loading">جاري التحميل...</div>
+    <div id="paymentsError" class="error-msg" style="display:none"></div>
+    <table class="table" id="paymentsTable">
+      <thead><tr><th>المعرف</th><th>الحجز</th><th>المبلغ</th><th>العملة</th><th>الحالة</th><th>تاريخ الدفع</th></tr></thead>
+      <tbody id="paymentsBody"></tbody>
+    </table>
+    <div id="paymentsEmpty" class="empty-state" style="display:none"><span>لا توجد مدفوعات</span></div>
+  </div>
+</section>
 
-      <!-- Expenses -->
-      <section id="expenses" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">المصروفات</span></div>
-        <div class="os-section-body">
-          <div id="expensesContent" class="empty-state"><span>جاري التحميل...</span></div>
-        </div>
-      </section>
+<!-- Maintenance -->
+<section id="maintenance" class="os-section-card" style="display:none">
+  <div class="os-section-header"><span class="os-section-title">الصيانة</span></div>
+  <div class="os-section-body">
+    <div id="maintenanceLoading" class="loading">جاري التحميل...</div>
+    <div id="maintenanceError" class="error-msg" style="display:none"></div>
+    <table class="table" id="maintenanceTable">
+      <thead><tr><th>المعرف</th><th>المركبة</th><th>نوع الصيانة</th><th>التكلفة</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+      <tbody id="maintenanceBody"></tbody>
+    </table>
+    <div id="maintenanceEmpty" class="empty-state" style="display:none"><span>لا توجد سجلات صيانة</span></div>
+  </div>
+</section>
 
-      <!-- Reports -->
-      <section id="reports" class="os-section-card" style="display:none">
-        <div class="os-section-header"><span class="os-section-title">التقارير</span></div>
-        <div class="os-section-body">
-          <div id="reportsContent" class="empty-state"><span>جاري التحميل...</span></div>
-        </div>
-      </section>
+<!-- Expenses -->
+<section id="expenses" class="os-section-card" style="display:none">
+  <div class="os-section-header"><span class="os-section-title">المصروفات</span></div>
+  <div class="os-section-body">
+    <div id="expensesLoading" class="loading">جاري التحميل...</div>
+    <div id="expensesError" class="error-msg" style="display:none"></div>
+    <table class="table" id="expensesTable">
+      <thead><tr><th>المعرف</th><th>النوع</th><th>المبلغ</th><th>العملة</th><th>التاريخ</th><th>الوصف</th></tr></thead>
+      <tbody id="expensesBody"></tbody>
+    </table>
+    <div id="expensesEmpty" class="empty-state" style="display:none"><span>لا توجد مصروفات</span></div>
+  </div>
+</section>
+
+<!-- Reports -->
+<section id="reports" class="os-section-card" style="display:none">
+  <div class="os-section-header"><span class="os-section-title">التقارير</span></div>
+  <div class="os-section-body">
+    <div id="reportsLoading" class="loading">جاري التحميل...</div>
+    <div id="reportsError" class="error-msg" style="display:none"></div>
+    <div id="reportsGrid" class="kpi-row"></div>
+    <div id="reportsEmpty" class="empty-state" style="display:none"><span>لا توجد بيانات للتقارير</span></div>
+  </div>
+</section>
     </main>
   </div>
 </div>
@@ -305,9 +360,27 @@ function showSection(id) {
   document.querySelectorAll('.os-nav-link').forEach(l => l.classList.remove('is-active'));
   const link = document.querySelector('[data-section="' + id + '"]');
   if (link) link.classList.add('is-active');
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'fleet') loadFleet();
+  if (id === 'reservations') loadReservations();
+  if (id === 'customers') loadCustomers();
+  if (id === 'contracts') loadContracts();
+  if (id === 'payments') loadPayments();
+  if (id === 'maintenance') loadMaintenance();
+  if (id === 'expenses') loadExpenses();
+  if (id === 'reports') loadReports();
 }
 document.querySelectorAll('[data-section]').forEach(link => {
   link.addEventListener('click', e => { e.preventDefault(); showSection(link.dataset.section); });
+});
+
+// Language toggle
+document.querySelectorAll('.os-lang-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.os-lang-btn').forEach(b => b.classList.remove('os-active'));
+    this.classList.add('os-active');
+    document.documentElement.setAttribute('dir', this.dataset.lang === 'en' ? 'ltr' : 'rtl');
+  });
 });
 
 // ---------- Dashboard ----------
@@ -353,7 +426,7 @@ async function loadFleet() {
     const items = d.data ? (d.data.items || d.data) : (d.items || d);
     if (!items || items.length === 0) { grid.innerHTML = '<div class="empty-state"><span>لا توجد مركبات</span></div>'; return; }
     grid.innerHTML = items.map(v => `
-      <div class="crud-card">
+      <div class="crud-card" data-vehicle-id="${escapeHtml(v.id || '')}">
         <h3>${escapeHtml(v.make || '')} ${escapeHtml(v.model || '')}</h3>
         <p><strong>VIN:</strong> ${escapeHtml(v.vin || '')}</p>
         <p><strong>اللوحة:</strong> ${escapeHtml(v.licensePlate || '')}</p>
@@ -361,8 +434,23 @@ async function loadFleet() {
         <p><strong>السعر اليومي:</strong> ${Number(v.dailyRate || 0).toFixed(2)} SAR</p>
         <p><strong>الحالة:</strong> <span class="badge badge-${v.status === 'available' ? 'available' : v.status === 'rented' ? 'rented' : 'maintenance'}">${escapeHtml(v.status || '')}</span></p>
         <div class="btn-group" style="margin-top:12px">
-          <button class="os-btn os-btn-outline os-btn-sm" onclick="editVehicle('${escapeHtml(v.id || '')}')">تعديل</button>
+          <button class="os-btn os-btn-outline os-btn-sm" onclick="toggleEditVehicle('${escapeHtml(v.id || '')}')">تعديل</button>
           <button class="danger-btn os-btn os-btn-sm" onclick="deleteVehicle('${escapeHtml(v.id || '')}')">حذف</button>
+        </div>
+        <div id="edit-${escapeHtml(v.id || '')}" style="display:none;margin-top:12px;border-top:1px solid var(--omni-border);padding-top:12px">
+          <div class="form-row">
+            <div class="form-group"><label>الصناعة</label><input type="text" id="edit-make-${escapeHtml(v.id || '')}" value="${escapeHtml(v.make || '')}"></div>
+            <div class="form-group"><label>الموديل</label><input type="text" id="edit-model-${escapeHtml(v.id || '')}" value="${escapeHtml(v.model || '')}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>الفئة</label><select id="edit-category-${escapeHtml(v.id || '')}"><option value="sedan" ${v.category === 'sedan' ? 'selected' : ''}>سيدان</option><option value="suv" ${v.category === 'suv' ? 'selected' : ''}>دفع رباعي</option><option value="truck" ${v.category === 'truck' ? 'selected' : ''}>شاحنة</option><option value="van" ${v.category === 'van' ? 'selected' : ''}>فان</option></select></div>
+            <div class="form-group"><label>السعر اليومي</label><input type="number" id="edit-rate-${escapeHtml(v.id || '')}" min="0" step="0.01" value="${Number(v.dailyRate || 0).toFixed(2)}"></div>
+          </div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="os-btn os-btn-outline os-btn-sm" onclick="cancelEditVehicle('${escapeHtml(v.id || '')}')">إلغاء</button>
+            <button class="os-btn os-btn-primary os-btn-sm" onclick="saveEditVehicle('${escapeHtml(v.id || '')}')">حفظ</button>
+          </div>
+          <div id="edit-result-${escapeHtml(v.id || '')}" style="margin-top:8px"></div>
         </div>
       </div>
     `).join('');
@@ -379,13 +467,28 @@ async function deleteVehicle(id) {
     loadFleet(); loadDashboard();
   } catch (e) { show(e.message, 'error'); }
 }
-async function editVehicle(id) {
-  const make = prompt('الصناعة:'); const model = prompt('الموديل:'); const cat = prompt('الفئة:');
-  if (!make || !model || !cat) return;
+function toggleEditVehicle(id) {
+  const el = document.getElementById('edit-' + id);
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? '' : 'none';
+  document.getElementById('edit-result-' + id).style.display = 'none';
+}
+function cancelEditVehicle(id) {
+  document.getElementById('edit-' + id).style.display = 'none';
+  document.getElementById('edit-result-' + id).style.display = 'none';
+}
+async function saveEditVehicle(id) {
+  const make = document.getElementById('edit-make-' + id).value;
+  const model = document.getElementById('edit-model-' + id).value;
+  const cat = document.getElementById('edit-category-' + id).value;
+  const rate = document.getElementById('edit-rate-' + id).value;
+  const resultEl = document.getElementById('edit-result-' + id);
+  if (!make || !model || !cat || !rate) { resultEl.textContent = 'الرجاء تعبئة جميع الحقول'; resultEl.className = 'error-msg'; resultEl.style.display = 'block'; return; }
   try {
-    await apiJson(API + '/vehicles/' + id, { method: 'PUT', body: { make, model, category: cat } });
-    loadFleet();
-  } catch (e) { show(e.message, 'error'); }
+    await apiJson(API + '/vehicles/' + id, { method: 'PUT', body: { make, model, category: cat, dailyRate: Number(rate) } });
+    resultEl.textContent = 'تم التحديث بنجاح'; resultEl.className = 'success-msg'; resultEl.style.display = 'block';
+    setTimeout(() => { loadFleet(); }, 800);
+  } catch (e) { resultEl.textContent = e.message; resultEl.className = 'error-msg'; resultEl.style.display = 'block'; }
 }
 // Add vehicle modal
 const addVehicleModal = document.getElementById('addVehicleModalOverlay');
@@ -497,6 +600,193 @@ showSection('dashboard');
 loadDashboard();
 loadFleet();
 loadReservations();
+
+// ---------- Customers ----------
+async function loadCustomers() {
+  const loading = document.getElementById('customersLoading');
+  const error = document.getElementById('customersError');
+  const grid = document.getElementById('customersGrid');
+  const empty = document.getElementById('customersEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; grid.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await apiJson(API + '/customers');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { empty.style.display = 'block'; return; }
+    grid.innerHTML = items.map(c => `
+      <div class="crud-card">
+        <h3>${escapeHtml(c.name || c.fullName || '')}</h3>
+        <p><strong>البريد:</strong> ${escapeHtml(c.email || '')}</p>
+        <p><strong>الهاتف:</strong> ${escapeHtml(c.phone || '')}</p>
+        <p><strong>الرخصة:</strong> ${escapeHtml(c.driverLicense || c.licenseNumber || '')}</p>
+      </div>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+const addCustomerModal = document.getElementById('addCustomerModalOverlay');
+const openAddCustomer = document.getElementById('openAddCustomerModal');
+const closeAddCustomer = document.getElementById('closeAddCustomerModal');
+const cancelAddCustomer = document.getElementById('cancelAddCustomer');
+const addCustomerForm = document.getElementById('addCustomerForm');
+openAddCustomer?.addEventListener('click', () => { addCustomerModal.style.display = 'flex'; });
+closeAddCustomer?.addEventListener('click', () => { addCustomerModal.style.display = 'none'; });
+cancelAddCustomer?.addEventListener('click', () => { addCustomerModal.style.display = 'none'; });
+addCustomerForm?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(addCustomerForm);
+  const body = Object.fromEntries(fd);
+  try {
+    await apiJson(API + '/customers', { method: 'POST', body });
+    addCustomerModal.style.display = 'none'; addCustomerForm.reset(); loadCustomers();
+  } catch (err) { document.getElementById('addCustomerResult').textContent = err.message; document.getElementById('addCustomerResult').className = 'error-msg'; document.getElementById('addCustomerResult').style.display = 'block'; }
+});
+
+// ---------- Contracts ----------
+async function loadContracts() {
+  const loading = document.getElementById('contractsLoading');
+  const error = document.getElementById('contractsError');
+  const body = document.getElementById('contractsBody');
+  const empty = document.getElementById('contractsEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; body.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await apiJson(API + '/contracts');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { empty.style.display = 'block'; return; }
+    body.innerHTML = items.map(c => `
+      <tr>
+        <td>${escapeHtml(c.id || '')}</td>
+        <td>${escapeHtml(c.customerId || '')}</td>
+        <td>${escapeHtml(c.vehicleId || '')}</td>
+        <td>${escapeHtml(c.startDate || '')}</td>
+        <td>${escapeHtml(c.endDate || '')}</td>
+        <td><span class="badge badge-${c.status === 'active' ? 'success' : 'warning'}">${escapeHtml(c.status || '')}</span></td>
+        <td>${Number(c.totalAmount || 0).toFixed(2)} SAR</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ---------- Payments ----------
+async function loadPayments() {
+  const loading = document.getElementById('paymentsLoading');
+  const error = document.getElementById('paymentsError');
+  const body = document.getElementById('paymentsBody');
+  const empty = document.getElementById('paymentsEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; body.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await apiJson(API + '/payments');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { empty.style.display = 'block'; return; }
+    body.innerHTML = items.map(p => `
+      <tr>
+        <td>${escapeHtml(p.id || '')}</td>
+        <td>${escapeHtml(p.reservationId || '')}</td>
+        <td>${Number(p.amount || 0).toFixed(2)}</td>
+        <td>${escapeHtml(p.currency || 'SAR')}</td>
+        <td><span class="badge badge-${p.status === 'paid' ? 'success' : 'warning'}">${escapeHtml(p.status || '')}</span></td>
+        <td>${escapeHtml(p.paymentDate || '')}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ---------- Maintenance ----------
+async function loadMaintenance() {
+  const loading = document.getElementById('maintenanceLoading');
+  const error = document.getElementById('maintenanceError');
+  const body = document.getElementById('maintenanceBody');
+  const empty = document.getElementById('maintenanceEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; body.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await apiJson(API + '/maintenance');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { empty.style.display = 'block'; return; }
+    body.innerHTML = items.map(m => `
+      <tr>
+        <td>${escapeHtml(m.id || '')}</td>
+        <td>${escapeHtml(m.vehicleId || '')}</td>
+        <td>${escapeHtml(m.type || '')}</td>
+        <td>${Number(m.cost || 0).toFixed(2)} SAR</td>
+        <td>${escapeHtml(m.date || '')}</td>
+        <td><span class="badge badge-${m.status === 'completed' ? 'success' : 'warning'}">${escapeHtml(m.status || '')}</span></td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ---------- Expenses ----------
+async function loadExpenses() {
+  const loading = document.getElementById('expensesLoading');
+  const error = document.getElementById('expensesError');
+  const body = document.getElementById('expensesBody');
+  const empty = document.getElementById('expensesEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; body.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await apiJson(API + '/expenses');
+    const items = d.data ? (d.data.items || d.data) : (d.items || d);
+    if (!items || items.length === 0) { empty.style.display = 'block'; return; }
+    body.innerHTML = items.map(e => `
+      <tr>
+        <td>${escapeHtml(e.id || '')}</td>
+        <td>${escapeHtml(e.type || '')}</td>
+        <td>${Number(e.amount || 0).toFixed(2)}</td>
+        <td>${escapeHtml(e.currency || 'SAR')}</td>
+        <td>${escapeHtml(e.date || '')}</td>
+        <td>${escapeHtml(e.description || '')}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ---------- Reports ----------
+async function loadReports() {
+  const loading = document.getElementById('reportsLoading');
+  const error = document.getElementById('reportsError');
+  const grid = document.getElementById('reportsGrid');
+  const empty = document.getElementById('reportsEmpty');
+  loading.style.display = 'block'; error.style.display = 'none'; grid.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await apiJson(API + '/stats');
+    const data = d.data || d;
+    const items = [
+      { label: 'إجمالي الإيرادات', value: data.totalRevenue || data.revenue || 0 },
+      { label: 'إجمالي المركبات', value: data.totalVehicles || data.vehicles || 0 },
+      { label: 'إجمالي الحجوزات', value: data.totalReservations || data.reservations || 0 },
+      { label: 'الحجوزات المؤكدة', value: data.confirmedReservations || data.confirmed || 0 },
+      { label: 'العملاء', value: data.totalCustomers || data.customers || 0 },
+      { label: 'المصروفات', value: data.totalExpenses || data.expenses || 0 }
+    ];
+    grid.innerHTML = items.map(it => `
+      <div class="kpi-card">
+        <div class="kpi-value">${Number(it.value).toFixed(2)}</div>
+        <div class="kpi-label">${escapeHtml(it.label)}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    error.textContent = e.message; error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
 </script>
 </body>
 </html>

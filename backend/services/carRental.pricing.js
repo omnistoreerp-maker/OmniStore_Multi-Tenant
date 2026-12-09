@@ -1,6 +1,23 @@
 'use strict';
 
-function quote(vehicle, rate, from, to, services) {
+const fileStore = require('../utils/fileStore');
+
+const SERVICE_PRICE_STORE = 'car_rental/service_prices';
+
+/**
+ * Look up a trusted server-side price for a service/add-on.
+ * Client-supplied prices are never trusted.
+ */
+function _trustedServicePrice(serviceId, tenantId) {
+  const items = fileStore.list(SERVICE_PRICE_STORE, tenantId);
+  const match = items.find(function(s) { return s.serviceId === serviceId && s.tenantId === tenantId; });
+  if (!match) return null;
+  const price = Number(match.price);
+  if (isNaN(price) || price < 0) return null;
+  return price;
+}
+
+function quote(vehicle, rate, from, to, services, tenantId) {
   if (!vehicle) throw new Error('vehicle not found');
 
   const fromD = new Date(from);
@@ -27,11 +44,19 @@ function quote(vehicle, rate, from, to, services) {
     }
   }
 
-  // Service prices must come from server-side trusted source only.
+  // Trusted server-side service/add-on pricing.
   // Client-supplied prices are ignored to prevent price tampering.
-  const serviceCost = (services || []).reduce(function(sum, svc) {
-    return sum + 0;
-  }, 0);
+  // Unknown service IDs are rejected.
+  const serviceList = (services || []).map(function(svc) {
+    const sid = svc && svc.serviceId ? String(svc.serviceId) : null;
+    const qty = svc && svc.quantity ? Math.max(1, Math.floor(Number(svc.quantity))) : 1;
+    if (!sid) throw new Error('service without serviceId');
+    const price = _trustedServicePrice(sid, tenantId);
+    if (price === null) throw new Error('unknown service: ' + sid);
+    return { serviceId: sid, quantity: qty, price: price, lineTotal: price * qty };
+  });
+
+  const serviceCost = serviceList.reduce(function(sum, svc) { return sum + svc.lineTotal; }, 0);
 
   const rentalCost = dailyRate * days;
   const total = rentalCost + serviceCost;
@@ -43,7 +68,7 @@ function quote(vehicle, rate, from, to, services) {
     days: days,
     dailyRate: dailyRate,
     rentalCost: rentalCost,
-    services: services || [],
+    services: serviceList,
     serviceCost: serviceCost,
     deposit: deposit,
     total: total,
@@ -58,4 +83,4 @@ function quote(vehicle, rate, from, to, services) {
   };
 }
 
-module.exports = { quote };
+module.exports = { quote, _trustedServicePrice };
