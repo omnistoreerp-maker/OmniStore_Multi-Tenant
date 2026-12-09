@@ -745,24 +745,20 @@ async function loginViaUi(page, username, expectedUrlContains) {
       return s ? getComputedStyle(s).direction + '|' + getComputedStyle(s).position + '|' + getComputedStyle(s).left + '|' + getComputedStyle(s).right + '|' + getComputedStyle(s).insetInlineStart : 'none';
     });
     // Find an exposed point: try multiple candidate points on the overlay
-    const candidates = [
-      { x: overlayBox.x + 5, y: overlayBox.y + overlayBox.height / 2 },
-      { x: overlayBox.x + overlayBox.width - 5, y: overlayBox.y + overlayBox.height / 2 },
-      { x: overlayBox.x + overlayBox.width / 2, y: overlayBox.y + 5 },
-      { x: overlayBox.x + overlayBox.width / 2, y: overlayBox.y + overlayBox.height - 5 },
-    ];
+    // Grid search across the entire overlay area
     let chosen = null;
-    for (const c of candidates) {
-      const inOverlay = c.x >= overlayBox.x && c.x <= overlayBox.x + overlayBox.width && c.y >= overlayBox.y && c.y <= overlayBox.y + overlayBox.height;
-      const inSidebar = c.x >= sidebarBox.x && c.x <= sidebarBox.x + sidebarBox.width && c.y >= sidebarBox.y && c.y <= sidebarBox.y + sidebarBox.height;
-      if (inOverlay && !inSidebar) {
+    const step = 20;
+    for (let gx = overlayBox.x + 2; gx <= overlayBox.x + overlayBox.width - 2 && !chosen; gx += step) {
+      for (let gy = overlayBox.y + 2; gy <= overlayBox.y + overlayBox.height - 2 && !chosen; gy += step) {
+        const inSidebar = gx >= sidebarBox.x && gx <= sidebarBox.x + sidebarBox.width && gy >= sidebarBox.y && gy <= sidebarBox.y + sidebarBox.height;
+        if (inSidebar) continue;
         const hit = await page16.evaluate(({x,y}) => {
           const el = document.elementFromPoint(x, y);
           if (!el) return false;
           const ov = document.querySelector('.os-sidebar-overlay');
           return !!(ov && (el === ov || ov.contains(el)));
-        }, {x: c.x, y: c.y});
-        if (hit) { chosen = c; break; }
+        }, {x: gx, y: gy});
+        if (hit) { chosen = { x: gx, y: gy }; break; }
       }
     }
     check('Valid exposed overlay point found', chosen !== null);
