@@ -51,10 +51,8 @@ class CarRentalRepository {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    const store = fileStore.read(VEHICLE_STORE);
-    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
-    normalized.items.push(vehicle);
-    fileStore.write(VEHICLE_STORE, normalized);
+    const writeResult = fileStore.write(VEHICLE_STORE, t, vehicle);
+    if (!writeResult) throw new Error('fileStore.write failed');
     return vehicle;
   }
 
@@ -143,10 +141,8 @@ class CarRentalRepository {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    const store = fileStore.read(RESERVATION_STORE);
-    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
-    normalized.items.push(reservation);
-    fileStore.write(RESERVATION_STORE, normalized);
+    const writeResult = fileStore.write(RESERVATION_STORE, t, reservation);
+    if (!writeResult) throw new Error('fileStore.write failed');
     return reservation;
   }
 
@@ -221,8 +217,8 @@ class CarRentalRepository {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    normalized.items.push(reservation);
-    fileStore.write(RESERVATION_STORE, normalized);
+    const writeResult = fileStore.write(RESERVATION_STORE, t, reservation);
+    if (!writeResult) throw new Error('fileStore.write failed');
     return reservation;
   }
 
@@ -244,11 +240,8 @@ class CarRentalRepository {
       dateBasedRates: (data && data.dateBasedRates) || [],
       updatedAt: new Date().toISOString()
     };
-    const store = fileStore.read(RATE_STORE);
-    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
-    const idx = normalized.items.findIndex(function(r) { return r.vehicleId === vehicleId && r.tenantId === t; });
-    if (idx >= 0) normalized.items[idx] = rate; else normalized.items.push(rate);
-    fileStore.write(RATE_STORE, normalized);
+    const writeResult = fileStore.write(RATE_STORE, t, rate);
+    if (!writeResult) throw new Error('fileStore.write failed');
     return rate;
   }
 }
