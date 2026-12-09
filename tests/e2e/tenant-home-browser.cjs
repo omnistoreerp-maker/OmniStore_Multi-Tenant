@@ -737,8 +737,45 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page16.waitForTimeout(500);
     check('Mobile sidebar visible after menu click', await sidebar.isVisible());
     check('Mobile overlay visible after menu click', await overlay.isVisible());
-    // Close by clicking overlay on the right side (not covered by sidebar which is on left in RTL)
-    await page16.mouse.click(320, 400);
+    const sidebarBox = await sidebar.boundingBox();
+    const overlayBox = await overlay.boundingBox();
+    if (!sidebarBox || !overlayBox) throw new Error('sidebar or overlay bounding box is null');
+    const dir = await page16.evaluate(() => document.documentElement.dir || 'ltr');
+    const csSidebar = await page16.evaluate(() => {
+      const s = document.querySelector('.os-sidebar');
+      return s ? getComputedStyle(s).direction + '|' + getComputedStyle(s).position + '|' + getComputedStyle(s).left + '|' + getComputedStyle(s).right + '|' + getComputedStyle(s).insetInlineStart : 'none';
+    });
+    // Find an exposed point: try multiple candidate points on the overlay
+    // Grid search across the entire overlay area
+    let chosen = null;
+    const step = 5;
+    for (let gx = overlayBox.x + 2; gx <= overlayBox.x + overlayBox.width - 2 && !chosen; gx += step) {
+      for (let gy = overlayBox.y + 2; gy <= overlayBox.y + overlayBox.height - 2 && !chosen; gy += step) {
+        const inSidebar = gx >= sidebarBox.x && gx <= sidebarBox.x + sidebarBox.width && gy >= sidebarBox.y && gy <= sidebarBox.y + sidebarBox.height;
+        if (inSidebar) continue;
+        const hit = await page16.evaluate(({x,y}) => {
+          const el = document.elementFromPoint(x, y);
+          if (!el) return false;
+          const ov = document.querySelector('.os-sidebar-overlay');
+          return !!(ov && (el === ov || ov.contains(el)));
+        }, {x: gx, y: gy});
+        if (hit) { chosen = { x: gx, y: gy }; break; }
+      }
+    }
+    // (duplicate removed - using overlay grid search above)
+    check('Valid click point found outside sidebar', chosen !== null);
+    if (!chosen) throw new Error('No point found outside sidebar');
+    const clickX = chosen.x, clickY = chosen.y;
+    const outsideSidebar = !(clickX >= sidebarBox.x && clickX <= sidebarBox.x + sidebarBox.width && clickY >= sidebarBox.y && clickY <= sidebarBox.y + sidebarBox.height);
+    check('Click point outside sidebar rectangle', outsideSidebar);
+    const hitInfo = await page16.evaluate(({x,y}) => {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return { isOverlay: false, className: null, tag: null };
+      const overlay = document.querySelector('.os-sidebar-overlay');
+      return { isOverlay: !!(overlay && (el === overlay || overlay.contains(el))), className: el.className, tag: el.tagName };
+    }, {x: clickX, y: clickY});
+    check('Hit-tested element is overlay or descendant', hitInfo.isOverlay);
+    await page16.mouse.click(clickX, clickY);
     await page16.waitForTimeout(500);
     check('Mobile sidebar hidden after overlay click', !await sidebar.isVisible());
     await page16.close();

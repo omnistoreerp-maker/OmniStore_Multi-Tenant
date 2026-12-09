@@ -175,8 +175,8 @@ html[data-omni-section] :is(a, button, input, select, textarea, [tabindex]):focu
 }
 
 html[data-omni-section="main"] .brand-mark {
-  background: linear-gradient(to top right, var(--omni-primary), var(--omni-secondary) 50%, var(--omni-accent));
-  box-shadow: 0 8px 20px var(--omni-glow);
+  background: transparent;
+  box-shadow: none;
 }
 
 html[data-omni-section="main"] .ambient-orb-1 {

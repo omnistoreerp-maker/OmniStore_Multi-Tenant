@@ -10,24 +10,24 @@
   --omni-brand-name: "OmniStore";
   --omni-brand-product: "OmniStore ERP";
 
-  /* Colors (from tokens.json) */
-  --omni-primary: #2563eb;
-  --omni-primary-hover: #1d4ed8;
-  --omni-primary-light: #eef2ff;
-  --omni-primary-strong: #1e40af;
-  --omni-secondary: #0f172a;
-  --omni-secondary-light: #f8fafc;
-  --omni-accent: #7c3aed;
-  --omni-accent-light: #f5f3ff;
+  /* Official OmniStore palette — sourced from brand/logo/omnistore-logo-system-source.svg */
+  --omni-primary: #7C5CF0;
+  --omni-primary-hover: #4527B8;
+  --omni-primary-light: #F5F3FF;
+  --omni-primary-strong: #4527B8;
+  --omni-secondary: #0A0716;
+  --omni-secondary-light: #F5F3FF;
+  --omni-accent: #22D3EE;
+  --omni-accent-light: #F5F3FF;
 
-  --omni-surface: #ffffff;
-  --omni-surface-alt: #f1f5f9;
-  --omni-bg: #f3f4f6;
+  --omni-surface: #FFFFFF;
+  --omni-surface-alt: #F5F3FF;
+  --omni-bg: #F5F3FF;
 
-  --omni-text-primary: #0f172a;
+  --omni-text-primary: #0A0716;
   --omni-text-secondary: #475569;
-  --omni-text-muted: #94a3b8;
-  --omni-text-inverse: #ffffff;
+  --omni-text-muted: #64748B;
+  --omni-text-inverse: #FFFFFF;
 
   --omni-success: #16a34a;
   --omni-success-light: #ecfdf5;
@@ -35,8 +35,8 @@
   --omni-warning-light: #fefbeb;
   --omni-danger: #dc2626;
   --omni-danger-light: #fef2f2;
-  --omni-info: #2563eb;
-  --omni-info-light: #eef2ff;
+  --omni-info: #4527B8;
+  --omni-info-light: #F5F3FF;
 
   /* Typography */
   --omni-font: "IBM Plex Sans Arabic", "Cairo", system-ui, -apple-system,
@@ -110,8 +110,8 @@
   --omni-z-tooltip: 300;
 
   /* Logo */
-  --omni-logo-primary: brand/logo/omnistore-logo-connected-o.svg;
-  --omni-logo-viewbox: 0 0 200 200;
+  --omni-logo-primary: brand/logo/omnistore-mark.svg;
+  --omni-logo-viewbox: 0 0 100 100;
   --omni-logo-safe-area: 16px;
   --omni-logo-min-width: 32px;
 
@@ -234,14 +234,20 @@
 [data-omni-ui] .omni-brand-mark {
   width: var(--omni-logo-min-width);
   height: var(--omni-logo-min-width);
-  border-radius: var(--omni-radius-md);
-  background: var(--omni-primary);
-  color: #fff;
+  border-radius: 0;
+  background: transparent;
+  color: var(--omni-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
   flex-shrink: 0;
+}
+[data-omni-ui] .omni-brand-mark img,
+[data-omni-ui] .omni-brand-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* ── Buttons ── */
@@ -524,9 +530,9 @@
 [data-omni-ui] .brand-mark {
   width: 40px;
   height: 40px;
-  border-radius: var(--omni-radius-md);
-  background: var(--omni-primary);
-  color: #fff;
+  border-radius: 0;
+  background: transparent;
+  color: var(--omni-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -545,6 +551,14 @@
 [data-omni-ui] .brand-name {
   font-weight: var(--omni-weight-bold);
   color: var(--omni-text-primary);
+}
+html[data-omni-section="main"] .brand-name,
+html[data-omni-section="landing"] .brand-name {
+  color: #FFFFFF;
+}
+html[data-omni-section="main"] .brand-tag,
+html[data-omni-section="landing"] .brand-tag {
+  color: #A78BFA;
 }
 [data-omni-ui] .brand-badge {
   font-size: 0.75rem;
