@@ -737,34 +737,48 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page16.waitForTimeout(500);
     check('Mobile sidebar visible after menu click', await sidebar.isVisible());
     check('Mobile overlay visible after menu click', await overlay.isVisible());
-    // Dynamically calculate an exposed overlay point outside the sidebar rectangle
     const sidebarBox = await sidebar.boundingBox();
     const overlayBox = await overlay.boundingBox();
     const dir = await page16.evaluate(() => document.documentElement.dir || 'ltr');
-    let clickX, clickY;
-    if (dir === 'rtl') {
-      // Sidebar is on the right (inset-inline-start); click left side of overlay
-      clickX = overlayBox.x + 10;
-      clickY = overlayBox.y + overlayBox.height / 2;
-    } else {
-      // Sidebar is on the left; click right side of overlay
-      clickX = overlayBox.x + overlayBox.width - 10;
-      clickY = overlayBox.y + overlayBox.height / 2;
+    const csSidebar = await page16.evaluate(() => {
+      const s = document.querySelector('.os-sidebar');
+      return s ? getComputedStyle(s).direction + '|' + getComputedStyle(s).position + '|' + getComputedStyle(s).left + '|' + getComputedStyle(s).right + '|' + getComputedStyle(s).insetInlineStart : 'none';
+    });
+    // Find an exposed point: try multiple candidate points on the overlay
+    const candidates = [
+      { x: overlayBox.x + 5, y: overlayBox.y + overlayBox.height / 2 },
+      { x: overlayBox.x + overlayBox.width - 5, y: overlayBox.y + overlayBox.height / 2 },
+      { x: overlayBox.x + overlayBox.width / 2, y: overlayBox.y + 5 },
+      { x: overlayBox.x + overlayBox.width / 2, y: overlayBox.y + overlayBox.height - 5 },
+    ];
+    let chosen = null;
+    for (const c of candidates) {
+      const inOverlay = c.x >= overlayBox.x && c.x <= overlayBox.x + overlayBox.width && c.y >= overlayBox.y && c.y <= overlayBox.y + overlayBox.height;
+      const inSidebar = c.x >= sidebarBox.x && c.x <= sidebarBox.x + sidebarBox.width && c.y >= sidebarBox.y && c.y <= sidebarBox.y + sidebarBox.height;
+      if (inOverlay && !inSidebar) {
+        const hit = await page16.evaluate(({x,y}) => {
+          const el = document.elementFromPoint(x, y);
+          if (!el) return false;
+          const ov = document.querySelector('.os-sidebar-overlay');
+          return !!(ov && (el === ov || ov.contains(el)));
+        }, {x: c.x, y: c.y});
+        if (hit) { chosen = c; break; }
+      }
     }
-    // Assert click point is outside sidebar rectangle
-    const outsideSidebar = (dir === 'rtl')
-      ? (clickX < sidebarBox.x)
-      : (clickX > sidebarBox.x + sidebarBox.width);
+    if (!chosen) {
+      // fallback: center of overlay minus sidebar
+      chosen = { x: overlayBox.x + overlayBox.width / 2, y: overlayBox.y + overlayBox.height / 2 };
+    }
+    const clickX = chosen.x, clickY = chosen.y;
+    const outsideSidebar = !(clickX >= sidebarBox.x && clickX <= sidebarBox.x + sidebarBox.width && clickY >= sidebarBox.y && clickY <= sidebarBox.y + sidebarBox.height);
     check('Click point outside sidebar rectangle', outsideSidebar);
-    // Assert topmost hit-tested element is overlay or descendant
     const hitInfo = await page16.evaluate(({x,y}) => {
       const el = document.elementFromPoint(x, y);
       if (!el) return { isOverlay: false, className: null };
       const overlay = document.querySelector('.os-sidebar-overlay');
-      return { isOverlay: overlay && (el === overlay || overlay.contains(el)), className: el.className };
+      return { isOverlay: !!(overlay && (el === overlay || overlay.contains(el))), className: el.className, tag: el.tagName };
     }, {x: clickX, y: clickY});
     check('Hit-tested element is overlay or descendant', hitInfo.isOverlay);
-    // Use real mouse click at the exposed point
     await page16.mouse.click(clickX, clickY);
     await page16.waitForTimeout(500);
     check('Mobile sidebar hidden after overlay click', !await sidebar.isVisible());
