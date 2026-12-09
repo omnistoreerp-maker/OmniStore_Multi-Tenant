@@ -747,7 +747,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     // Find an exposed point: try multiple candidate points on the overlay
     // Grid search across the entire overlay area
     let chosen = null;
-    const step = 20;
+    const step = 5;
     for (let gx = overlayBox.x + 2; gx <= overlayBox.x + overlayBox.width - 2 && !chosen; gx += step) {
       for (let gy = overlayBox.y + 2; gy <= overlayBox.y + overlayBox.height - 2 && !chosen; gy += step) {
         const inSidebar = gx >= sidebarBox.x && gx <= sidebarBox.x + sidebarBox.width && gy >= sidebarBox.y && gy <= sidebarBox.y + sidebarBox.height;
