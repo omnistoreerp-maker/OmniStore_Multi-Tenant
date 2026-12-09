@@ -44,6 +44,11 @@ jobs:
       - name: Education frontend contract (81 checks, test:edu)
         run: npm run test:edu
 
+      # Dedicated Car Rental persistence and API contract tests.
+      # Runs as part of the Jest suite; fails the build on any check failure.
+      - name: Car Rental dedicated tests (persistence, isolation, pricing, routes)
+        run: npm test -- tests/carRental.dedicated.test.js
+
       - name: Unit tests (fail on failure)
         run: npm test
 

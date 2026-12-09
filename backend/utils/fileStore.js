@@ -94,17 +94,15 @@ const fileStore = {
   // read cache directly — callers that need cache consistency should use
   // the public write() method.
   _persistStore(name, store) {
-    this._ensureDir();
     const filePath = this._path(name);
     // Ensure the parent directory exists (e.g. car_rental/, tourism/).
     const dir = path.dirname(filePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const tmpPath = filePath + '.tmp';
     try {
+      this._ensureDir();
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
-      if (fs.existsSync(filePath)) {
-        try { fs.unlinkSync(filePath); } catch (_) {}
-      }
+      // Atomic replacement: rename overwrites on POSIX and Windows (Node 14+)
       fs.renameSync(tmpPath, filePath);
       const stat = fs.statSync(filePath);
       _cache.set(name, { data: store, mtimeMs: stat.mtimeMs, size: stat.size });
@@ -112,6 +110,7 @@ const fileStore = {
     } catch (err) {
       logger.error(`fileStore._persistStore('${name}') failed:`, err.message);
       try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
+      _cache.delete(name);
       return false;
     }
   },
@@ -146,19 +145,22 @@ const fileStore = {
         items.push(record);
         result = record;
       }
-      this._persistStore(name, store);
+      const persisted = this._persistStore(name, store);
+      if (!persisted) {
+        _cache.delete(name);
+        return false;
+      }
       return result;
     }
     // Legacy mode: write(name, data)
     const data = arg2;
-    this._ensureDir();
     const filePath = this._path(name);
     const tmpPath = filePath + '.tmp';
     try {
+      this._ensureDir();
+      const dir = path.dirname(filePath);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-      if (fs.existsSync(filePath)) {
-        try { fs.unlinkSync(filePath); } catch (_) {}
-      }
       fs.renameSync(tmpPath, filePath);
       const stat = fs.statSync(filePath);
       _cache.set(name, { data, mtimeMs: stat.mtimeMs, size: stat.size });
@@ -197,9 +199,14 @@ const fileStore = {
     const safeChanges = { ...changes };
     delete safeChanges.tenantId;
     delete safeChanges.id;
-    store.items[idx] = { ...store.items[idx], ...safeChanges };
-    this._persistStore(name, store);
-    return store.items[idx];
+    const updated = { ...store.items[idx], ...safeChanges };
+    store.items[idx] = updated;
+    const persisted = this._persistStore(name, store);
+    if (!persisted) {
+      _cache.delete(name);
+      return { error: 'Persistence failed' };
+    }
+    return updated;
   },
 
   // Delete an item by id within a tenant scope. No-op when not found.
@@ -207,9 +214,14 @@ const fileStore = {
     const store = _normalizeStore(this.read(name));
     const itemId = String(id);
     const idx = (store.items || []).findIndex(i => String(i.id) === itemId && i.tenantId === tenantId);
-    if (idx < 0) return;
+    if (idx < 0) return undefined;
     store.items.splice(idx, 1);
-    this._persistStore(name, store);
+    const persisted = this._persistStore(name, store);
+    if (!persisted) {
+      _cache.delete(name);
+      return false;
+    }
+    return undefined;
   },
 
   // Writes are synchronous and write-through, so there is never anything
