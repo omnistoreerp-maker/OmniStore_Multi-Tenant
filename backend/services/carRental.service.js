@@ -1,5 +1,6 @@
 'use strict';
 const repo = require('../repositories/carRental.repository');
+const pricing = require('./carRental.pricing');
 
 const CarRentalService = {
   listVehicles: function(opts, tenantId) { return repo.listVehicles(tenantId, opts); },
@@ -17,8 +18,9 @@ const CarRentalService = {
   getReservation: function(id, tenantId) { return repo.getReservation(tenantId, id); },
   cancelReservation: function(id, tenantId) { return repo.updateReservationStatus(tenantId, id, 'cancelled'); },
   getRate: function(vehicleId, tenantId) { return repo.getRate(tenantId, vehicleId); },
-  setRate: function(vehicleId, data, tenantId) { return repo.setRate(tenantId, vehicleId, data); }
+  setRate: function(vehicleId, data, tenantId) { return repo.setRate(tenantId, vehicleId, data); },
+  quote: function(data, tenantId) { return pricing.quote(tenantId, data.vehicleId, data.from || data.pickupDate, data.to || data.returnDate, data.services); }
 };
 
 module.exports = CarRentalService;
-SVCEOF2
+SVCEOF3

@@ -89,5 +89,12 @@ router.put('/rates/:vehicleId', async (req, res) => {
   res.json(await svc.setRate(req.params.vehicleId, req.body, t));
 });
 
+router.post('/quote', async (req, res) => {
+  const t = _tenant(req);
+  if (!t) return res.status(401).json({ error: 'tenant required' });
+  try { res.json(await svc.quote(req.body, t)); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 module.exports = router;
 CRROUTES
