@@ -765,10 +765,8 @@ async function loginViaUi(page, username, expectedUrlContains) {
         if (hit) { chosen = c; break; }
       }
     }
-    if (!chosen) {
-      // fallback: center of overlay minus sidebar
-      chosen = { x: overlayBox.x + overlayBox.width / 2, y: overlayBox.y + overlayBox.height / 2 };
-    }
+    check('Valid exposed overlay point found', chosen !== null);
+    if (!chosen) throw new Error('No exposed overlay point found outside sidebar');
     const clickX = chosen.x, clickY = chosen.y;
     const outsideSidebar = !(clickX >= sidebarBox.x && clickX <= sidebarBox.x + sidebarBox.width && clickY >= sidebarBox.y && clickY <= sidebarBox.y + sidebarBox.height);
     check('Click point outside sidebar rectangle', outsideSidebar);
