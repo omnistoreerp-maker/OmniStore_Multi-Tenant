@@ -1,29 +1,24 @@
 'use strict';
 const repo = require('../repositories/carRental.repository');
 
-function withTenant(tenantId, fn) {
-  repo.setTenant(tenantId);
-  return fn();
-}
-
 const CarRentalService = {
-  listVehicles: function(opts, tenantId) { return withTenant(tenantId, function() { return repo.listVehicles(opts); }); },
-  getVehicle: function(id, tenantId) { return withTenant(tenantId, function() { return repo.getVehicle(id); }); },
+  listVehicles: function(opts, tenantId) { return repo.listVehicles(tenantId, opts); },
+  getVehicle: function(id, tenantId) { return repo.getVehicle(tenantId, id); },
   createVehicle: function(data, tenantId) {
     if (!data || !data.vin || !data.licensePlate || !data.make || !data.model || !data.category) throw new Error('vin, licensePlate, make, model, and category are required');
-    return withTenant(tenantId, function() { return repo.createVehicle(data); });
+    return repo.createVehicle(tenantId, data);
   },
-  updateVehicle: function(id, data, tenantId) { return withTenant(tenantId, function() { return repo.updateVehicle(id, data); }); },
-  deleteVehicle: function(id, tenantId) { return withTenant(tenantId, function() { return repo.deleteVehicle(id); }); },
-  checkAvailability: function(vehicleId, from, to, tenantId) { return withTenant(tenantId, function() { return repo.checkAvailability(vehicleId, from, to); }); },
-  createReservation: function(data, tenantId) { return withTenant(tenantId, function() { return repo.createReservation(data); }); },
-  createReservationIfAvailable: function(data, tenantId) { return withTenant(tenantId, function() { return repo.createReservationIfAvailable(data); }); },
-  listReservations: function(opts, tenantId) { return withTenant(tenantId, function() { return repo.listReservations(opts); }); },
-  getReservation: function(id, tenantId) { return withTenant(tenantId, function() { return repo.getReservation(id); }); },
-  cancelReservation: function(id, tenantId) { return withTenant(tenantId, function() { return repo.updateReservationStatus(id, 'cancelled'); }); },
-  getRate: function(vehicleId, tenantId) { return withTenant(tenantId, function() { return repo.getRate(vehicleId); }); },
-  setRate: function(vehicleId, data, tenantId) { return withTenant(tenantId, function() { return repo.setRate(vehicleId, data); }); }
+  updateVehicle: function(id, data, tenantId) { return repo.updateVehicle(tenantId, id, data); },
+  deleteVehicle: function(id, tenantId) { return repo.deleteVehicle(tenantId, id); },
+  checkAvailability: function(vehicleId, from, to, tenantId) { return repo.checkAvailability(tenantId, vehicleId, from, to); },
+  createReservation: function(data, tenantId) { return repo.createReservation(tenantId, data); },
+  createReservationIfAvailable: function(data, tenantId) { return repo.createReservationIfAvailable(tenantId, data); },
+  listReservations: function(opts, tenantId) { return repo.listReservations(tenantId, opts); },
+  getReservation: function(id, tenantId) { return repo.getReservation(tenantId, id); },
+  cancelReservation: function(id, tenantId) { return repo.updateReservationStatus(tenantId, id, 'cancelled'); },
+  getRate: function(vehicleId, tenantId) { return repo.getRate(tenantId, vehicleId); },
+  setRate: function(vehicleId, data, tenantId) { return repo.setRate(tenantId, vehicleId, data); }
 };
 
 module.exports = CarRentalService;
-SVCEOF
+SVCEOF2
