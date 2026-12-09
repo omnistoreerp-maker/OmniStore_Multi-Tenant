@@ -1,139 +1,124 @@
 'use strict';
 
-const BaseRepository = require('./BaseRepository');
-const tenantStore = require('../middleware/tenantStore');
+const fileStore = require('../utils/fileStore');
 
-const VEHICLE_STATUSES = ['available', 'rented', 'maintenance', 'retired'];
-const RESERVATION_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
+const VEHICLE_STORE = 'car_rental/vehicles';
+const RESERVATION_STORE = 'car_rental/reservations';
+const RATE_STORE = 'car_rental/rates';
 
 class CarRentalRepository {
   constructor() {
-    this.vehicles = new BaseRepository('carRentalVehicles', tenantStore.createAccessor());
-    this.reservations = new BaseRepository('carRentalReservations', tenantStore.createAccessor());
-    this.rates = new BaseRepository('carRentalRates', tenantStore.createAccessor());
+    this._currentTenant = null;
   }
 
-  async _load(store) {
-    const db = await store.readAsync ? await store.readAsync() : store.read();
-    if (!db || typeof db !== 'object') return { items: [] };
-    if (!Array.isArray(db.items)) db.items = [];
-    return db;
+  setTenant(tenantId) {
+    this._currentTenant = tenantId;
   }
 
-  async _save(store, db) {
-    return store.writeAsync ? await store.writeAsync(db) : store.write(db);
+  _tenant() {
+    if (!this._currentTenant) throw new Error('tenant context required');
+    return this._currentTenant;
   }
 
   // --- Vehicles ---
-  async listVehicles({ branchId, status, category } = {}) {
-    const db = await this._load(this.vehicles);
-    let items = db.items.filter(v => this._isVisible(v));
-    if (branchId) items = items.filter(v => v.branchId === branchId);
-    if (status) items = items.filter(v => v.status === status);
-    if (category) items = items.filter(v => v.category === category);
+  listVehicles(opts) {
+    opts = opts || {};
+    const tenantId = this._tenant();
+    let items = fileStore.list(VEHICLE_STORE, tenantId);
+    if (opts.branchId) items = items.filter(function(v) { return v.branchId === opts.branchId; });
+    if (opts.status) items = items.filter(function(v) { return v.status === opts.status; });
+    if (opts.category) items = items.filter(function(v) { return v.category === opts.category; });
     return items;
   }
 
-  async getVehicle(id) {
-    const db = await this._load(this.vehicles);
-    return db.items.find(v => v.id === id && this._isVisible(v)) || null;
+  getVehicle(id) {
+    const tenantId = this._tenant();
+    return fileStore.get(VEHICLE_STORE, tenantId, id);
   }
 
-  async createVehicle(data) {
-    const db = await this._load(this.vehicles);
+  createVehicle(data) {
+    const tenantId = this._tenant();
     const vehicle = {
-      id: 'veh_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
-      tenantId: this._tenantId(),
-      branchId: data.branchId,
-      name: data.name,
-      category: data.category || 'sedan',
-      registration: data.registration,
+      id: 'veh-' + Date.now(),
+      tenantId: tenantId,
+      branchId: (data && data.branchId) || null,
+      vin: (data && data.vin) || '',
+      licensePlate: (data && data.licensePlate) || '',
+      make: (data && data.make) || '',
+      model: (data && data.model) || '',
+      year: (data && data.year) || new Date().getFullYear(),
+      category: (data && data.category) || 'sedan',
+      dailyRate: (data && data.dailyRate) || 0,
+      depositAmount: (data && data.depositAmount) || 0,
+      color: (data && data.color) || '',
+      mileage: (data && data.mileage) || 0,
       status: 'available',
-      availability: 'available',
-      metadata: data.metadata || {},
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    db.items.push(vehicle);
-    await this._save(this.vehicles, db);
+    const store = fileStore.read(VEHICLE_STORE);
+    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
+    normalized.items.push(vehicle);
+    fileStore.write(VEHICLE_STORE, normalized);
     return vehicle;
   }
 
-  async updateVehicle(id, data) {
-    const db = await this._load(this.vehicles);
-    const idx = db.items.findIndex(v => v.id === id && this._isVisible(v));
-    if (idx < 0) return null;
-    const v = db.items[idx];
-    if (data.name !== undefined) v.name = data.name;
-    if (data.category !== undefined) v.category = data.category;
-    if (data.status !== undefined) v.status = data.status;
-    if (data.availability !== undefined) v.availability = data.availability;
-    if (data.branchId !== undefined) v.branchId = data.branchId;
-    if (data.metadata !== undefined) v.metadata = data.metadata;
-    v.updatedAt = new Date().toISOString();
-    db.items[idx] = v;
-    await this._save(this.vehicles, db);
-    return v;
+  updateVehicle(id, changes) {
+    const tenantId = this._tenant();
+    const safe = Object.assign({}, changes || {});
+    delete safe.tenantId;
+    delete safe.id;
+    safe.updatedAt = new Date().toISOString();
+    return fileStore.update(VEHICLE_STORE, tenantId, id, safe);
   }
 
-  async deleteVehicle(id) {
-    const db = await this._load(this.vehicles);
-    const idx = db.items.findIndex(v => v.id === id && this._isVisible(v));
-    if (idx < 0) return false;
-    db.items.splice(idx, 1);
-    await this._save(this.vehicles, db);
+  deleteVehicle(id) {
+    const tenantId = this._tenant();
+    fileStore.delete(VEHICLE_STORE, tenantId, id);
     return true;
   }
 
-  _tenantId() {
-    const t = this.vehicles._currentTenantId ? this.vehicles._currentTenantId() : null;
-    if (t == null || t === '') throw new Error('tenant context required');
-    return t;
-  }
-  _isVisible(record) {
-    if (!record || typeof record !== 'object') return false;
-    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') return false;
-    const current = this._tenantId();
-    return String(record.tenantId) === String(current);
-  }
-
   // --- Reservations ---
-  async listReservations({ vehicleId, branchId, status } = {}) {
-    const db = await this._load(this.reservations);
-    let items = db.items.filter(r => this._isVisible(r));
-    if (vehicleId) items = items.filter(r => r.vehicleId === vehicleId);
-    if (branchId) items = items.filter(r => r.branchId === branchId);
-    if (status) items = items.filter(r => r.status === status);
+  listReservations(opts) {
+    opts = opts || {};
+    const tenantId = this._tenant();
+    let items = fileStore.list(RESERVATION_STORE, tenantId);
+    if (opts.vehicleId) items = items.filter(function(r) { return r.vehicleId === opts.vehicleId; });
+    if (opts.branchId) items = items.filter(function(r) { return r.branchId === opts.branchId; });
+    if (opts.status) items = items.filter(function(r) { return r.status === opts.status; });
     return items;
   }
 
-  async getReservation(id) {
-    const db = await this._load(this.reservations);
-    return db.items.find(r => r.id === id && this._isVisible(r)) || null;
+  getReservation(id) {
+    const tenantId = this._tenant();
+    return fileStore.get(RESERVATION_STORE, tenantId, id);
   }
 
-  async checkAvailability(vehicleId, from, to) {
-    const db = await this._load(this.reservations);
-    const active = db.items.filter(r => r.vehicleId === vehicleId && r.status !== 'cancelled' && this._isVisible(r));
+  checkAvailability(vehicleId, from, to) {
+    const tenantId = this._tenant();
+    const items = fileStore.list(RESERVATION_STORE, tenantId);
+    const active = items.filter(function(r) { return r.vehicleId === vehicleId && r.status !== 'cancelled' && r.status !== 'no_show'; });
     const fromD = new Date(from), toD = new Date(to);
-    for (const r of active) {
-      const rFrom = new Date(r.from), rTo = new Date(r.to);
-      // half-open intervals [start, end): overlap if from < rTo && to > rFrom
+    if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) return false;
+    for (let i = 0; i < active.length; i++) {
+      const r = active[i];
+      const rFrom = new Date(r.pickupDate || r.from), rTo = new Date(r.returnDate || r.to);
+      if (isNaN(rFrom.getTime()) || isNaN(rTo.getTime())) continue;
       if (fromD < rTo && toD > rFrom) return false;
     }
     return true;
   }
 
-  async createReservation(data) {
-    const db = await this._load(this.reservations);
+  createReservation(data) {
+    const tenantId = this._tenant();
     const reservation = {
-      id: 'res_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
-      tenantId: this._tenantId(),
+      id: 'res-' + Date.now(),
+      tenantId: tenantId,
       vehicleId: data.vehicleId,
-      branchId: data.branchId,
-      customerId: data.customerId,
-      from: data.from,
-      to: data.to,
+      branchId: data.branchId || null,
+      customerId: data.customerId || null,
+      pickupDate: data.from || data.pickupDate,
+      returnDate: data.to || data.returnDate,
       status: 'pending',
       price: data.price || 0,
       services: data.services || [],
@@ -141,42 +126,93 @@ class CarRentalRepository {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    db.items.push(reservation);
-    await this._save(this.reservations, db);
+    const store = fileStore.read(RESERVATION_STORE);
+    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
+    normalized.items.push(reservation);
+    fileStore.write(RESERVATION_STORE, normalized);
     return reservation;
   }
 
-  async updateReservationStatus(id, status) {
-    const db = await this._load(this.reservations);
-    const idx = db.items.findIndex(r => r.id === id && this._isVisible(r));
-    if (idx < 0) return null;
-    db.items[idx].status = status;
-    db.items[idx].updatedAt = new Date().toISOString();
-    await this._save(this.reservations, db);
-    return db.items[idx];
+  updateReservationStatus(id, status) {
+    const tenantId = this._tenant();
+    return fileStore.update(RESERVATION_STORE, tenantId, id, { status: status, updatedAt: new Date().toISOString() });
+  }
+
+  // Atomic reservation creation - synchronous critical section
+  createReservationIfAvailable(data) {
+    const tenantId = this._tenant();
+    // Load latest durable state synchronously
+    const store = fileStore.read(RESERVATION_STORE);
+    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
+
+    // Validate vehicle
+    const vehicle = fileStore.get(VEHICLE_STORE, tenantId, data.vehicleId);
+    if (!vehicle) throw new Error('vehicle not found');
+
+    // Validate dates
+    const fromD = new Date(data.from || data.pickupDate);
+    const toD = new Date(data.to || data.returnDate);
+    if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) throw new Error('invalid date range');
+
+    // Check availability (synchronous, no yield)
+    const active = normalized.items.filter(function(r) {
+      return r.vehicleId === data.vehicleId && r.tenantId === tenantId && r.status !== 'cancelled' && r.status !== 'no_show';
+    });
+    for (let i = 0; i < active.length; i++) {
+      const r = active[i];
+      const rFrom = new Date(r.pickupDate || r.from), rTo = new Date(r.returnDate || r.to);
+      if (isNaN(rFrom.getTime()) || isNaN(rTo.getTime())) continue;
+      if (fromD < rTo && toD > rFrom) throw new Error('vehicle not available for requested period');
+    }
+
+    // Create reservation
+    const reservation = {
+      id: 'res-' + Date.now(),
+      tenantId: tenantId,
+      vehicleId: data.vehicleId,
+      branchId: data.branchId || vehicle.branchId || null,
+      customerId: data.customerId || null,
+      pickupDate: data.from || data.pickupDate,
+      returnDate: data.to || data.returnDate,
+      status: 'pending',
+      price: data.price || 0,
+      services: data.services || [],
+      additionalDrivers: data.additionalDrivers || [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    normalized.items.push(reservation);
+    fileStore.write(RESERVATION_STORE, normalized);
+    return reservation;
   }
 
   // --- Rates ---
-  async getRate(vehicleId) {
-    const db = await this._load(this.rates);
-    return db.items.find(r => r.vehicleId === vehicleId && this._isVisible(r)) || null;
+  getRate(vehicleId) {
+    const tenantId = this._tenant();
+    const items = fileStore.list(RATE_STORE, tenantId);
+    return items.find(function(r) { return r.vehicleId === vehicleId; }) || null;
   }
 
-  async setRate(vehicleId, data) {
-    const db = await this._load(this.rates);
-    const idx = db.items.findIndex(r => r.vehicleId === vehicleId && this._isVisible(r));
+  setRate(vehicleId, data) {
+    const tenantId = this._tenant();
     const rate = {
-      vehicleId,
-      tenantId: this._tenantId(),
-      baseRate: data.baseRate || 0,
-      currency: data.currency || 'SAR',
-      dateBasedRates: data.dateBasedRates || [],
+      id: 'rate-' + Date.now(),
+      tenantId: tenantId,
+      vehicleId: vehicleId,
+      baseRate: (data && (data.baseRate || data.dailyRate)) || 0,
+      currency: (data && data.currency) || 'SAR',
+      dateBasedRates: (data && data.dateBasedRates) || [],
       updatedAt: new Date().toISOString()
     };
-    if (idx >= 0) db.items[idx] = rate; else db.items.push(rate);
-    await this._save(this.rates, db);
+    const store = fileStore.read(RATE_STORE);
+    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
+    const idx = normalized.items.findIndex(function(r) { return r.vehicleId === vehicleId && r.tenantId === tenantId; });
+    if (idx >= 0) normalized.items[idx] = rate; else normalized.items.push(rate);
+    fileStore.write(RATE_STORE, normalized);
     return rate;
   }
 }
 
 module.exports = new CarRentalRepository();
+REPOEOF
+echo "written via Write tool"
