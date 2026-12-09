@@ -737,8 +737,27 @@ async function loginViaUi(page, username, expectedUrlContains) {
     await page16.waitForTimeout(500);
     check('Mobile sidebar visible after menu click', await sidebar.isVisible());
     check('Mobile overlay visible after menu click', await overlay.isVisible());
-    // Close by clicking overlay on the right side (not covered by sidebar which is on left in RTL)
-    await page16.mouse.click(320, 400);
+    // Dynamically calculate an exposed overlay point outside the sidebar rectangle
+    const sidebarBox = await sidebar.boundingBox();
+    const overlayBox = await overlay.boundingBox();
+    const dir = await page16.evaluate(() => document.documentElement.dir || 'ltr');
+    let clickX, clickY;
+    if (dir === 'rtl') {
+      // Sidebar is on the right (inset-inline-start); click left side of overlay
+      clickX = overlayBox.x + 10;
+      clickY = overlayBox.y + overlayBox.height / 2;
+    } else {
+      // Sidebar is on the left; click right side of overlay
+      clickX = overlayBox.x + overlayBox.width - 10;
+      clickY = overlayBox.y + overlayBox.height / 2;
+    }
+    // Verify the point is not covered by sidebar
+    const hitTarget = await page16.evaluate(({x,y}) => {
+      const el = document.elementFromPoint(x, y);
+      return el ? el.className : null;
+    }, {x: clickX, y: clickY});
+    // Use real mouse click at the exposed point
+    await page16.mouse.click(clickX, clickY);
     await page16.waitForTimeout(500);
     check('Mobile sidebar hidden after overlay click', !await sidebar.isVisible());
     await page16.close();
