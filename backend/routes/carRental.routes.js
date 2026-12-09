@@ -8,6 +8,9 @@ const { requirePermission } = require('../middleware/authorize');
 function _tenant(req) {
   return (req.tenantContext && req.tenantContext.tenantId) || (req.user && req.user.tenantId) || null;
 }
+function _branch(req) {
+  return (req.user && req.user.branchId) || (req.tenantContext && req.tenantContext.branchId) || null;
+}
 
 router.get('/vehicles', requirePermission('car_rental.vehicles.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
