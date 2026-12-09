@@ -1,12 +1,15 @@
-# Car Rental ERP — OSS Adoption Map (BookCars)
+# Car Rental ERP â€” OSS Adoption Map (BookCars)
 
 ## Source
 - Repo: https://github.com/aelassas/bookcars (MIT, v9.9.0)
 - Clone: C:\Users\hp\AppData\Local\Temp\kilo\bookcars-review
+- Upstream source commit SHA: efcd826785860ea5ca5daebaeddd8abe532bed1c
+- Package version declared by upstream source: 9.9.0
+- Latest published GitHub release tag: v9.8
 - Audit date: 2026-12-09
 
 ## License
-MIT — compatible with OmniStore commercial use. Attribution required in LICENSE/NOTICE.
+MIT â€” compatible with OmniStore commercial use. Attribution required in LICENSE/NOTICE.
 
 ## Architecture Summary
 - Backend: Node/Express TypeScript, MongoDB (Mongoose), JWT auth, Stripe/PayPal
@@ -68,12 +71,23 @@ Statuses: Void ? Pending ? Deposit ? Paid ? PaidInFull ? Reserved ? Cancelled
 13. Customer frontend (? OmniStore store/portal)
 14. Mobile app (? OmniStore mobile/PWA)
 
+## Corrected Domain Mapping
+- Tenant = rental company operating its own Car Rental ERP
+- Branch = physical rental location, pickup point, return location, or operational branch owned by that tenant
+- Supplier = vehicle supplier, leasing provider, workshop, or other vendor (NOT mapped to tenant or branch)
+- Fleet vehicle = specialized rental fleet asset, NOT an ordinary retail product
+- Customer and additional driver = map to existing OmniStore contacts/customer records
+- Employees = reuse existing OmniStore employee/HR records
+- Payments, invoices, deposits, refunds, revenue, expenses = use existing OmniStore financial infrastructure
+- Never map a supplier directly to a tenant or branch
+- Never trust tenant or branch identifiers sent by the browser
+
 ## Tenant/Branch Isolation Requirements
-- Each supplier = tenant or branch
-- Car inventory scoped to supplier
-- Booking scoped to supplier + driver
-- Location scoped to supplier
-- Financial reconciliation per supplier
+- Car inventory scoped to tenant + branch
+- Booking scoped to tenant + branch + driver
+- Location scoped to tenant + branch
+- Supplier is a separate entity within tenant organization
+- Financial reconciliation per tenant/branch using existing OmniStore ledger
 
 ## Concurrency Requirements
 - Double-booking prevention (date range overlap check)
