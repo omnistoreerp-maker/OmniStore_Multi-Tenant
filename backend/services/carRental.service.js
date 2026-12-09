@@ -19,8 +19,12 @@ const CarRentalService = {
   cancelReservation: function(id, tenantId) { return repo.updateReservationStatus(tenantId, id, 'cancelled'); },
   getRate: function(vehicleId, tenantId) { return repo.getRate(tenantId, vehicleId); },
   setRate: function(vehicleId, data, tenantId) { return repo.setRate(tenantId, vehicleId, data); },
-  quote: function(data, tenantId) { return pricing.quote(tenantId, data.vehicleId, data.from || data.pickupDate, data.to || data.returnDate, data.services); }
+  quote: function(data, tenantId) {
+    const vehicle = repo.getVehicle(tenantId, data.vehicleId);
+    const rate = repo.getRate(tenantId, data.vehicleId);
+    return pricing.quote(vehicle, rate, data.from || data.pickupDate, data.to || data.returnDate, data.services);
+  }
 };
 
 module.exports = CarRentalService;
-SVCEOF3
+SVCEOF4
