@@ -751,11 +751,19 @@ async function loginViaUi(page, username, expectedUrlContains) {
       clickX = overlayBox.x + overlayBox.width - 10;
       clickY = overlayBox.y + overlayBox.height / 2;
     }
-    // Verify the point is not covered by sidebar
-    const hitTarget = await page16.evaluate(({x,y}) => {
+    // Assert click point is outside sidebar rectangle
+    const outsideSidebar = (dir === 'rtl')
+      ? (clickX < sidebarBox.x)
+      : (clickX > sidebarBox.x + sidebarBox.width);
+    check('Click point outside sidebar rectangle', outsideSidebar);
+    // Assert topmost hit-tested element is overlay or descendant
+    const hitInfo = await page16.evaluate(({x,y}) => {
       const el = document.elementFromPoint(x, y);
-      return el ? el.className : null;
+      if (!el) return { isOverlay: false, className: null };
+      const overlay = document.querySelector('.os-sidebar-overlay');
+      return { isOverlay: overlay && (el === overlay || overlay.contains(el)), className: el.className };
     }, {x: clickX, y: clickY});
+    check('Hit-tested element is overlay or descendant', hitInfo.isOverlay);
     // Use real mouse click at the exposed point
     await page16.mouse.click(clickX, clickY);
     await page16.waitForTimeout(500);
