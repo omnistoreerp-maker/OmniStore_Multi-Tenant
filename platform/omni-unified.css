@@ -88,6 +88,22 @@
   --omni-nav-width-collapsed: 72px;
   --omni-transition: 0.2s ease;
 
+  /* Legacy variable aliases for inline styles and page-specific CSS */
+  --bg: var(--omni-bg);
+  --surface: var(--omni-surface);
+  --surface-solid: var(--omni-surface-alt);
+  --surface2: var(--omni-surface-alt);
+  --text: var(--omni-text-primary);
+  --text2: var(--omni-text-secondary);
+  --muted: var(--omni-text-muted);
+  --border: var(--omni-border);
+  --accent: var(--omni-primary);
+  --accent2: var(--omni-secondary);
+  --accent-2: var(--omni-secondary);
+  --glow: var(--omni-shadow-lg);
+  --radius: var(--omni-radius-md);
+  --shadow: var(--omni-shadow-md);
+
   /* Z-index */
   --omni-z-dropdown: 100;
   --omni-z-modal: 200;
@@ -1369,4 +1385,22 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
   [data-omni-ui] .main-content {
     min-width: 0;
   }
+}
+
+/* Additional component styles migrated from omni-design.css */
+[data-omni-ui] .header-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+[data-omni-ui] .site-lang {
+  display: block;
+  margin-top: 10px;
+}
+
+[data-omni-ui] .nav-soon,
+[data-omni-ui] .soon-badge {
+  color: var(--omni-warning);
 }
