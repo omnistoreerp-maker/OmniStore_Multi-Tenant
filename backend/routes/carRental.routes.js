@@ -39,6 +39,8 @@ router.put('/vehicles/:id', requirePermission('car_rental.vehicles.edit'), async
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
   const v = await svc.updateVehicle(req.params.id, req.body, t);
+  if (v && v.error === 'Not found') return error(res, 'not found', 404);
+  if (v && v.error === 'Persistence failed') return error(res, 'Persistence failed', 500);
   if (!v || (v && v.error)) return error(res, (v && v.error) || 'not found', 404);
   success(res, v, 'Vehicle updated');
 }));
@@ -46,8 +48,9 @@ router.delete('/vehicles/:id', requirePermission('car_rental.vehicles.delete'), 
   const t = _tenant(req);
   if (!t) return error(res, 'tenant required', 401);
   const ok = await svc.deleteVehicle(req.params.id, t);
-  if (!ok) return error(res, 'not found', 404);
-  success(res, { ok: true }, 'Vehicle deleted');
+  if (ok === true) return success(res, { ok: true }, 'Vehicle deleted');
+  if (ok && ok.error === 'Not found') return error(res, 'not found', 404);
+  error(res, 'Persistence failed', 500);
 }));
 
 // ---------- Availability & Quote ----------
