@@ -11,92 +11,42 @@
 ## License
 MIT — compatible with OmniStore commercial use. Attribution required in LICENSE/NOTICE.
 
-## Architecture Summary
-- Backend: Node/Express TypeScript, MongoDB (Mongoose), JWT auth, Stripe/PayPal
-- Frontend: React (customer-facing)
-- Admin: React (supplier/admin dashboard)
-- Mobile: React Native (Expo)
-- Packages: bookcars-types, currency-converter, bookcars-helper (shared)
+## BookCars source files reviewed (commit efcd8267)
 
-## Booking Lifecycle (from Booking model)
-Statuses: Void ? Pending ? Deposit ? Paid ? PaidInFull ? Reserved ? Cancelled
-- Temporary bookings (expireAt TTL) created during Stripe checkout
-- Payment: Stripe paymentIntentId, PayPal paypalOrderId, sessionId
-- Insurance options: theftProtection, collisionDamageWaiver, fullInsurance
-- Additional driver support
-- Cancellation requests (cancelRequest flag)
-- Amendments flag
+| Upstream path | Concepts adapted to OmniStore | Adaptation |
+|---|---|---|
+| `backend/src/models/Booking.ts` | Reservation status lifecycle (Void→Pending→Deposit→Paid→Reserved→Cancelled), additional driver flag, insurance options (theftProtection, collisionDamageWaiver, fullInsurance), date range (from/to) | OmniStore uses simpler statuses (pending/confirmed/cancelled/completed) scoped to tenant+branch in fileStore `car_rental/reservations` |
+| `backend/src/models/Car.ts` | Vehicle fields: name, licensePlate, dailyPrice, dateBasedPrices, deposit, minimumAge, locations | OmniStore vehicle record: vin, licensePlate, make, model, category, dailyRate, depositAmount, status, branchId, tenantId |
+| `backend/src/models/DateBasedPrice.ts` | Seasonal pricing: startDate/endDate/dailyPrice per vehicle | OmniStore rate record: vehicleId, baseRate, periodRates[{startDate,endDate,dailyRate}] scoped to tenant |
+| `backend/src/models/AdditionalDriver.ts` | Additional driver: fullName, email, phone, birthDate | OmniStore reservation.additionalDrivers array |
+| `backend/src/controllers/bookingController.ts` | `withCarLock` async mutex serializing concurrent booking per car | OmniStore: synchronous critical section in `createReservationIfAvailable` (single-process Node) |
+| `backend/src/utils/bookingReservationHelper.ts` | `saveBookingWithAvailability`, `BookingConflictError` for overlap prevention | OmniStore: overlap check + atomic write in repository |
 
-## Key Models
-- Booking: supplier, car, driver, pickup/dropOff locations, from/to dates, status, price, payment refs
-- Car: name, supplier, locations, price, availability
-- User: supplier/driver/admin roles, bank details
-- Location: pickup/drop-off points
-- DateBasedPrice: seasonal pricing
-- AdditionalDriver, ParkingSpot, Country, Setting
+## Components NOT adopted (explicit rejection)
+- MongoDB/Mongoose data layer → OmniStore keeps existing `fileStore` (JSON-based)
+- JWT authentication → OmniStore uses existing auth/permissions
+- Stripe/PayPal payment providers → OmniStore uses existing treasury/payments
+- React/React Native frontend → OmniStore uses Vanilla JS/HTML workspace
+- bookcars-types, bookcars-helper npm packages → Not imported; concepts implemented natively
+- Redis/distributed lock → Not needed; single-process Node with synchronous critical section
 
-## Availability Engine
-- Date range filtering (from/to indexes)
-- Location-based (pickup/dropOff)
-- Car-level availability
-
-## Pricing
-- Base price per car
-- DateBasedPrice for seasonal rates
-- Insurance add-ons (theft, CDW, full)
-- Additional driver fee
-
-## Auth
-- JWT tokens (Token model)
-- Role-based: admin, supplier, driver/customer
-- Middleware-based route protection
-
-## Test Coverage
-- Jest config present (__tests__ dir)
-- Backend tests exist
-
-## OmniStore Integration Plan (14 modules)
-1. Car catalog & inventory (Car model ? OmniStore product)
-2. Booking lifecycle (status machine ? OmniStore order state)
-3. Availability search (date/location ? OmniStore search)
-4. Pricing engine (base + seasonal + add-ons ? OmniStore pricing)
-5. Location management (pickup/drop-off ? OmniStore locations)
-6. Customer/driver profiles (User ? OmniStore contacts)
-7. Supplier management (multi-supplier ? OmniStore tenants/branches)
-8. Payment integration (Stripe/PayPal ? OmniStore payments)
-9. Insurance options (add-ons ? OmniStore service options)
-10. Additional drivers (? OmniStore add-ons)
-11. Notifications (? OmniStore notification system)
-12. Admin dashboard (? OmniStore admin workspace)
-13. Customer frontend (? OmniStore store/portal)
-14. Mobile app (? OmniStore mobile/PWA)
-
-## Corrected Domain Mapping
+## Domain mapping (corrected)
 - Tenant = rental company operating its own Car Rental ERP
-- Branch = physical rental location, pickup point, return location, or operational branch owned by that tenant
-- Supplier = vehicle supplier, leasing provider, workshop, or other vendor (NOT mapped to tenant or branch)
-- Fleet vehicle = specialized rental fleet asset, NOT an ordinary retail product
-- Customer and additional driver = map to existing OmniStore contacts/customer records
-- Employees = reuse existing OmniStore employee/HR records
-- Payments, invoices, deposits, refunds, revenue, expenses = use existing OmniStore financial infrastructure
-- Never map a supplier directly to a tenant or branch
-- Never trust tenant or branch identifiers sent by the browser
+- Branch = physical rental location owned by that tenant
+- Supplier = vehicle supplier/vendor (separate entity, NOT tenant or branch)
+- Fleet vehicle = specialized rental asset, not retail product
+- Customer and additional driver → existing OmniStore customer records
+- Employees → existing OmniStore employee/HR records
+- Payments/deposits/refunds → existing OmniStore treasury/accounting
 
-## Tenant/Branch Isolation Requirements
-- Car inventory scoped to tenant + branch
-- Booking scoped to tenant + branch + driver
-- Location scoped to tenant + branch
-- Supplier is a separate entity within tenant organization
-- Financial reconciliation per tenant/branch using existing OmniStore ledger
-
-## Concurrency Requirements
-- Double-booking prevention (date range overlap check)
-- Atomic booking creation with TTL
-- Payment session expiry cleanup
-
-## Database Migration
-- OmniStore continues to use its existing fileStore (JSON-based). No new database introduced.
-- BookCars MongoDB/Mongoose data layer is NOT adopted. Only domain logic concepts are reused.
+## What was actually integrated into OmniStore (PR #135 branch)
+- Backend routes: 28 legacy Car Rental endpoints restored + enhanced (vehicles, reservations, availability, quote, rates, contracts, customers, payments, deposits, maintenance, expenses, stats)
+- fileStore persistence: tenant-scoped 3-arg writes with atomic replacement, cache invalidation on failure
+- deleteVehicle/updateVehicle: persistence failure propagation (404 not-found vs 500 persistence failure)
+- Pricing: server-side trusted prices, client-supplied prices ignored
+- Workspace: car-rental-workspace.html with fleet CRUD, availability, reservations, pricing
+- Dedicated tests: backend/tests/carRental.dedicated.test.js (36 checks)
+- CI: dedicated Car Rental test step wired into backend job
 
 ## MIT Attribution
-- Add to LICENSE/NOTICE: "Car rental module adapted from BookCars (MIT) by Akram El Assas"
+Add to LICENSE/NOTICE: "Car rental module domain concepts adapted from BookCars (MIT) by Akram El Assas. Source: https://github.com/aelassas/bookcars (commit efcd8267). No BookCars source code was copied; only domain models, status lifecycle, and concurrency patterns were adapted to OmniStore's fileStore architecture."
