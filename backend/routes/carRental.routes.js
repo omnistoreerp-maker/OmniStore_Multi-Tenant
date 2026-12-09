@@ -1,47 +1,64 @@
-const router = require('express').Router();
-const ctrl = require('../controllers/carRental.controller');
-const asyncHandler = require('../utils/asyncHandler');
-const { requirePermission } = require('../middleware/authorize');
+'use strict';
+const express = require('express');
+const router = express.Router();
+const svc = require('../services/carRental.service');
 
-// Vehicles
-router.get('/vehicles', requirePermission('car_rental.vehicles.view'), asyncHandler(ctrl.listVehicles));
-router.post('/vehicles', requirePermission('car_rental.vehicles.create'), asyncHandler(ctrl.createVehicle));
-router.get('/vehicles/:id', requirePermission('car_rental.vehicles.view'), asyncHandler(ctrl.getVehicle));
-router.put('/vehicles/:id', requirePermission('car_rental.vehicles.edit'), asyncHandler(ctrl.updateVehicle));
-router.delete('/vehicles/:id', requirePermission('car_rental.vehicles.delete'), asyncHandler(ctrl.deleteVehicle));
+router.get('/vehicles', async (req, res) => {
+  try { res.json(await svc.listVehicles(req.query)); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+router.post('/vehicles', async (req, res) => {
+  try { res.status(201).json(await svc.createVehicle(req.body)); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+router.get('/vehicles/:id', async (req, res) => {
+  const v = await svc.getVehicle(req.params.id);
+  if (!v) return res.status(404).json({ error: 'not found' });
+  res.json(v);
+});
+router.put('/vehicles/:id', async (req, res) => {
+  const v = await svc.updateVehicle(req.params.id, req.body);
+  if (!v) return res.status(404).json({ error: 'not found' });
+  res.json(v);
+});
+router.delete('/vehicles/:id', async (req, res) => {
+  const ok = await svc.deleteVehicle(req.params.id);
+  if (!ok) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
+});
 
-// Reservations
-router.get('/reservations', requirePermission('car_rental.reservations.view'), asyncHandler(ctrl.listReservations));
-router.post('/reservations', requirePermission('car_rental.reservations.create'), asyncHandler(ctrl.createReservation));
-router.post('/reservations/:id/confirm', requirePermission('car_rental.reservations.edit'), asyncHandler(ctrl.confirmReservation));
-router.put('/reservations/:id', requirePermission('car_rental.reservations.edit'), asyncHandler(ctrl.updateReservation));
-router.post('/reservations/:id/cancel', requirePermission('car_rental.reservations.edit'), asyncHandler(ctrl.cancelReservation));
+router.get('/availability', async (req, res) => {
+  try {
+    const { vehicleId, from, to } = req.query;
+    const available = await svc.checkAvailability(vehicleId, from, to);
+    res.json({ available });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
 
-// Contracts
-router.get('/contracts', requirePermission('car_rental.contracts.view'), asyncHandler(ctrl.listContracts));
-router.post('/contracts', requirePermission('car_rental.contracts.create'), asyncHandler(ctrl.createContract));
+router.post('/reservations', async (req, res) => {
+  try { res.status(201).json(await svc.createReservation(req.body)); }
+  catch (e) { res.status(409).json({ error: e.message }); }
+});
+router.get('/reservations', async (req, res) => {
+  res.json(await svc.listReservations(req.query));
+});
+router.get('/reservations/:id', async (req, res) => {
+  const r = await svc.getReservation(req.params.id);
+  if (!r) return res.status(404).json({ error: 'not found' });
+  res.json(r);
+});
+router.post('/reservations/:id/cancel', async (req, res) => {
+  const r = await svc.cancelReservation(req.params.id);
+  if (!r) return res.status(404).json({ error: 'not found' });
+  res.json(r);
+});
 
-// Customers
-router.get('/customers', requirePermission('car_rental.customers.view'), asyncHandler(ctrl.listCustomers));
-router.post('/customers', requirePermission('car_rental.customers.create'), asyncHandler(ctrl.createCustomer));
-
-// Payments
-router.get('/payments', requirePermission('car_rental.payments.view'), asyncHandler(ctrl.listPayments));
-router.post('/payments', requirePermission('car_rental.payments.create'), asyncHandler(ctrl.createPayment));
-
-// Deposits
-router.get('/deposits', requirePermission('car_rental.payments.view'), asyncHandler(ctrl.listDeposits));
-router.post('/deposits/refund', requirePermission('car_rental.payments.create'), asyncHandler(ctrl.refundDeposit));
-
-// Maintenance
-router.get('/maintenance', requirePermission('car_rental.vehicles.view'), asyncHandler(ctrl.listMaintenance));
-router.post('/maintenance', requirePermission('car_rental.vehicles.edit'), asyncHandler(ctrl.createMaintenance));
-
-// Expenses
-router.get('/expenses', requirePermission('car_rental.expenses.view'), asyncHandler(ctrl.listExpenses));
-router.post('/expenses', requirePermission('car_rental.expenses.create'), asyncHandler(ctrl.createExpense));
-
-// Stats
-router.get('/stats', requirePermission('car_rental.reports.view'), asyncHandler(ctrl.stats));
+router.get('/rates/:vehicleId', async (req, res) => {
+  const r = await svc.getRate(req.params.vehicleId);
+  res.json(r || {});
+});
+router.put('/rates/:vehicleId', async (req, res) => {
+  res.json(await svc.setRate(req.params.vehicleId, req.body));
+});
 
 module.exports = router;
