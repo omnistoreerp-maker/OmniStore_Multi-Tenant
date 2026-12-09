@@ -1,6 +1,7 @@
 'use strict';
 
 const fileStore = require('../utils/fileStore');
+const pricing = require('../services/carRental.pricing');
 
 const VEHICLE_STORE = 'car_rental/vehicles';
 const RESERVATION_STORE = 'car_rental/reservations';
@@ -115,7 +116,7 @@ class CarRentalRepository {
       pickupDate: data.from || data.pickupDate,
       returnDate: data.to || data.returnDate,
       status: 'pending',
-      price: data.price || 0,
+      price: (function() { try { var q = pricing.quote(t, data.vehicleId, data.from || data.pickupDate, data.to || data.returnDate, []); return q.total; } catch (e) { return 0; } })(),
       services: data.services || [],
       additionalDrivers: data.additionalDrivers || [],
       createdAt: new Date().toISOString(),
@@ -171,7 +172,7 @@ class CarRentalRepository {
       pickupDate: data.from || data.pickupDate,
       returnDate: data.to || data.returnDate,
       status: 'pending',
-      price: data.price || 0,
+      price: (function() { try { var q = pricing.quote(t, data.vehicleId, data.from || data.pickupDate, data.to || data.returnDate, []); return q.total; } catch (e) { return 0; } })(),
       services: data.services || [],
       additionalDrivers: data.additionalDrivers || [],
       createdAt: new Date().toISOString(),

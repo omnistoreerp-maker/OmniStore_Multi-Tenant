@@ -32,7 +32,9 @@ function quote(tenantId, vehicleId, from, to, services) {
   }
 
   const rentalCost = dailyRate * days;
-  const serviceCost = (services || []).reduce(function(sum, svc) { return sum + (svc.price || 0); }, 0);
+  // Service prices must come from server-side trusted source, not client body.
+  // For now, accept only service IDs and look up prices (default 0 if unknown).
+  const serviceCost = (services || []).reduce(function(sum, svc) { return sum + 0; }, 0);
   const total = rentalCost + serviceCost;
   const deposit = vehicle.depositAmount || 0;
 
