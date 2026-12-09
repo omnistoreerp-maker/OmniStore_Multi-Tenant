@@ -72,6 +72,7 @@
   .cn-empty-icon { font-size: 44px; margin-bottom: 12px; display: block; }
   @media (max-width: 768px) { .cn-shell { padding: 12px; } .cn-kpi-row { flex-direction: column; } .cn-tab-bar { flex-wrap: nowrap; } .cn-modal { width: 95%; padding: 16px; } }
 </style>
+  <link rel="stylesheet" href="./vendor/frappe-gantt/frappe-gantt.css">
 </head>
 <body>
 <div class="cn-shell">
@@ -102,12 +103,13 @@
     <button class="cn-tab" onclick="cnSwitchTab('materials')" id="tabMaterials">المواد</button>
     <button class="cn-tab" onclick="cnSwitchTab('suppliers')" id="tabSuppliers">الموردون</button>
     <button class="cn-tab" onclick="cnSwitchTab('stages')" id="tabStages">المراحل</button>
+    <button class="cn-tab" onclick="cnSwitchTab('timeline')" id="tabTimeline">الجدول الزمني</button>
     <button class="cn-tab" onclick="cnSwitchTab('expenses')" id="tabExpenses">المصاريف</button>
     <button class="cn-tab" onclick="cnSwitchTab('payments')" id="tabPayments">المدفوعات</button>
   </div>
 
   <!-- Projects -->
-  <div class="cn-panel cn-panel-active" id="panelProjects">
+  <div class="cn-panel active" id="panelProjects">
     <div class="cn-section">
       <div class="cn-section-header">
         <h2 class="cn-section-title">إدارة المشاريع</h2>
@@ -164,7 +166,7 @@
       </div>
       <div class="cn-section-body">
         <table class="cn-table" id="tblMaterials">
-          <thead><tr><th>اسم المادة</th><th>الفئة</th><th>الوحدة</th><th>الكمية المتاحة</th><th>سعر الوحدة</th><th>الإجراءات</th></tr></thead>
+          <thead><tr><th>اسم المادة</th><th>كود الصنف</th><th>الوحدة</th><th>الكمية المتاحة</th><th>سعر الوحدة</th><th>الإجراءات</th></tr></thead>
           <tbody id="tbodyMaterials"><tr><td colspan="6" class="cn-empty"><span class="cn-empty-icon">🧱</span>لا توجد مواد</td></tr></tbody>
         </table>
       </div>
@@ -180,7 +182,7 @@
       </div>
       <div class="cn-section-body">
         <table class="cn-table" id="tblSuppliers">
-          <thead><tr><th>اسم المورد</th><th>الشخص المسؤول</th><th>الهاتف</th><th>البريد الإلكتروني</th><th>التقييم</th><th>الإجراءات</th></tr></thead>
+          <thead><tr><th>اسم المورد</th><th>الشخص المسؤول</th><th>الهاتف</th><th>البريد الإلكتروني</th><th>التخصص</th><th>الإجراءات</th></tr></thead>
           <tbody id="tbodySuppliers"><tr><td colspan="6" class="cn-empty"><span class="cn-empty-icon">🚚</span>لا توجد موردون</td></tr></tbody>
         </table>
       </div>
@@ -203,6 +205,19 @@
     </div>
   </div>
 
+  <!-- Timeline -->
+  <div class="cn-panel" id="panelTimeline">
+    <div class="cn-section">
+      <div class="cn-section-header">
+        <h2 class="cn-section-title">الجدول الزمني للمشاريع والمراحل</h2>
+        <button class="cn-btn cn-btn-ghost" type="button" onclick="cnLoadData('timeline')">تحديث</button>
+      </div>
+      <div class="cn-section-body">
+        <p id="cnGanttEmpty">يعرض هذا الجدول المراحل التي لها تاريخ بداية ونهاية.</p>
+        <div style="overflow-x:auto;width:100%"><div id="cnGantt" style="min-width:720px;min-height:320px"></div></div>
+      </div>
+    </div>
+  </div>
   <!-- Expenses -->
   <div class="cn-panel" id="panelExpenses">
     <div class="cn-section">
@@ -243,24 +258,30 @@
       <form id="cnModalForm" class="cn-submit-locked"></form>
       <div class="cn-modal-actions">
         <button type="button" class="cn-btn cn-btn-ghost" onclick="cnCloseModal()">إلغاء</button>
-        <button type="submit" class="cn-btn cn-btn-primary">حفظ</button>
+        <button type="submit" form="cnModalForm" class="cn-btn cn-btn-primary">حفظ</button>
       </div>
     </div>
   </div>
 
+  <script src="./vendor/frappe-gantt/frappe-gantt.umd.js"></script>
   <script>
     const API = '/api/v1/contracting';
     let currentTab = 'projects';
 
     function cnSwitchTab(tab) {
+      const suffixes = { projects:'Projects', boq:'Boq', work_orders:'WorkOrders', materials:'Materials', suppliers:'Suppliers', stages:'Stages', timeline:'Timeline', expenses:'Expenses', payments:'Payments' };
+      const suffix = suffixes[tab];
+      if (!suffix) return;
+      const tabButton = document.getElementById('tab' + suffix);
+      const panel = document.getElementById('panel' + suffix);
+      if (!tabButton || !panel) { cnShowAlert('تعذر فتح القسم المطلوب.'); return; }
       currentTab = tab;
       document.querySelectorAll('.cn-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1).replace('_', '')).classList.add('active');
-      document.querySelectorAll('.cn-panel').forEach(p => p.classList.remove('cn-panel-active'));
-      document.getElementById('panel' + tab.charAt(0).toUpperCase() + tab.slice(1).replace('_', '')).classList.add('cn-panel-active');
+      tabButton.classList.add('active');
+      document.querySelectorAll('.cn-panel').forEach(p => p.classList.remove('active'));
+      panel.classList.add('active');
       cnLoadData(tab);
     }
-
     function cnShowAlert(msg, type = 'error') {
       const el = document.getElementById(type === 'error' ? 'cnAlert' : 'cnAlertSuccess');
       el.textContent = msg;
@@ -268,46 +289,130 @@
       setTimeout(() => el.style.display = 'none', 5000);
     }
 
+    async function cnRequest(url, method = 'GET', body = null) {
+      const opts = { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || (payload && payload.success === false)) {
+        throw new Error((payload && payload.message) || ('Request failed (' + res.status + ')'));
+      }
+      return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : payload;
+    }
+
     async function cnApi(path, method = 'GET', body = null) {
-      const opts = { method, headers: { 'Content-Type': 'application/json' } };
-      if (body) opts.body = JSON.stringify(body);
-      const res = await fetch(API + path, opts);
-      if (!res.ok) throw new Error((await res.text()) || 'Request failed');
-      return res.json();
+      return cnRequest(API + path, method, body);
+    }
+
+    let cnCustomers = [];
+    let cnProjects = [];
+    let cnSuppliers = [];
+
+    async function cnLoadCustomers() {
+      const data = await cnRequest('/api/v1/customers?limit=100');
+      cnCustomers = Array.isArray(data && data.customers) ? data.customers : [];
+      return cnCustomers;
+    }
+
+    async function cnLoadProjects() {
+      const data = await cnApi('/projects');
+      cnProjects = Array.isArray(data && data.items) ? data.items : [];
+      return cnProjects;
+    }
+
+    async function cnLoadSuppliers() {
+      const data = await cnApi('/suppliers');
+      cnSuppliers = Array.isArray(data && data.items) ? data.items : [];
+      return cnSuppliers;
+    }
+
+    function cnPopulateSelect(id, rows, labelBuilder, placeholder = 'اختر...') {
+      const select = document.getElementById(id);
+      if (!select) return;
+      select.replaceChildren();
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = placeholder;
+      select.appendChild(first);
+      (rows || []).forEach(row => {
+        const option = document.createElement('option');
+        option.value = String(row.id);
+        option.textContent = labelBuilder(row);
+        select.appendChild(option);
+      });
     }
 
     async function cnLoadData(tab) {
       try {
         if (tab === 'projects') {
-          const { items } = await cnApi('/projects');
-          renderProjects(items);
+          const [data] = await Promise.all([cnApi('/projects'), cnLoadCustomers()]);
+          cnProjects = Array.isArray(data.items) ? data.items : [];
+          renderProjects(cnProjects);
         } else if (tab === 'boq') {
-          const { items } = await cnApi('/boq');
-          renderBoq(items);
+          const [data] = await Promise.all([cnApi('/boq'), cnLoadProjects()]);
+          renderBoq(Array.isArray(data.items) ? data.items : []);
         } else if (tab === 'work_orders') {
-          const { items } = await cnApi('/work_orders');
-          renderWorkOrders(items);
+          const [data] = await Promise.all([cnApi('/work_orders'), cnLoadProjects()]);
+          renderWorkOrders(Array.isArray(data.items) ? data.items : []);
         } else if (tab === 'materials') {
-          const { items } = await cnApi('/materials');
-          renderMaterials(items);
+          const data = await cnApi('/materials');
+          renderMaterials(Array.isArray(data.items) ? data.items : []);
         } else if (tab === 'suppliers') {
-          const { items } = await cnApi('/suppliers');
-          renderSuppliers(items);
+          const data = await cnApi('/suppliers');
+          cnSuppliers = Array.isArray(data.items) ? data.items : [];
+          renderSuppliers(cnSuppliers);
         } else if (tab === 'stages') {
-          const { items } = await cnApi('/stages');
-          renderStages(items);
+          const [data] = await Promise.all([cnApi('/stages'), cnLoadProjects()]);
+          renderStages(Array.isArray(data.items) ? data.items : []);
         } else if (tab === 'expenses') {
-          const { items } = await cnApi('/expenses');
-          renderExpenses(items);
+          const [data] = await Promise.all([cnApi('/expenses'), cnLoadProjects()]);
+          renderExpenses(Array.isArray(data.items) ? data.items : []);
         } else if (tab === 'payments') {
-          const { items } = await cnApi('/payments');
-          renderPayments(items);
+          const [data] = await Promise.all([cnApi('/payments'), cnLoadCustomers()]);
+          renderPayments(Array.isArray(data.items) ? data.items : []);
+        } else if (tab === 'timeline') {
+          const [stagesData, projectsData] = await Promise.all([cnApi('/stages'), cnLoadProjects()]);
+          renderTimeline(stagesData.items || [], projectsData);
         }
-        const stats = await cnApi('/stats');
-        renderKpis(stats);
+        renderKpis(await cnApi('/stats'));
       } catch (e) {
         cnShowAlert('فشل في تحميل البيانات: ' + e.message);
       }
+    }
+
+    function renderTimeline(stages, projects) {
+      const host = document.getElementById('cnGantt');
+      const empty = document.getElementById('cnGanttEmpty');
+      if (!host || !empty) return;
+      host.replaceChildren();
+      const projectNames = new Map((projects || []).map(p => [String(p.id), p.name || p.id]));
+      const tasks = (stages || []).filter(stage => {
+        const start = String(stage.startDate || '').slice(0, 10);
+        const end = String(stage.endDate || '').slice(0, 10);
+        return /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && end >= start;
+      }).map(stage => ({
+        id: String(stage.id),
+        name: (projectNames.get(String(stage.projectId)) || stage.projectId || '') + ' — ' + (stage.name || 'مرحلة'),
+        start: String(stage.startDate).slice(0, 10),
+        end: String(stage.endDate).slice(0, 10),
+        progress: Math.max(0, Math.min(100, Number(stage.progressPercent) || 0))
+      }));
+      if (!tasks.length) {
+        empty.textContent = 'لا توجد مراحل بتواريخ بداية ونهاية صالحة حتى الآن. أضف المراحل من قسم المراحل لتظهر هنا.';
+        empty.style.display = 'block';
+        return;
+      }
+      if (typeof window.Gantt !== 'function') {
+        empty.textContent = 'تعذر تحميل مكتبة الجدول الزمني.';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      new window.Gantt(host, tasks, {
+        view_mode: 'Week', view_mode_select: true, today_button: true,
+        readonly: true, readonly_progress: true, readonly_dates: true,
+        language: 'ar', date_format: 'YYYY-MM-DD', bar_height: 24, padding: 18, popup_on: 'hover'
+      });
     }
 
     function renderKpis(s) {
@@ -316,426 +421,277 @@
       document.getElementById('kpiWorkOrders').textContent = s.workOrders ? s.workOrders.total : 0;
       document.getElementById('kpiMaterials').textContent = s.materials ? s.materials.total : 0;
       document.getElementById('kpiExpenses').textContent = s.expenses ? s.expenses.total : 0;
-      document.getElementById('kpiRevenue').textContent = new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(s.financial ? s.financial.revenue || 0 : 0);
+      document.getElementById('kpiRevenue').textContent = cnMoney(s.financial ? s.financial.revenue || 0 : 0);
     }
-
+    function cnEsc(value) {
+      return String(value === undefined || value === null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function cnCell(value) { return '<td>' + cnEsc(value) + '</td>'; }
+    function cnCustomerLabel(id) {
+      const customer = cnCustomers.find(c => String(c.id) === String(id));
+      return customer ? customer.name : (id || '—');
+    }
+    function cnProjectLabel(id) {
+      const project = cnProjects.find(p => String(p.id) === String(id));
+      return project ? project.name : (id || '—');
+    }
+    function cnSupplierLabel(id) {
+      const supplier = cnSuppliers.find(p => String(p.id) === String(id));
+      return supplier ? supplier.name : (id || '—');
+    }
     function statusBadge(status) {
       const map = {
         planning: 'cn-badge-planning', active: 'cn-badge-active', on_hold: 'cn-badge-on_hold',
         completed: 'cn-badge-completed', cancelled: 'cn-badge-cancelled', pending: 'cn-badge-pending',
         approved: 'cn-badge-approved', issued: 'cn-badge-issued', received: 'cn-badge-received', paid: 'cn-badge-paid'
       };
-      return '<span class="cn-badge ' + (map[status] || '') + '">' + status + '</span>';
+      return '<span class="cn-badge ' + (map[status] || '') + '">' + cnEsc(status || '—') + '</span>';
     }
-
+    function cnMoney(value) {
+      return new Intl.NumberFormat('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        .format(Number.isFinite(Number(value)) ? Number(value) : 0);
+    }
     function renderProjects(items) {
       const tb = document.getElementById('tbodyProjects');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cn-empty"><span class="cn-empty-icon">🏗️</span>لا توجد مشاريع</td></tr>'; return; }
-      items.forEach(p => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (p.name || '') + '</td>' +
-          '<td>' + (p.client || '') + '</td>' +
-          '<td>' + (p.location || '') + '</td>' +
-          '<td>' + (p.startDate || '') + '</td>' +
-          '<td>' + (p.endDate || '') + '</td>' +
-          '<td>' + (Number(p.budget || 0)).toFixed(2) + '</td>' +
-          '<td>' + statusBadge(p.status) + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cn-empty">لا توجد مشاريع</td></tr>'; return; }
+      items.forEach(p => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(p.name) + cnCell(cnCustomerLabel(p.customerId)) + cnCell(p.location) +
+        cnCell(p.startDate) + cnCell(p.endDate) + cnCell(cnMoney(p.budgetAmount)) +
+        '<td>' + statusBadge(p.status) + '</td><td>—</td></tr>'));
     }
-
     function renderBoq(items) {
       const tb = document.getElementById('tbodyBoq');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cn-empty"><span class="cn-empty-icon">📊</span>لا توجد بنود كميات</td></tr>'; return; }
-      items.forEach(b => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (b.itemCode || '') + '</td>' +
-          '<td>' + (b.description || '') + '</td>' +
-          '<td>' + (b.unit || '') + '</td>' +
-          '<td>' + (Number(b.quantity || 0)).toFixed(2) + '</td>' +
-          '<td>' + (Number(b.unitPrice || 0)).toFixed(2) + '</td>' +
-          '<td>' + (Number(b.total || 0)).toFixed(2) + '</td>' +
-          '<td>' + (b.projectId || '') + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cn-empty">لا توجد بنود كميات</td></tr>'; return; }
+      items.forEach(b => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(b.itemCode) + cnCell(b.description) + cnCell(b.unit) + cnCell(cnMoney(b.quantity)) +
+        cnCell(cnMoney(b.unitPrice)) + cnCell(cnMoney(b.lineTotal)) + cnCell(cnProjectLabel(b.projectId)) + '<td>—</td></tr>'));
     }
-
     function renderWorkOrders(items) {
       const tb = document.getElementById('tbodyWorkOrders');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cn-empty"><span class="cn-empty-icon">📋</span>لا توجد أوامر عمل</td></tr>'; return; }
-      items.forEach(w => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + w.id + '</td>' +
-          '<td>' + (w.projectId || '') + '</td>' +
-          '<td>' + (w.description || '') + '</td>' +
-          '<td>' + (w.startDate || '') + '</td>' +
-          '<td>' + (w.endDate || '') + '</td>' +
-          '<td>' + statusBadge(w.status) + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cn-empty">لا توجد أوامر عمل</td></tr>'; return; }
+      items.forEach(w => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(w.id) + cnCell(cnProjectLabel(w.projectId)) + cnCell(w.title || w.description) +
+        cnCell(w.scheduledStart) + cnCell(w.scheduledEnd) + '<td>' + statusBadge(w.status) + '</td><td>—</td></tr>'));
     }
-
     function renderMaterials(items) {
       const tb = document.getElementById('tbodyMaterials');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cn-empty"><span class="cn-empty-icon">🧱</span>لا توجد مواد</td></tr>'; return; }
-      items.forEach(m => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (m.name || '') + '</td>' +
-          '<td>' + (m.category || '') + '</td>' +
-          '<td>' + (m.unit || '') + '</td>' +
-          '<td>' + (Number(m.quantityAvailable || 0)).toFixed(2) + '</td>' +
-          '<td>' + (Number(m.unitPrice || 0)).toFixed(2) + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cn-empty">لا توجد مواد</td></tr>'; return; }
+      items.forEach(m => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(m.name) + cnCell(m.sku) + cnCell(m.unit) + cnCell(cnMoney(m.stockQty)) +
+        cnCell(cnMoney(m.unitPrice)) + '<td>—</td></tr>'));
     }
-
     function renderSuppliers(items) {
       const tb = document.getElementById('tbodySuppliers');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cn-empty"><span class="cn-empty-icon">🚚</span>لا توجد موردون</td></tr>'; return; }
-      items.forEach(s => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (s.name || '') + '</td>' +
-          '<td>' + (s.contactPerson || '') + '</td>' +
-          '<td>' + (s.phone || '') + '</td>' +
-          '<td>' + (s.email || '') + '</td>' +
-          '<td>' + (s.rating || 0) + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cn-empty">لا يوجد موردون</td></tr>'; return; }
+      items.forEach(s => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(s.name) + cnCell(s.contactPerson) + cnCell(s.phone) + cnCell(s.email) + cnCell(s.trade) + '<td>—</td></tr>'));
     }
-
     function renderStages(items) {
       const tb = document.getElementById('tbodyStages');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cn-empty"><span class="cn-empty-icon">🔢</span>لا توجد مراحل</td></tr>'; return; }
-      items.forEach(s => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (s.name || '') + '</td>' +
-          '<td>' + (s.projectId || '') + '</td>' +
-          '<td>' + (s.startDate || '') + '</td>' +
-          '<td>' + (s.endDate || '') + '</td>' +
-          '<td>' + (Number(s.progress || 0)).toFixed(0) + '%</td>' +
-          '<td>' + statusBadge(s.status) + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cn-empty">لا توجد مراحل</td></tr>'; return; }
+      items.forEach(s => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(s.name) + cnCell(cnProjectLabel(s.projectId)) + cnCell(s.startDate) + cnCell(s.endDate) +
+        cnCell(cnMoney(s.progressPercent) + '%') + '<td>' + statusBadge(s.status) + '</td><td>—</td></tr>'));
     }
-
     function renderExpenses(items) {
       const tb = document.getElementById('tbodyExpenses');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cn-empty"><span class="cn-empty-icon">🧾</span>لا توجد مصروفات</td></tr>'; return; }
-      items.forEach(e => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (e.projectId || '') + '</td>' +
-          '<td>' + (e.type || '') + '</td>' +
-          '<td>' + (Number(e.amount || 0)).toFixed(2) + '</td>' +
-          '<td>' + (e.description || '') + '</td>' +
-          '<td>' + (e.date || '') + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تعديل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cn-empty">لا توجد مصروفات</td></tr>'; return; }
+      items.forEach(e => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(cnProjectLabel(e.projectId)) + cnCell(e.type) + cnCell(cnMoney(e.amount)) +
+        cnCell(e.description) + cnCell(e.date) + '<td>—</td></tr>'));
     }
-
     function renderPayments(items) {
       const tb = document.getElementById('tbodyPayments');
-      tb.innerHTML = '';
-      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cn-empty"><span class="cn-empty-icon">💳</span>لا توجد مدفوعات</td></tr>'; return; }
-      items.forEach(p => {
-        tb.innerHTML += '<tr>' +
-          '<td>' + (p.party || '') + '</td>' +
-          '<td>' + (p.type || '') + '</td>' +
-          '<td>' + (Number(p.amount || 0)).toFixed(2) + '</td>' +
-          '<td>' + (p.method || '') + '</td>' +
-          '<td>' + (p.reference || '') + '</td>' +
-          '<td>' + (p.createdAt || '') + '</td>' +
-          '<td><button class="cn-btn cn-btn-ghost cn-btn-sm">تفاصيل</button></td>' +
-          '</tr>';
-      });
+      tb.replaceChildren();
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cn-empty">لا توجد مدفوعات</td></tr>'; return; }
+      items.forEach(p => tb.insertAdjacentHTML('beforeend', '<tr>' +
+        cnCell(cnCustomerLabel(p.customerId)) + cnCell(p.type) + cnCell(cnMoney(p.amount)) +
+        cnCell(p.method) + cnCell(p.reference) + cnCell(p.createdAt) + '<td>—</td></tr>'));
+    }
+    async function cnOpenProjectModal() {
+      cnSetModal('مشروع جديد', [
+        '<div class="cn-form-group"><label class="cn-form-label">اسم المشروع</label><input class="cn-form-input" id="fName" maxlength="180" required></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">العميل</label><select class="cn-form-input" id="fCustomerId" required></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">الموقع</label><input class="cn-form-input" id="fLocation"></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">البداية</label><input class="cn-form-input" id="fStartDate" type="date" required></div><div class="cn-form-col"><label class="cn-form-label">النهاية</label><input class="cn-form-input" id="fEndDate" type="date"></div></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">الميزانية</label><input class="cn-form-input" id="fBudget" type="number" min="0" step="0.01"></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">الوصف</label><textarea class="cn-form-input" id="fDescription"></textarea></div>'
+      ].join(''));
+      try { cnPopulateSelect('fCustomerId', await cnLoadCustomers(), c => c.name + (c.phone ? ' · ' + c.phone : ''), 'اختر العميل'); }
+      catch (e) { cnShowAlert('تعذر تحميل العملاء: ' + e.message); }
+      cnSubmit(async () => cnApi('/projects', 'POST', {
+        name: cnValue('fName').trim(), customerId: cnValue('fCustomerId'),
+        location: cnValue('fLocation').trim(), startDate: cnValue('fStartDate'),
+        endDate: cnValue('fEndDate') || null, budgetAmount: Number(cnValue('fBudget') || 0),
+        description: cnValue('fDescription').trim()
+      }), 'تمت إضافة المشروع بنجاح');
     }
 
-    function cnOpenProjectModal() {
-      document.getElementById('cnModalTitle').textContent = 'مشروع جديد';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">اسم المشروع</label><input class="cn-form-input" id="fName" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">العميل</label><input class="cn-form-input" id="fClient" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">الموقع</label><input class="cn-form-input" id="fLocation"></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">تاريخ البداية</label><input class="cn-form-input" id="fStartDate" type="datetime-local"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">تاريخ النهاية المتوقع</label><input class="cn-form-input" id="fEndDate" type="datetime-local"></div></div>
-        </div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الميزانية</label><input class="cn-form-input" id="fBudget" type="number" step="0.01"></div></div>
-        </div>
-        <div class="cn-form-group"><label class="cn-form-label">وصف المشروع</label><textarea class="cn-form-input" id="fDescription"></textarea></div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/projects', 'POST', {
-            name: document.getElementById('fName').value,
-            client: document.getElementById('fClient').value,
-            location: document.getElementById('fLocation').value,
-            startDate: document.getElementById('fStartDate').value,
-            endDate: document.getElementById('fEndDate').value,
-            budget: document.getElementById('fBudget').value,
-            description: document.getElementById('fDescription').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تمت إضافة المشروع بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
+    async function cnOpenBoqModal() {
+      cnSetModal('بند كميات جديد', [
+        '<div class="cn-form-group"><label class="cn-form-label">المشروع</label><select class="cn-form-input" id="fProjectId" required></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">رقم البند</label><input class="cn-form-input" id="fItemCode" maxlength="80"></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">الوصف</label><input class="cn-form-input" id="fDescription" required></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">الوحدة</label><input class="cn-form-input" id="fUnit" required></div><div class="cn-form-col"><label class="cn-form-label">الكمية</label><input class="cn-form-input" id="fQuantity" type="number" min="0.0001" step="0.0001" required></div></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">سعر الوحدة</label><input class="cn-form-input" id="fUnitPrice" type="number" min="0" step="0.01" required></div>'
+      ].join(''));
+      try { cnPopulateSelect('fProjectId', await cnLoadProjects(), p => p.name || p.id, 'اختر المشروع'); }
+      catch (e) { cnShowAlert('تعذر تحميل المشاريع: ' + e.message); }
+      cnSubmit(async () => cnApi('/boq', 'POST', {
+        projectId: cnValue('fProjectId'), itemCode: cnValue('fItemCode').trim(),
+        description: cnValue('fDescription').trim(), unit: cnValue('fUnit').trim(),
+        quantity: Number(cnValue('fQuantity')), unitPrice: Number(cnValue('fUnitPrice'))
+      }), 'تمت إضافة بند الكميات بنجاح');
     }
 
-    function cnOpenBoqModal() {
-      document.getElementById('cnModalTitle').textContent = 'بند كميات جديد';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">رقم البند</label><input class="cn-form-input" id="fItemCode" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">الوصف</label><input class="cn-form-input" id="fDescription" required></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الوحدة</label><input class="cn-form-input" id="fUnit" required></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الكمية</label><input class="cn-form-input" id="fQuantity" type="number" step="0.01" required></div></div>
-        </div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">سعر الوحدة</label><input class="cn-form-input" id="fUnitPrice" type="number" step="0.01"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">المشروع</label><input class="cn-form-input" id="fProjectId"></div></div>
-        </div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/boq', 'POST', {
-            itemCode: document.getElementById('fItemCode').value,
-            description: document.getElementById('fDescription').value,
-            unit: document.getElementById('fUnit').value,
-            quantity: document.getElementById('fQuantity').value,
-            unitPrice: document.getElementById('fUnitPrice').value,
-            projectId: document.getElementById('fProjectId').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تمت إضافة بند الكميات بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
-    }
-
-    function cnOpenWorkOrderModal() {
-      document.getElementById('cnModalTitle').textContent = 'أمر عمل جديد';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">المشروع</label><input class="cn-form-input" id="fProjectId" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">الوصف</label><textarea class="cn-form-input" id="fDescription" required></textarea></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">تاريخ البداية</label><input class="cn-form-input" id="fStartDate" type="datetime-local"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">تاريخ الانتهاء</label><input class="cn-form-input" id="fEndDate" type="datetime-local"></div></div>
-        </div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/work_orders', 'POST', {
-            projectId: document.getElementById('fProjectId').value,
-            description: document.getElementById('fDescription').value,
-            startDate: document.getElementById('fStartDate').value,
-            endDate: document.getElementById('fEndDate').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تم إنشاء أمر العمل بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
+    async function cnOpenWorkOrderModal() {
+      cnSetModal('أمر عمل جديد', [
+        '<div class="cn-form-group"><label class="cn-form-label">المشروع</label><select class="cn-form-input" id="fProjectId" required></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">عنوان أمر العمل</label><input class="cn-form-input" id="fTitle" required></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">وصف الأعمال</label><textarea class="cn-form-input" id="fDescription"></textarea></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">بداية مجدولة</label><input class="cn-form-input" id="fStartDate" type="date"></div><div class="cn-form-col"><label class="cn-form-label">نهاية مجدولة</label><input class="cn-form-input" id="fEndDate" type="date"></div></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">التكلفة التقديرية</label><input class="cn-form-input" id="fEstimatedCost" type="number" min="0" step="0.01"></div>'
+      ].join(''));
+      try { cnPopulateSelect('fProjectId', await cnLoadProjects(), p => p.name || p.id, 'اختر المشروع'); }
+      catch (e) { cnShowAlert('تعذر تحميل المشاريع: ' + e.message); }
+      cnSubmit(async () => cnApi('/work_orders', 'POST', {
+        projectId: cnValue('fProjectId'), title: cnValue('fTitle').trim(),
+        description: cnValue('fDescription').trim(), scheduledStart: cnValue('fStartDate') || null,
+        scheduledEnd: cnValue('fEndDate') || null, estimatedCost: Number(cnValue('fEstimatedCost') || 0)
+      }), 'تم إنشاء أمر العمل بنجاح');
     }
 
     function cnOpenMaterialModal() {
-      document.getElementById('cnModalTitle').textContent = 'مادة جديدة';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">اسم المادة</label><input class="cn-form-input" id="fName" required></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الفئة</label><input class="cn-form-input" id="fCategory"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الوحدة</label><input class="cn-form-input" id="fUnit" required></div></div>
-        </div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الكمية المتاحة</label><input class="cn-form-input" id="fQuantityAvailable" type="number" step="0.01"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">سعر الوحدة</label><input class="cn-form-input" id="fUnitPrice" type="number" step="0.01"></div></div>
-        </div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/materials', 'POST', {
-            name: document.getElementById('fName').value,
-            category: document.getElementById('fCategory').value,
-            unit: document.getElementById('fUnit').value,
-            quantityAvailable: document.getElementById('fQuantityAvailable').value,
-            unitPrice: document.getElementById('fUnitPrice').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تمت إضافة المادة بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
+      cnSetModal('مادة جديدة', [
+        '<div class="cn-form-group"><label class="cn-form-label">اسم المادة</label><input class="cn-form-input" id="fName" required></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">كود الصنف</label><input class="cn-form-input" id="fSku"></div><div class="cn-form-col"><label class="cn-form-label">الوحدة</label><input class="cn-form-input" id="fUnit" required></div></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">الكمية المتاحة</label><input class="cn-form-input" id="fStockQty" type="number" min="0" step="0.0001"></div><div class="cn-form-col"><label class="cn-form-label">سعر الوحدة</label><input class="cn-form-input" id="fUnitPrice" type="number" min="0" step="0.01"></div></div>'
+      ].join(''));
+      cnSubmit(async () => cnApi('/materials', 'POST', {
+        name: cnValue('fName').trim(), sku: cnValue('fSku').trim(), unit: cnValue('fUnit').trim(),
+        stockQty: Number(cnValue('fStockQty') || 0), unitPrice: Number(cnValue('fUnitPrice') || 0)
+      }), 'تمت إضافة المادة بنجاح');
     }
 
     function cnOpenSupplierModal() {
-      document.getElementById('cnModalTitle').textContent = 'مورد جديد';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">اسم المورد</label><input class="cn-form-input" id="fName" required></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الشخص المسؤول</label><input class="cn-form-input" id="fContactPerson"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">الهاتف</label><input class="cn-form-input" id="fPhone"></div></div>
-        </div>
-        <div class="cn-form-group"><label class="cn-form-label">البريد الإلكتروني</label><input class="cn-form-input" id="fEmail" type="email"></div>
-        <div class="cn-form-group"><label class="cn-form-label">التقييم</label><input class="cn-form-input" id="fRating" type="number" step="0.1" min="0" max="5"></div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/suppliers', 'POST', {
-            name: document.getElementById('fName').value,
-            contactPerson: document.getElementById('fContactPerson').value,
-            phone: document.getElementById('fPhone').value,
-            email: document.getElementById('fEmail').value,
-            rating: document.getElementById('fRating').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تمت إضافة المورد بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
+      cnSetModal('مورد جديد', [
+        '<div class="cn-form-group"><label class="cn-form-label">اسم المورد</label><input class="cn-form-input" id="fName" required></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">الشخص المسؤول</label><input class="cn-form-input" id="fContactPerson"></div><div class="cn-form-col"><label class="cn-form-label">الهاتف</label><input class="cn-form-input" id="fPhone" type="tel" required></div></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">البريد الإلكتروني</label><input class="cn-form-input" id="fEmail" type="email"></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">التخصص</label><input class="cn-form-input" id="fTrade"></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">العنوان</label><input class="cn-form-input" id="fAddress"></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">الرقم الضريبي</label><input class="cn-form-input" id="fTaxId"></div>'
+      ].join(''));
+      cnSubmit(async () => cnApi('/suppliers', 'POST', {
+        name: cnValue('fName').trim(), contactPerson: cnValue('fContactPerson').trim(),
+        phone: cnValue('fPhone').trim(), email: cnValue('fEmail').trim(),
+        trade: cnValue('fTrade').trim(), address: cnValue('fAddress').trim(), taxId: cnValue('fTaxId').trim()
+      }), 'تمت إضافة المورد بنجاح');
+    }
+
+    async function cnOpenStageModal() {
+      cnSetModal('مرحلة جديدة', [
+        '<div class="cn-form-group"><label class="cn-form-label">اسم المرحلة</label><input class="cn-form-input" id="fName" required></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">المشروع</label><select class="cn-form-input" id="fProjectId" required></select></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">تاريخ البداية</label><input class="cn-form-input" id="fStartDate" type="date"></div><div class="cn-form-col"><label class="cn-form-label">تاريخ النهاية</label><input class="cn-form-input" id="fEndDate" type="date"></div></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">ترتيب المرحلة</label><input class="cn-form-input" id="fOrder" type="number" min="0" step="1"></div><div class="cn-form-col"><label class="cn-form-label">ميزانية المرحلة</label><input class="cn-form-input" id="fBudgetAmount" type="number" min="0" step="0.01"></div></div>'
+      ].join(''));
+      try { cnPopulateSelect('fProjectId', await cnLoadProjects(), p => p.name || p.id, 'اختر المشروع'); }
+      catch (e) { cnShowAlert('تعذر تحميل المشاريع: ' + e.message); }
+      cnSubmit(async () => cnApi('/stages', 'POST', {
+        name: cnValue('fName').trim(), projectId: cnValue('fProjectId'),
+        startDate: cnValue('fStartDate') || null, endDate: cnValue('fEndDate') || null,
+        order: Number(cnValue('fOrder') || 0), budgetAmount: Number(cnValue('fBudgetAmount') || 0)
+      }), 'تمت إضافة المرحلة بنجاح');
+    }
+
+    async function cnOpenExpenseModal() {
+      cnSetModal('مصروف جديد', [
+        '<div class="cn-form-group"><label class="cn-form-label">المشروع (اختياري)</label><select class="cn-form-input" id="fProjectId"></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">المورد (اختياري)</label><select class="cn-form-input" id="fSupplierId"></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">نوع المصروف</label><input class="cn-form-input" id="fType" required></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">المبلغ</label><input class="cn-form-input" id="fAmount" type="number" min="0.01" step="0.01" required></div><div class="cn-form-col"><label class="cn-form-label">التاريخ</label><input class="cn-form-input" id="fDate" type="date"></div></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">الوصف</label><textarea class="cn-form-input" id="fDescription"></textarea></div>'
+      ].join(''));
+      try {
+        const [projects, suppliers] = await Promise.all([cnLoadProjects(), cnLoadSuppliers()]);
+        cnPopulateSelect('fProjectId', projects, p => p.name || p.id, 'بدون مشروع');
+        cnPopulateSelect('fSupplierId', suppliers, p => p.name || p.id, 'بدون مورد');
+      } catch (e) { cnShowAlert('تعذر تحميل القوائم: ' + e.message); }
+      cnSubmit(async () => cnApi('/expenses', 'POST', {
+        projectId: cnValue('fProjectId') || null, supplierId: cnValue('fSupplierId') || null,
+        type: cnValue('fType').trim(), amount: Number(cnValue('fAmount')),
+        description: cnValue('fDescription').trim(), date: cnValue('fDate') || new Date().toISOString()
+      }), 'تم تسجيل المصروف بنجاح');
+    }
+
+    async function cnOpenPaymentModal() {
+      cnSetModal('دفعة جديدة', [
+        '<div class="cn-form-group"><label class="cn-form-label">العميل (اختياري)</label><select class="cn-form-input" id="fCustomerId"></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">المشروع (اختياري)</label><select class="cn-form-input" id="fProjectId"></select></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">نوع الدفعة</label><select class="cn-form-input" id="fPaymentType" required><option value="advance">دفعة مقدمة</option><option value="progress">دفعة مستخلص</option><option value="retention">مستحق محتجز</option><option value="final">دفعة نهائية</option><option value="refund">رد مبلغ</option></select></div>',
+        '<div class="cn-form-row"><div class="cn-form-col"><label class="cn-form-label">المبلغ</label><input class="cn-form-input" id="fAmount" type="number" min="0.01" step="0.01" required></div><div class="cn-form-col"><label class="cn-form-label">طريقة الدفع</label><select class="cn-form-input" id="fMethod" required><option value="cash">نقداً</option><option value="card">بطاقة</option><option value="bank">تحويل بنكي</option></select></div></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">المرجع</label><input class="cn-form-input" id="fReference"></div>',
+        '<div class="cn-form-group"><label class="cn-form-label">البيان</label><textarea class="cn-form-input" id="fDescription"></textarea></div>'
+      ].join(''));
+      try {
+        const [customers, projects] = await Promise.all([cnLoadCustomers(), cnLoadProjects()]);
+        cnPopulateSelect('fCustomerId', customers, c => c.name + (c.phone ? ' · ' + c.phone : ''), 'عميل عام');
+        cnPopulateSelect('fProjectId', projects, p => p.name || p.id, 'بدون مشروع');
+      } catch (e) { cnShowAlert('تعذر تحميل القوائم: ' + e.message); }
+      cnSubmit(async () => cnApi('/payments', 'POST', {
+        customerId: cnValue('fCustomerId') || null, projectId: cnValue('fProjectId') || null,
+        type: cnValue('fPaymentType'), amount: Number(cnValue('fAmount')), method: cnValue('fMethod'),
+        reference: cnValue('fReference').trim(), description: cnValue('fDescription').trim()
+      }), 'تم تسجيل الدفعة بنجاح');
+    }
+
+    function cnSetModal(title, fields) {
+      document.getElementById('cnModalTitle').textContent = title;
+      document.getElementById('cnModalForm').innerHTML = fields;
       document.getElementById('cnModalOverlay').style.display = 'flex';
     }
 
-    function cnOpenStageModal() {
-      document.getElementById('cnModalTitle').textContent = 'مرحلة جديدة';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">اسم المرحلة</label><input class="cn-form-input" id="fName" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">المشروع</label><input class="cn-form-input" id="fProjectId" required></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">تاريخ البداية</label><input class="cn-form-input" id="fStartDate" type="datetime-local"></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">تاريخ الانتهاء</label><input class="cn-form-input" id="fEndDate" type="datetime-local"></div></div>
-        </div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">نسبة الإنجاز</label><input class="cn-form-input" id="fProgress" type="number" min="0" max="100"></div></div>
-        </div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/stages', 'POST', {
-            name: document.getElementById('fName').value,
-            projectId: document.getElementById('fProjectId').value,
-            startDate: document.getElementById('fStartDate').value,
-            endDate: document.getElementById('fEndDate').value,
-            progress: document.getElementById('fProgress').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تمت إضافة المرحلة بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
+    function cnValue(id) {
+      const el = document.getElementById(id);
+      return el ? el.value : '';
     }
 
-    function cnOpenExpenseModal() {
-      document.getElementById('cnModalTitle').textContent = 'مصروف جديد';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">المشروع</label><input class="cn-form-input" id="fProjectId" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">النوع</label><input class="cn-form-input" id="fType" required></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">المبلغ</label><input class="cn-form-input" id="fAmount" type="number" step="0.01" required></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">التاريخ</label><input class="cn-form-input" id="fDate" type="datetime-local"></div></div>
-        </div>
-        <div class="cn-form-group"><label class="cn-form-label">الوصف</label><textarea class="cn-form-input" id="fDescription"></textarea></div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
+    function cnSubmit(handler, successMessage) {
+      const form = document.getElementById('cnModalForm');
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (form.dataset.submitting === 'true') return;
+        form.dataset.submitting = 'true';
+        const button = document.querySelector('.cn-modal-actions button[form="cnModalForm"]');
+        if (button) { button.disabled = true; button.textContent = 'جاري الحفظ...'; }
         try {
-          await cnApi('/expenses', 'POST', {
-            projectId: document.getElementById('fProjectId').value,
-            type: document.getElementById('fType').value,
-            amount: document.getElementById('fAmount').value,
-            description: document.getElementById('fDescription').value,
-            date: document.getElementById('fDate').value
-          });
+          await handler();
           cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تم تسجيل المصروف بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
+          await cnLoadData(currentTab);
+          cnShowAlert(successMessage, 'success');
+        } catch (e) { cnShowAlert(e.message); }
+        finally {
+          form.dataset.submitting = 'false';
+          if (button) { button.disabled = false; button.textContent = 'حفظ'; }
+        }
       };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
     }
-
-    function cnOpenPaymentModal() {
-      document.getElementById('cnModalTitle').textContent = 'دفعة جديدة';
-      document.getElementById('cnModalForm').innerHTML = `
-        <div class="cn-form-group"><label class="cn-form-label">الطرف (عميل / مورد)</label><input class="cn-form-input" id="fParty" required></div>
-        <div class="cn-form-group"><label class="cn-form-label">النوع</label><select class="cn-form-input" id="fPaymentType" required>
-          <option value="receipt">إيصال</option>
-          <option value="payment">دفعة</option>
-        </select></div>
-        <div class="cn-form-row">
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">المبلغ</label><input class="cn-form-input" id="fAmount" type="number" step="0.01" required></div></div>
-          <div class="cn-form-col"><div class="cn-form-group"><label class="cn-form-label">طريقة الدفع</label><select class="cn-form-input" id="fMethod" required>
-            <option value="cash">نقداً</option>
-            <option value="card">بطاقة</option>
-            <option value="bank">تحويل بنكي</option>
-          </select></div></div>
-        </div>
-        <div class="cn-form-group"><label class="cn-form-label">المرجع</label><input class="cn-form-input" id="fReference"></div>
-      `;
-      document.getElementById('cnModalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        try {
-          await cnApi('/payments', 'POST', {
-            party: document.getElementById('fParty').value,
-            type: document.getElementById('fPaymentType').value,
-            amount: document.getElementById('fAmount').value,
-            method: document.getElementById('fMethod').value,
-            reference: document.getElementById('fReference').value
-          });
-          cnCloseModal();
-          cnLoadData(currentTab);
-          cnShowAlert('تم تسجيل الدفعة بنجاح', 'success');
-        } catch (err) { cnShowAlert(err.message); }
-      };
-      document.getElementById('cnModalOverlay').style.display = 'flex';
-    }
-
     function cnCloseModal() {
       document.getElementById('cnModalOverlay').style.display = 'none';
     }
 
     cnLoadData('projects');
 
-    // Global duplicate submission prevention
-    document.addEventListener('submit', function(e) {
-      const form = e.target;
-      if (!form || !form.classList.contains('cn-submit-locked')) return;
-      if (form.dataset.submitting === 'true') { e.preventDefault(); return false; }
-      form.dataset.submitting = 'true';
-      const btn = form.querySelector('button[type=submit]');
-      if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
-      const originalHandler = form.onsubmit;
-      if (originalHandler) {
-        Promise.resolve(originalHandler.call(form, e)).finally(() => {
-          form.dataset.submitting = 'false';
-          if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; }
-        });
-      }
-    });
   </script>
 </body>
 </html>

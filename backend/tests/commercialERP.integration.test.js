@@ -17,6 +17,13 @@ beforeAll(async () => {
   server = await startServer(dataDir);
   companyId = 'corp-commercial';
   seed(dataDir, 'companies', { companies: [{ id: companyId, name: 'Commercial Test Co', code: 'CC', active: true }] });
+  seed(dataDir, 'customers', { customers: [{
+    id: 'cust-contracting-001',
+    name: 'Contracting Test Client',
+    phone: '0500000042',
+    tenantId: companyId,
+    createdAt: new Date().toISOString()
+  }] });
   await createUser(server.app, {
     username: 'commercial-owner',
     password: 'Commercial#1234',

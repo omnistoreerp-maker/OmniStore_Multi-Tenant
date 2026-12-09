@@ -45,7 +45,8 @@ async function createProject(req, res) {
       return error(res, 'name, customerId, and startDate are required', 400);
     }
     try {
-      await customersService.getById(customerId);
+      const customer = await customersService.getById(customerId);
+      if (!customer) return error(res, 'Customer not found', 404);
     } catch (_) {
       return error(res, 'Customer not found', 404);
     }
@@ -224,6 +225,10 @@ async function createWorkOrder(req, res) {
     }
     const project = await fileStore.get(`${STORE}/projects`, tenantId, projectId);
     if (!project) return error(res, 'Project not found', 404);
+    if (stageId) {
+      const stage = await fileStore.get(STORE + '/stages', tenantId, stageId);
+      if (!stage || stage.projectId !== projectId) return error(res, 'Stage not found for this project', 404);
+    }
     const payload = {
       id: `con-wo-${Date.now()}`,
       projectId,
@@ -431,19 +436,21 @@ async function createExpense(req, res) {
   try {
     const tenantId = _tenantId(req);
     const { projectId, stageId, supplierId, type, amount, description, date, receiptRef } = req.body;
-    if (!type || !amount) {
+    if (!type || amount === undefined || amount === null || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
       return error(res, 'type and amount are required', 400);
     }
     if (projectId) {
       const project = await fileStore.get(`${STORE}/projects`, tenantId, projectId);
       if (!project) return error(res, 'Project not found', 404);
     }
-    if (supplierId) {
-      try {
-        await suppliersService.getById(supplierId);
-      } catch (_) {
-        return error(res, 'Supplier not found', 404);
-      }
+    if (stageId) {
+      const stage = await fileStore.get(STORE + '/stages', tenantId, stageId);
+      if (!stage || !projectId || stage.projectId !== projectId) return error(res, 'Stage not found for this project', 404);
+    }    if (supplierId) {
+      // Contracting owns its supplier records in this tenant-scoped store.
+      // Do not resolve a contracting ID against the separate supplier service.
+      const supplier = await fileStore.get('contracting/suppliers', tenantId, supplierId);
+      if (!supplier) return error(res, 'Supplier not found', 404);
     }
     const payload = {
       id: `con-exp-${Date.now()}`,
@@ -535,7 +542,7 @@ async function createPayment(req, res) {
   try {
     const tenantId = _tenantId(req);
     const { projectId, customerId, amount, type, method, description, reference, invoiceNumber } = req.body;
-    if (!amount || !type || !method) {
+    if (amount === undefined || amount === null || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || !type || !method) {
       return error(res, 'amount, type, and method are required', 400);
     }
     if (!PAYMENT_TYPES.includes(type)) {
@@ -545,7 +552,14 @@ async function createPayment(req, res) {
       const project = await fileStore.get(`${STORE}/projects`, tenantId, projectId);
       if (!project) return error(res, 'Project not found', 404);
     }
-    const payload = {
+    if (customerId) {
+      try {
+        const customer = await customersService.getById(customerId);
+        if (!customer) return error(res, 'Customer not found', 404);
+      } catch (_) {
+        return error(res, 'Customer not found', 404);
+      }
+    }    const payload = {
       id: `con-pay-${Date.now()}`,
       projectId: projectId || null,
       customerId: customerId || null,

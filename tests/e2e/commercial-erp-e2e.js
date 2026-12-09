@@ -32,6 +32,15 @@
   process.env.ENABLE_MULTI_COMPANY_LOGIN = 'true';
   process.env.ENABLE_TENANT_CARRY = 'true';
   process.env.CORS_ORIGINS = 'http://127.0.0.1:' + PORT;
+  fs.writeFileSync(path.join(tmp, 'customers.json'), JSON.stringify({
+    customers: [{
+      id: 'cust-001',
+      name: 'Commercial E2E Customer',
+      phone: '0500000042',
+      tenantId: 'tenant-comm-a',
+      createdAt: new Date().toISOString()
+    }]
+  }, null, 2));
   delete process.env.RATE_LIMIT_MAX;
 
   const app = require(path.join(ROOT, 'backend', 'server.js'));
@@ -55,6 +64,7 @@
     permissions: ['car_rental.view', 'car_rental.create', 'car_rental.edit', 'car_rental.delete',
       'tourism.view', 'tourism.create', 'tourism.edit', 'tourism.delete',
       'contracting.view', 'contracting.create', 'contracting.edit', 'contracting.delete',
+      'customers.view',
       'retail.products.view', 'retail.products.create', 'retail.products.edit', 'retail.products.delete']
   });
   const tokenA = jwt.signAccessToken({
@@ -101,6 +111,24 @@
 
   // ---- Serve frontend ----
   const server = http.createServer((req, res) => {
+    if (req.url.startsWith('/api/v1/')) {
+      const upstream = http.request({
+        hostname: '127.0.0.1',
+        port: BACKEND_PORT,
+        path: req.url,
+        method: req.method,
+        headers: { ...req.headers, host: '127.0.0.1:' + BACKEND_PORT }
+      }, (upstreamRes) => {
+        res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers);
+        upstreamRes.pipe(res);
+      });
+      upstream.on('error', (error) => {
+        if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: 'E2E API proxy failed: ' + error.message }));
+      });
+      req.pipe(upstream);
+      return;
+    }
     let p = decodeURIComponent(req.url.split('?')[0]);
     if (p === '/') p = '/index.html';
     const file = path.join(ROOT, p);
@@ -292,6 +320,176 @@
     }
   }
 
+  // ---- Contracting real UI -> API -> shared ledgers workflow ----
+  {
+    const caseName = 'Contracting | real browser workflow';
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const pageErrors = [];
+    const apiFailures = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('response', response => {
+      const url = response.url();
+      if (url.includes('/api/v1/') && response.status() >= 400) {
+        apiFailures.push(response.status() + ' ' + url);
+      }
+    });
+    try {
+      await page.context().addCookies([{
+        name: 'access_token',
+        value: tokenA,
+        url: 'http://127.0.0.1:' + PORT,
+        httpOnly: true,
+        sameSite: 'Lax'
+      }]);
+      const response = await page.goto('http://127.0.0.1:' + PORT + '/services/contracting/index.html', {
+        waitUntil: 'load',
+        timeout: 30000
+      });
+      check(caseName + ' - page loads', !!response && response.ok(), response ? 'HTTP ' + response.status() : 'no response');
+      await page.waitForFunction(() => document.getElementById('tbodyProjects') !== null, null, { timeout: 10000 });
+
+      await page.click('#panelProjects .cn-btn-primary');
+      await page.fill('#fName', 'E2E UI Contracting Project');
+      await page.selectOption('#fCustomerId', 'cust-001');
+      await page.fill('#fLocation', 'Riyadh');
+      await page.fill('#fStartDate', '2027-02-01');
+      await page.fill('#fEndDate', '2027-04-30');
+      await page.fill('#fBudget', '250000');
+      await page.fill('#fDescription', 'Full browser acceptance workflow');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyProjects').textContent.includes('E2E UI Contracting Project'), null, { timeout: 15000 });
+      const projectResponse = await httpReq('GET', '/contracting/projects');
+      const projectItems = projectResponse.json && projectResponse.json.data && projectResponse.json.data.items;
+      const project = Array.isArray(projectItems) ? projectItems.find(item => item.name === 'E2E UI Contracting Project') : null;
+      check(caseName + ' - project created and customer linked', !!project && project.customerId === 'cust-001');
+      if (!project) throw new Error('The browser-created project was not persisted.');
+
+      await page.click('#tabBoq');
+      await page.click('#panelBoq .cn-btn-primary');
+      await page.selectOption('#fProjectId', project.id);
+      await page.fill('#fItemCode', 'E2E-BOQ-001');
+      await page.fill('#fDescription', 'Concrete work');
+      await page.fill('#fUnit', 'm3');
+      await page.fill('#fQuantity', '12');
+      await page.fill('#fUnitPrice', '900');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyBoq').textContent.includes('E2E-BOQ-001'), null, { timeout: 15000 });
+      const boqResponse = await httpReq('GET', '/contracting/boq');
+      const boqItems = boqResponse.json && boqResponse.json.data && boqResponse.json.data.items;
+      const boqItem = Array.isArray(boqItems) ? boqItems.find(item => item.itemCode === 'E2E-BOQ-001') : null;
+      check(caseName + ' - BOQ total calculated from quantity and unit price', !!boqItem && Number(boqItem.lineTotal) === 10800);
+
+      await page.click('#tabWorkOrders');
+      await page.click('#panelWorkOrders .cn-btn-primary');
+      await page.selectOption('#fProjectId', project.id);
+      await page.fill('#fTitle', 'E2E foundation work');
+      await page.fill('#fDescription', 'Foundations and concrete');
+      await page.fill('#fStartDate', '2027-02-03');
+      await page.fill('#fEndDate', '2027-02-12');
+      await page.fill('#fEstimatedCost', '15000');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyWorkOrders').textContent.includes('E2E foundation work'), null, { timeout: 15000 });
+      check(caseName + ' - work order created from form', true);
+
+      await page.click('#tabMaterials');
+      await page.click('#panelMaterials .cn-btn-primary');
+      await page.fill('#fName', 'E2E Cement');
+      await page.fill('#fSku', 'E2E-CEM-01');
+      await page.fill('#fUnit', 'bag');
+      await page.fill('#fStockQty', '40');
+      await page.fill('#fUnitPrice', '280');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyMaterials').textContent.includes('E2E-CEM-01'), null, { timeout: 15000 });
+      check(caseName + ' - material created and table refreshed', true);
+
+      await page.click('#tabSuppliers');
+      await page.click('#panelSuppliers .cn-btn-primary');
+      await page.fill('#fName', 'E2E Building Supplier');
+      await page.fill('#fContactPerson', 'E2E Supplier Contact');
+      await page.fill('#fPhone', '0500000091');
+      await page.fill('#fEmail', 'supplier@example.test');
+      await page.fill('#fTrade', 'Building materials');
+      await page.fill('#fAddress', 'Riyadh');
+      await page.fill('#fTaxId', 'E2E-TAX-001');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodySuppliers').textContent.includes('E2E Building Supplier'), null, { timeout: 15000 });
+      const supplierResponse = await httpReq('GET', '/contracting/suppliers');
+      const supplierItems = supplierResponse.json && supplierResponse.json.data && supplierResponse.json.data.items;
+      const supplier = Array.isArray(supplierItems) ? supplierItems.find(item => item.name === 'E2E Building Supplier') : null;
+      check(caseName + ' - supplier created and available for expenses', !!supplier);
+      if (!supplier) throw new Error('The browser-created supplier was not persisted.');
+
+      await page.click('#tabStages');
+      await page.click('#panelStages .cn-btn-primary');
+      await page.fill('#fName', 'E2E concrete stage');
+      await page.selectOption('#fProjectId', project.id);
+      await page.fill('#fStartDate', '2027-02-04');
+      await page.fill('#fEndDate', '2027-02-20');
+      await page.fill('#fOrder', '1');
+      await page.fill('#fBudgetAmount', '80000');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyStages').textContent.includes('E2E concrete stage'), null, { timeout: 15000 });
+      await page.click('#tabTimeline');
+      await page.waitForSelector('#cnGantt svg', { timeout: 10000 });
+      check(caseName + ' - stage visualized on Frappe Gantt timeline', true);
+
+      await page.click('#tabExpenses');
+      await page.click('#panelExpenses .cn-btn-primary');
+      await page.selectOption('#fProjectId', project.id);
+      await page.selectOption('#fSupplierId', supplier.id);
+      await page.fill('#fType', 'Materials');
+      await page.fill('#fAmount', '1200');
+      await page.fill('#fDate', '2027-02-05');
+      await page.fill('#fDescription', 'E2E cement delivery');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyExpenses').textContent.includes('1200'), null, { timeout: 15000 });
+      check(caseName + ' - expense posted and rendered', true);
+
+      await page.click('#tabPayments');
+      await page.click('#panelPayments .cn-btn-primary');
+      await page.selectOption('#fCustomerId', 'cust-001');
+      await page.selectOption('#fProjectId', project.id);
+      await page.selectOption('#fPaymentType', 'advance');
+      await page.fill('#fAmount', '50000');
+      await page.selectOption('#fMethod', 'cash');
+      await page.fill('#fReference', 'E2E-ADV-001');
+      await page.fill('#fDescription', 'Project advance');
+      await page.click('.cn-modal-actions button[form="cnModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyPayments').textContent.includes('50000'), null, { timeout: 15000 });
+      check(caseName + ' - project payment posted and rendered', true);
+
+      const productStore = JSON.parse(fs.readFileSync(path.join(tmp, 'products.json'), 'utf8'));
+      const supplierStore = JSON.parse(fs.readFileSync(path.join(tmp, 'suppliers.json'), 'utf8'));
+      const voucherStore = JSON.parse(fs.readFileSync(path.join(tmp, 'vouchers.json'), 'utf8'));
+      const treasuryStore = JSON.parse(fs.readFileSync(path.join(tmp, 'treasury.json'), 'utf8'));
+      const hasProduct = (productStore.products || []).some(item => item.sku === 'E2E-CEM-01' && item.source === 'contracting');
+      const hasSupplier = (supplierStore.suppliers || []).some(item => item.phone === '0500000091');
+      const financeRows = (voucherStore.vouchers || []).filter(item =>
+        String(item.sourceRef || '').startsWith('contracting_expense:') ||
+        String(item.sourceRef || '').startsWith('contracting_payment:')
+      );
+      const balanced = financeRows.length >= 2 && financeRows.every(item =>
+        item.status === 'posted' && Number(item.totalDebit) === Number(item.totalCredit)
+      );
+      const treasuryRows = treasuryStore.entries || [];
+      check(caseName + ' - shared inventory/supplier/accounting/treasury updates', hasProduct && hasSupplier && balanced && treasuryRows.length >= 2);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.click('#tabTimeline');
+      const noHorizontalOverflow = await page.evaluate(() =>
+        document.documentElement.scrollWidth <= window.innerWidth
+      );
+      check(caseName + ' - RTL mobile viewport has no document overflow', noHorizontalOverflow);
+      fs.mkdirSync(path.join(SCREENSHOT_DIR, 'contracting', 'mobile', 'rtl'), { recursive: true });
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'contracting', 'mobile', 'rtl', 'dashboard.png'), fullPage: true });
+      check(caseName + ' - zero page errors', pageErrors.length === 0, pageErrors.join('; '));
+      check(caseName + ' - no failed API responses', apiFailures.length === 0, apiFailures.join('; '));
+    } catch (error) {
+      check(caseName, false, error.message);
+    } finally {
+      await page.close();
+    }
+  }
   // ---- Tenant isolation (tenant B cannot see tenant A data) ----
   for (const ws of workspaces.slice(0, 3)) {
     const caseName = `${ws.label} | tenant isolation`;
