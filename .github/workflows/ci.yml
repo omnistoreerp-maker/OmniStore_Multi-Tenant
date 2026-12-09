@@ -45,9 +45,9 @@ jobs:
         run: npm run test:edu
 
       # Dedicated Car Rental persistence and API contract tests.
-      # Runs natively with Node (no Jest), fails the build on any check failure.
+      # Runs as part of the Jest suite; fails the build on any check failure.
       - name: Car Rental dedicated tests (persistence, isolation, pricing, routes)
-        run: DIGITRONICS_DATA_DIR=$(mktemp -d) node tests/carRental.dedicated.test.js
+        run: npm test -- tests/carRental.dedicated.test.js
 
       - name: Unit tests (fail on failure)
         run: npm test
