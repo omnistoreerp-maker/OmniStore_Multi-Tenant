@@ -300,7 +300,6 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: var(--omni-nav-width);
     transform: none;
     z-index: 1000;
     box-shadow: var(--omni-shadow);
