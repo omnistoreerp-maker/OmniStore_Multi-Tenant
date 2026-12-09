@@ -147,7 +147,10 @@ const fileStore = {
         result = record;
       }
       const persisted = this._persistStore(name, store);
-      if (!persisted) return false;
+      if (!persisted) {
+        _cache.delete(name);
+        return false;
+      }
       return result;
     }
     // Legacy mode: write(name, data)
