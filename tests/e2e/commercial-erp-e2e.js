@@ -215,6 +215,83 @@
     }
   }
 
+  // ---- Car Rental real UI -> API workflow ----
+  {
+    const caseName = 'Car Rental | real browser workflow';
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    try {
+      await page.addInitScript((params) => {
+        localStorage.setItem('esoBackendRuntimeConfig', JSON.stringify({ enabled: true, apiBaseUrl: params.apiBase }));
+        localStorage.setItem('access_token', params.token);
+      }, { apiBase, token: tokenA });
+
+      const response = await page.goto('http://127.0.0.1:' + PORT + '/services/car-rental/index.html', {
+        waitUntil: 'load',
+        timeout: 30000
+      });
+      check(caseName + ' - page loads', !!response && response.ok(), response ? 'HTTP ' + response.status() : 'no response');
+
+      const logoVisible = await page.locator('.cr-brand-logo').evaluate(img => img.complete && img.naturalWidth > 0);
+      check(caseName + ' - official OmniStore logo loads', logoVisible);
+
+      await page.waitForFunction(() => {
+        const table = document.getElementById('tbodyVehicles');
+        return table && table.textContent.includes('E2E-VIN-001');
+      }, null, { timeout: 15000 });
+      check(caseName + ' - vehicle list renders API data', true);
+
+      await page.click('#tabCustomers');
+      await page.click('#panelCustomers button[onclick="crOpenCustomerModal()"]');
+      await page.fill('#fName', 'E2E UI Customer');
+      await page.fill('#fPhone', '0500000088');
+      await page.fill('#fDriverLicense', 'E2E-UI-LIC-001');
+      await page.click('button[form="crModalForm"]');
+      await page.waitForFunction(() => document.getElementById('tbodyCustomers')?.textContent.includes('E2E UI Customer'), {
+        timeout: 15000
+      });
+      check(caseName + ' - customer created through modal and displayed', true);
+
+      const customersResponse = await httpReq('GET', '/car-rental/customers');
+      const customerItems = customersResponse.json && customersResponse.json.data && customersResponse.json.data.items;
+      const customer = Array.isArray(customerItems) ? customerItems.find(item => item.name === 'E2E UI Customer') : null;
+      const vehiclesResponse = await httpReq('GET', '/car-rental/vehicles');
+      const vehicleItems = vehiclesResponse.json && vehiclesResponse.json.data && vehiclesResponse.json.data.items;
+      const vehicle = Array.isArray(vehicleItems) ? vehicleItems.find(item => item.vin === 'E2E-VIN-001') : null;
+      check(caseName + ' - created records are persisted', !!customer && !!vehicle);
+
+      if (customer && vehicle) {
+        await page.click('#tabReservations');
+        await page.click('#panelReservations button[onclick="crOpenReservationModal()"]');
+        await page.fill('#fCustomerId', customer.id);
+        await page.fill('#fVehicleId', vehicle.id);
+        await page.fill('#fPickupDate', '2027-01-10T09:00');
+        await page.fill('#fReturnDate', '2027-01-12T09:00');
+        await page.fill('#fDailyRate', '1');
+        await page.click('button[form="crModalForm"]');
+        await page.waitForFunction((id) => document.getElementById('tbodyReservations')?.textContent.includes(id), customer.id, {
+          timeout: 15000
+        });
+        const reservationsResponse = await httpReq('GET', '/car-rental/reservations');
+        const reservationItems = reservationsResponse.json && reservationsResponse.json.data && reservationsResponse.json.data.items;
+        const reservation = Array.isArray(reservationItems)
+          ? reservationItems.find(item => item.customerId === customer.id && item.vehicleId === vehicle.id)
+          : null;
+        check(
+          caseName + ' - client-supplied price ignored; trusted backend price persisted',
+          !!reservation && Number(reservation.price || reservation.estimatedTotal) === 200,
+          reservation ? 'persisted total=' + (reservation.price || reservation.estimatedTotal) : 'reservation not found'
+        );
+      }
+    } catch (error) {
+      check(caseName, false, error.message);
+    } finally {
+      if (pageErrors.length) check(caseName + ' - zero page errors', false, pageErrors.join('; '));
+      await page.close();
+    }
+  }
+
   // ---- Tenant isolation (tenant B cannot see tenant A data) ----
   for (const ws of workspaces.slice(0, 3)) {
     const caseName = `${ws.label} | tenant isolation`;

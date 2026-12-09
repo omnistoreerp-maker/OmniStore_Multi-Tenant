@@ -19,8 +19,8 @@ MIT — compatible with OmniStore commercial use. Attribution required in LICENS
 | `backend/src/models/Car.ts` | Vehicle fields: name, licensePlate, dailyPrice, dateBasedPrices, deposit, minimumAge, locations | OmniStore vehicle record: vin, licensePlate, make, model, category, dailyRate, depositAmount, status, branchId, tenantId |
 | `backend/src/models/DateBasedPrice.ts` | Seasonal pricing: startDate/endDate/dailyPrice per vehicle | OmniStore rate record: vehicleId, baseRate, periodRates[{startDate,endDate,dailyRate}] scoped to tenant |
 | `backend/src/models/AdditionalDriver.ts` | Additional driver: fullName, email, phone, birthDate | OmniStore reservation.additionalDrivers array |
-| `backend/src/controllers/bookingController.ts` | `withCarLock` async mutex serializing concurrent booking per car | OmniStore: synchronous critical section in `createReservationIfAvailable` (single-process Node) |
-| `backend/src/utils/bookingReservationHelper.ts` | `saveBookingWithAvailability`, `BookingConflictError` for overlap prevention | OmniStore: overlap check + atomic write in repository |
+| `backend/src/controllers/bookingController.ts` | `withCarLock` async mutex serializing concurrent booking per car | OmniStore: existing `backend/utils/fileLock.js` locks the shared reservations document across Node processes; a fresh read, overlap check and write occur inside the lock |
+| `backend/src/utils/bookingReservationHelper.ts` | `saveBookingWithAvailability`, `BookingConflictError` for overlap prevention | OmniStore: server-side overlap validation + whole-document persistence under the shared file lock, preserving records belonging to other tenants |
 
 ## Components NOT adopted (explicit rejection)
 - MongoDB/Mongoose data layer → OmniStore keeps existing `fileStore` (JSON-based)
@@ -28,7 +28,7 @@ MIT — compatible with OmniStore commercial use. Attribution required in LICENS
 - Stripe/PayPal payment providers → OmniStore uses existing treasury/payments
 - React/React Native frontend → OmniStore uses Vanilla JS/HTML workspace
 - bookcars-types, bookcars-helper npm packages → Not imported; concepts implemented natively
-- Redis/distributed lock → Not needed; single-process Node with synchronous critical section
+- Redis/distributed lock → Not introduced; OmniStore reuses its existing filesystem lock utility for all Node processes sharing the same fileStore directory. Separate hosts with non-shared storage are outside this lock's guarantee.
 
 ## Domain mapping (corrected)
 - Tenant = rental company operating its own Car Rental ERP
@@ -43,10 +43,12 @@ MIT — compatible with OmniStore commercial use. Attribution required in LICENS
 - Backend routes: 28 legacy Car Rental endpoints restored + enhanced (vehicles, reservations, availability, quote, rates, contracts, customers, payments, deposits, maintenance, expenses, stats)
 - fileStore persistence: tenant-scoped 3-arg writes with atomic replacement, cache invalidation on failure
 - deleteVehicle/updateVehicle: persistence failure propagation (404 not-found vs 500 persistence failure)
-- Pricing: server-side trusted prices, client-supplied prices ignored
-- Workspace: car-rental-workspace.html with fleet CRUD, availability, reservations, pricing
-- Dedicated tests: backend/tests/carRental.dedicated.test.js (36 checks)
-- CI: dedicated Car Rental test step wired into backend job
+- Pricing: server-side trusted add-on/service prices from the tenant-scoped file store; client-supplied price fields ignored and unknown/inactive services rejected.
+- Reservations: server-computed quotes, active server branch binding, vehicle status checks, overlap checks and cross-process file locking around fresh-read/check/write; persistence preserves other tenant records.
+- Active workspace: `services/car-rental/index.html` uses OmniStore runtime API configuration and auth, handles the common API response envelope, carries the official logo, renders responsive/RTL tables, and wires fleet, customer, reservation, contract, payment, deposit, maintenance and expense workflows to existing APIs. No JavaScript `prompt()` dialogs remain in the active page.
+- Integration coverage: `backend/tests/carRental.pricing.integration.test.js` includes trusted prices, untrusted client prices, unknown services, branch/tenant isolation, non-overlapping bookings, cross-tenant persistence and 8 independent Node processes racing for one booking (exactly one succeeds).
+- Dedicated checks: `backend/tests/carRental.dedicated.test.js` plus the integration test (43 checks locally).
+- Browser workflow: `tests/e2e/commercial-erp-e2e.js` checks active Car Rental API load, logo, customer form, reservation creation and trusted persisted price; the broader local run covered 7 workspaces x 4 desktop/mobile + RTL/LTR combinations (28 screenshots).
 
 ## MIT Attribution
 Add to LICENSE/NOTICE: "Car rental module domain concepts adapted from BookCars (MIT) by Akram El Assas. Source: https://github.com/aelassas/bookcars (commit efcd8267). No BookCars source code was copied; only domain models, status lifecycle, and concurrency patterns were adapted to OmniStore's fileStore architecture."

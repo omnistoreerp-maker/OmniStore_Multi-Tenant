@@ -1,6 +1,8 @@
 'use strict';
 
+const path = require('path');
 const fileStore = require('../utils/fileStore');
+const fileLock = require('../utils/fileLock');
 
 const VEHICLE_STORE = 'car_rental/vehicles';
 const RESERVATION_STORE = 'car_rental/reservations';
@@ -105,124 +107,130 @@ class CarRentalRepository {
     return true;
   }
 
-  createReservation(tenantId, data) {
-    const t = this._tenant(tenantId);
-    const reservation = {
-      id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-      tenantId: t,
-      vehicleId: data.vehicleId,
-      branchId: data.branchId || null,
-      customerId: data.customerId || null,
-      pickupDate: data.from || data.pickupDate,
-      returnDate: data.to || data.returnDate,
-      status: 'pending',
-      price: (function() {
-        var vehicle = fileStore.get(VEHICLE_STORE, t, data.vehicleId);
-        if (!vehicle) return 0;
-        var fromD = new Date(data.from || data.pickupDate);
-        var toD = new Date(data.to || data.returnDate);
-        if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) return 0;
-        var msPerDay = 1000 * 60 * 60 * 24;
-        var days = Math.ceil((toD - fromD) / msPerDay);
-        if (days < 1) return 0;
-        var rate = null;
-        var rateStore = fileStore.read(RATE_STORE);
-        var rateItems = (rateStore && Array.isArray(rateStore.items)) ? rateStore.items : [];
-        for (var i = 0; i < rateItems.length; i++) { if (rateItems[i].vehicleId === data.vehicleId && rateItems[i].tenantId === t) { rate = rateItems[i]; break; } }
-        var baseRate = (rate && rate.baseRate) || vehicle.dailyRate || 0;
-        var dailyRate = baseRate;
-        var dateBasedRates = (rate && rate.dateBasedRates) || [];
-        for (var j = 0; j < dateBasedRates.length; j++) {
-          var dbr = dateBasedRates[j];
-          var dbrFrom = new Date(dbr.from); var dbrTo = new Date(dbr.to);
-          if (!isNaN(dbrFrom.getTime()) && !isNaN(dbrTo.getTime()) && fromD >= dbrFrom && toD <= dbrTo) { dailyRate = dbr.rate; break; }
-        }
-        return dailyRate * days;
-      })(),
-      services: data.services || [],
-      additionalDrivers: data.additionalDrivers || [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    const writeResult = fileStore.write(RESERVATION_STORE, t, reservation);
-    if (!writeResult) throw new Error('fileStore.write failed');
-    return reservation;
-  }
-
-  updateReservationStatus(tenantId, id, status) {
-    const t = this._tenant(tenantId);
-    return fileStore.update(RESERVATION_STORE, t, id, { status: status, updatedAt: new Date().toISOString() });
-  }
-
-  // Atomic reservation creation - synchronous critical section
-  createReservationIfAvailable(tenantId, data) {
-    const t = this._tenant(tenantId);
-    const store = fileStore.read(RESERVATION_STORE);
-    const normalized = (store && Array.isArray(store.items)) ? store : { items: [] };
-
-    const vehicle = fileStore.get(VEHICLE_STORE, t, data.vehicleId);
+  _assertReservableVehicle(vehicle, data) {
     if (!vehicle) throw new Error('vehicle not found');
-
-    const fromD = new Date(data.from || data.pickupDate);
-    const toD = new Date(data.to || data.returnDate);
-    if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) throw new Error('invalid date range');
-
-    // Check availability (synchronous, no yield)
-    const active = normalized.items.filter(function(r) {
-      return r.vehicleId === data.vehicleId && r.tenantId === t && r.status !== 'cancelled' && r.status !== 'no_show';
-    });
-    for (let i = 0; i < active.length; i++) {
-      const r = active[i];
-      const rFrom = new Date(r.pickupDate || r.from), rTo = new Date(r.returnDate || r.to);
-      if (isNaN(rFrom.getTime()) || isNaN(rTo.getTime())) continue;
-      if (fromD < rTo && toD > rFrom) throw new Error('vehicle not available for requested period');
+    if (data.branchId && vehicle.branchId !== data.branchId) {
+      throw new Error('vehicle does not belong to active branch');
     }
-
-    // Check vehicle status
     if (vehicle.status === 'maintenance' || vehicle.status === 'off_road' || vehicle.status === 'sold') {
       throw new Error('vehicle not available for rental');
     }
+  }
 
-    const reservation = {
+  _reservationLockPath() {
+    return fileStore._path(RESERVATION_STORE) + '.lock';
+  }
+
+  _withReservationLock(fn) {
+    return fileLock.withLock(this._reservationLockPath(), fn, {
+      timeout: 10000,
+      stale: 10000,
+      retry: 20
+    });
+  }
+
+  _readReservationsDocument() {
+    const raw = fileStore.readRaw(RESERVATION_STORE);
+    const document = raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? raw
+      : { items: Array.isArray(raw) ? raw.slice() : [] };
+    if (!Array.isArray(document.items)) document.items = [];
+    return document;
+  }
+
+  _persistReservation(document, reservation) {
+    document.items.push(reservation);
+    const persisted = fileStore.write(RESERVATION_STORE, document);
+    if (!persisted) throw new Error('fileStore.write failed');
+    return reservation;
+  }
+
+  _buildReservation(tenantId, data, vehicle) {
+    const quote = data.preCalculatedPrice;
+    if (!quote || !Number.isFinite(Number(quote.total)) || Number(quote.total) < 0) {
+      throw new Error('server-calculated reservation price required');
+    }
+
+    return {
       id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-      tenantId: t,
-      vehicleId: data.vehicleId,
+      tenantId: tenantId,
+      vehicleId: vehicle.id,
       branchId: data.branchId || vehicle.branchId || null,
       customerId: data.customerId || null,
       pickupDate: data.from || data.pickupDate,
       returnDate: data.to || data.returnDate,
       status: 'pending',
-      price: (function() {
-        var vehicle = fileStore.get(VEHICLE_STORE, t, data.vehicleId);
-        if (!vehicle) return 0;
-        var fromD = new Date(data.from || data.pickupDate);
-        var toD = new Date(data.to || data.returnDate);
-        if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) return 0;
-        var msPerDay = 1000 * 60 * 60 * 24;
-        var days = Math.ceil((toD - fromD) / msPerDay);
-        if (days < 1) return 0;
-        var rate = null;
-        var rateStore = fileStore.read(RATE_STORE);
-        var rateItems = (rateStore && Array.isArray(rateStore.items)) ? rateStore.items : [];
-        for (var i = 0; i < rateItems.length; i++) { if (rateItems[i].vehicleId === data.vehicleId && rateItems[i].tenantId === t) { rate = rateItems[i]; break; } }
-        var baseRate = (rate && rate.baseRate) || vehicle.dailyRate || 0;
-        var dailyRate = baseRate;
-        var dateBasedRates = (rate && rate.dateBasedRates) || [];
-        for (var j = 0; j < dateBasedRates.length; j++) {
-          var dbr = dateBasedRates[j];
-          var dbrFrom = new Date(dbr.from); var dbrTo = new Date(dbr.to);
-          if (!isNaN(dbrFrom.getTime()) && !isNaN(dbrTo.getTime()) && fromD >= dbrFrom && toD <= dbrTo) { dailyRate = dbr.rate; break; }
-        }
-        return dailyRate * days;
-      })(),
-      services: data.services || [],
-      additionalDrivers: data.additionalDrivers || [],
+      price: Number(quote.total),
+      estimatedTotal: Number(quote.total),
+      currency: quote.currency || 'SAR',
+      priceBreakdown: quote.breakdown || null,
+      services: Array.isArray(quote.services) ? quote.services : [],
+      additionalDrivers: Array.isArray(data.additionalDrivers) ? data.additionalDrivers : [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    const writeResult = fileStore.write(RESERVATION_STORE, t, reservation);
-    if (!writeResult) throw new Error('fileStore.write failed');
-    return reservation;
+  }
+
+  createReservation(tenantId, data) {
+    const t = this._tenant(tenantId);
+    return this._withReservationLock(() => {
+      const vehicle = fileStore.get(VEHICLE_STORE, t, data.vehicleId);
+      this._assertReservableVehicle(vehicle, data);
+      const reservation = this._buildReservation(t, data, vehicle);
+      return this._persistReservation(this._readReservationsDocument(), reservation);
+    });
+  }
+
+  updateReservationStatus(tenantId, id, status) {
+    const t = this._tenant(tenantId);
+    return this._withReservationLock(() => {
+      const document = this._readReservationsDocument();
+      const reservation = document.items.find(function(item) {
+        return String(item.id) === String(id) && item.tenantId === t;
+      });
+      if (!reservation) return { error: 'Not found' };
+      reservation.status = status;
+      reservation.updatedAt = new Date().toISOString();
+      if (!fileStore.write(RESERVATION_STORE, document)) return { error: 'Persistence failed' };
+      return reservation;
+    });
+  }
+
+  // Cross-process reservation lock covers the fresh read, overlap check and
+  // durable write. It uses the same lock file for every app process sharing
+  // this fileStore directory.
+  createReservationIfAvailable(tenantId, data) {
+    const t = this._tenant(tenantId);
+    return this._withReservationLock(() => {
+      const vehicle = fileStore.get(VEHICLE_STORE, t, data.vehicleId);
+      this._assertReservableVehicle(vehicle, data);
+
+      const fromD = new Date(data.from || data.pickupDate);
+      const toD = new Date(data.to || data.returnDate);
+      if (isNaN(fromD.getTime()) || isNaN(toD.getTime()) || fromD >= toD) {
+        throw new Error('invalid date range');
+      }
+
+      const document = this._readReservationsDocument();
+      const active = document.items.filter(function(reservation) {
+        return reservation.tenantId === t &&
+          reservation.vehicleId === data.vehicleId &&
+          reservation.status !== 'cancelled' &&
+          reservation.status !== 'no_show';
+      });
+      for (let i = 0; i < active.length; i++) {
+        const existing = active[i];
+        const existingFrom = new Date(existing.pickupDate || existing.from);
+        const existingTo = new Date(existing.returnDate || existing.to);
+        if (isNaN(existingFrom.getTime()) || isNaN(existingTo.getTime())) continue;
+        if (fromD < existingTo && toD > existingFrom) {
+          throw new Error('vehicle not available for requested period');
+        }
+      }
+
+      const reservation = this._buildReservation(t, data, vehicle);
+      return this._persistReservation(document, reservation);
+    });
   }
 
   // --- Rates ---
