@@ -13,8 +13,6 @@ class CarRentalRepository {
     this.rates = new BaseRepository('carRentalRates', tenantStore.createAccessor());
   }
 
-  _tenantId() { return this.vehicles._currentTenantId(); }
-
   async _load(store) {
     const db = await store.readAsync ? await store.readAsync() : store.read();
     if (!db || typeof db !== 'object') return { items: [] };
@@ -87,11 +85,16 @@ class CarRentalRepository {
     return true;
   }
 
+  _tenantId() {
+    const t = this.vehicles._currentTenantId ? this.vehicles._currentTenantId() : null;
+    if (t == null || t === '') throw new Error('tenant context required');
+    return t;
+  }
   _isVisible(record) {
     if (!record || typeof record !== 'object') return false;
-    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') return true;
+    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') return false;
     const current = this._tenantId();
-    return current == null || String(record.tenantId) === String(current);
+    return String(record.tenantId) === String(current);
   }
 
   // --- Reservations ---
