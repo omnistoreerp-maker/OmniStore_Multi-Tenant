@@ -15,12 +15,12 @@ function _branch(req) {
 router.get('/vehicles', requirePermission('car_rental.vehicles.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return res.status(401).json({ error: 'tenant required' });
-  res.json(await svc.listVehicles(req.query, t));
+  res.json(await svc.listVehicles(Object.assign({}, req.query, { branchId: _branch(req) }), t));
 }));
 router.post('/vehicles', requirePermission('car_rental.vehicles.create'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return res.status(401).json({ error: 'tenant required' });
-  res.status(201).json(await svc.createVehicle(req.body, t));
+  const vehicleData = Object.assign({}, req.body, { branchId: _branch(req) }); res.status(201).json(await svc.createVehicle(vehicleData, t));
 }));
 router.get('/vehicles/:id', requirePermission('car_rental.vehicles.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
@@ -61,12 +61,12 @@ router.post('/quote', requirePermission('car_rental.reservations.view'), asyncHa
 router.post('/reservations', requirePermission('car_rental.reservations.create'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return res.status(401).json({ error: 'tenant required' });
-  res.status(201).json(await svc.createReservationIfAvailable(req.body, t));
+  const resData = Object.assign({}, req.body, { branchId: _branch(req) }); res.status(201).json(await svc.createReservationIfAvailable(resData, t));
 }));
 router.get('/reservations', requirePermission('car_rental.reservations.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
   if (!t) return res.status(401).json({ error: 'tenant required' });
-  res.json(await svc.listReservations(req.query, t));
+  res.json(await svc.listReservations(Object.assign({}, req.query, { branchId: _branch(req) }), t));
 }));
 router.get('/reservations/:id', requirePermission('car_rental.reservations.view'), asyncHandler(async (req, res) => {
   const t = _tenant(req);
