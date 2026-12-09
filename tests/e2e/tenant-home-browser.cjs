@@ -739,6 +739,7 @@ async function loginViaUi(page, username, expectedUrlContains) {
     check('Mobile overlay visible after menu click', await overlay.isVisible());
     const sidebarBox = await sidebar.boundingBox();
     const overlayBox = await overlay.boundingBox();
+    if (!sidebarBox || !overlayBox) throw new Error('sidebar or overlay bounding box is null');
     const dir = await page16.evaluate(() => document.documentElement.dir || 'ltr');
     const csSidebar = await page16.evaluate(() => {
       const s = document.querySelector('.os-sidebar');

@@ -607,14 +607,6 @@
 
     const overlay = root.querySelector('.os-sidebar-overlay');
     if (overlay) overlay.addEventListener('click', function () { closeSidebar(root); });
-    // Document-level click handler: close sidebar when clicking outside it
-    document.addEventListener('click', function (e) {
-      if (!state.sidebarOpen) return;
-      const sb = root.querySelector('.os-sidebar');
-      if (sb && !sb.contains(e.target) && !(overlay && overlay.contains(e.target))) {
-        closeSidebar(root);
-      }
-    });
 
     const navCollapse = root.querySelector('.os-nav-collapse');
     if (navCollapse) navCollapse.addEventListener('click', function () {
