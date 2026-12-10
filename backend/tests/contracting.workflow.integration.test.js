@@ -126,6 +126,8 @@ describe('contracting workflow API contract', () => {
     expect(material.statusCode).toBe(201);
     expect(material.body.data.stockQty).toBe(40);
     expect(material.body.data.sku).toBe('CEM-42');
+    expect(material.body.data.tenantId).toBe(TENANT_A);
+    materialA = material.body.data;
 
     const supplier = await api(tokenA).post('/api/v1/contracting/suppliers', {
       name: 'Cairo Building Supplies', phone: '01033333333', trade: 'Building materials'
@@ -134,6 +136,73 @@ describe('contracting workflow API contract', () => {
     supplierA = supplier.body.data;
     expect(supplierA.id).toBeTruthy();
     expect(supplierA.tenantId).toBe(TENANT_A);
+    expect(supplierA.integrationStatus).toBe('synced');
+  });
+
+  test('material issue and return are tenant-scoped, bounded, and concurrency-safe', async () => {
+    const tenantBCreate = await api(tokenB).post('/api/v1/contracting/materials', { name: 'Private insulation B', sku: 'INS-B-01', unit: 'roll', unitPrice: 12, stockQty: 6 });
+    expect(tenantBCreate.statusCode).toBe(201);
+    const materialB = tenantBCreate.body.data;
+    const hiddenMaterial = await api(tokenB).get('/api/v1/contracting/materials');
+    expect(hiddenMaterial.statusCode).toBe(200);
+    expect(hiddenMaterial.body.data.items.map(item => item.id)).not.toContain(materialA.id);
+    const crossTenantIssue = await api(tokenB).post('/api/v1/contracting/materials/' + materialA.id + '/issue', { quantity: 1, projectId: projectA.id });
+    expect(crossTenantIssue.statusCode).toBe(404);
+
+    const projectBResult = await api(tokenB).post('/api/v1/contracting/projects', { name: 'Tenant B material project', customerId: 'client-b', startDate: '2026-12-10' });
+    expect(projectBResult.statusCode).toBe(201);
+    const [issue, tenantBIssue] = await Promise.all([
+      api(tokenA).post('/api/v1/contracting/materials/' + materialA.id + '/issue', { quantity: 10, projectId: projectA.id }),
+      api(tokenB).post('/api/v1/contracting/materials/' + materialB.id + '/issue', { quantity: 2, projectId: projectBResult.body.data.id })
+    ]);
+    expect(tenantBIssue.statusCode).toBe(201);
+    expect(tenantBIssue.body.data.material.stockQty).toBe(4);
+    expect(issue.statusCode).toBe(201);
+    expect(issue.body.data.material.stockQty).toBe(30);
+    const issueMovementId = issue.body.data.movement.id;
+    expect(issue.body.data.movement.type).toBe('issue');
+
+    const badReturn = await api(tokenA).post('/api/v1/contracting/materials/' + materialA.id + '/return', { quantity: 11, projectId: projectA.id, issueMovementId });
+    expect(badReturn.statusCode).toBe(409);
+    const returned = await api(tokenA).post('/api/v1/contracting/materials/' + materialA.id + '/return', { quantity: 5, projectId: projectA.id, issueMovementId });
+    expect(returned.statusCode).toBe(201);
+    expect(returned.body.data.material.stockQty).toBe(35);
+    expect(returned.body.data.material.issuedQty).toBe(5);
+
+    const retries = await Promise.all([
+      api(tokenA).post('/api/v1/contracting/materials/' + materialA.id + '/issue', { quantity: 20, projectId: projectA.id }),
+      api(tokenA).post('/api/v1/contracting/materials/' + materialA.id + '/issue', { quantity: 20, projectId: projectA.id })
+    ]);
+    expect(retries.map(item => item.statusCode).sort()).toEqual([201, 409]);
+    const refreshed = await api(tokenA).get('/api/v1/contracting/materials');
+    const finalMaterial = refreshed.body.data.items.find(item => item.id === materialA.id);
+    expect(finalMaterial.stockQty).toBe(15);
+    expect(finalMaterial.movements.filter(item => item.type === 'issue')).toHaveLength(2);
+    expect(finalMaterial.movements.filter(item => item.type === 'return')).toHaveLength(1);
+    const tenantBAfter = await api(tokenB).get('/api/v1/contracting/materials');
+    expect(tenantBAfter.body.data.items).toEqual(expect.arrayContaining([expect.objectContaining({ id: materialB.id, stockQty: 4, tenantId: TENANT_B })]));
+  });
+
+  test('supplier synchronization failures are visible and safely retryable in tenant scope', async () => {
+    const suppliersServiceForTest = require('../services/suppliers.service');
+    const lookup = jest.spyOn(suppliersServiceForTest, 'getById').mockResolvedValue(null);
+    const create = jest.spyOn(suppliersServiceForTest, 'create').mockRejectedValueOnce(new Error('simulated supplier repository outage'));
+    const created = await api(tokenA).post('/api/v1/contracting/suppliers', {
+      name: 'Retry supplier', phone: '01099998888', trade: 'electrical'
+    });
+    expect(created.statusCode).toBe(202);
+    expect(created.body.data.integrationStatus).toBe('failed');
+    expect(create).toHaveBeenCalledTimes(1);
+    lookup.mockRestore();
+    create.mockRestore();
+
+    const retried = await api(tokenA).post('/api/v1/contracting/suppliers/' + created.body.data.id + '/reconcile', {});
+    expect(retried.statusCode).toBe(200);
+    expect(retried.body.data.integrationStatus).toBe('synced');
+    const tenantARecord = await suppliersServiceForTest.getById(created.body.data.id, { tenantId: TENANT_A });
+    const tenantBRecord = await suppliersServiceForTest.getById(created.body.data.id, { tenantId: TENANT_B });
+    expect(tenantARecord).toEqual(expect.objectContaining({ id: created.body.data.id, tenantId: TENANT_A }));
+    expect(tenantBRecord).toBeFalsy();
   });
 
   test('expense accepts a supplier from the contracting supplier store', async () => {
@@ -175,22 +244,20 @@ describe('contracting workflow API contract', () => {
     paymentA = res.body.data;
   });
 
-  test('mirrors contracting writes into the existing shared stock, supplier, voucher, and treasury stores', () => {
+  test('keeps material details private while tenant-scoping suppliers and posting finance ledgers', async () => {
     const products = readStore(dataDir, 'products');
-    const suppliers = readStore(dataDir, 'suppliers');
     const vouchers = readStore(dataDir, 'vouchers');
     const treasury = readStore(dataDir, 'treasury');
-
-    expect(products.products).toEqual(expect.arrayContaining([
-      expect.objectContaining({ sku: 'CEM-42', source: 'contracting', tenantId: TENANT_A })
-    ]));
-    expect(suppliers.suppliers).toEqual(expect.arrayContaining([
-      expect.objectContaining({ phone: '01033333333', tenantId: TENANT_A })
-    ]));
+    // The global product catalog is deliberately not a destination for private project materials.
+    expect(products.products).not.toEqual(expect.arrayContaining([expect.objectContaining({ sku: 'CEM-42' })]));
+    const suppliersServiceForTest = require('../services/suppliers.service');
+    const sharedSupplier = await suppliersServiceForTest.getById(supplierA.id, { tenantId: TENANT_A });
+    const hiddenSupplier = await suppliersServiceForTest.getById(supplierA.id, { tenantId: TENANT_B });
+    expect(sharedSupplier).toEqual(expect.objectContaining({ id: supplierA.id, tenantId: TENANT_A, phone: '01033333333' }));
+    expect(hiddenSupplier).toBeFalsy();
 
     const relatedVouchers = vouchers.vouchers.filter((voucher) =>
-      voucher.sourceRef === 'contracting_expense:' + expenseA.id ||
-      voucher.sourceRef === 'contracting_payment:' + paymentA.id
+      voucher.sourceRef === 'contracting_expense:' + expenseA.id || voucher.sourceRef === 'contracting_payment:' + paymentA.id
     );
     expect(relatedVouchers).toHaveLength(2);
     relatedVouchers.forEach((voucher) => {
@@ -198,7 +265,6 @@ describe('contracting workflow API contract', () => {
       expect(voucher.totalDebit).toBe(voucher.totalCredit);
       expect(String(voucher.tenantId)).toBe(TENANT_A);
     });
-
     expect(treasury.entries).toEqual(expect.arrayContaining([
       expect.objectContaining({ reference: expenseA.id, type: 'out', amount: 1200, tenantId: TENANT_A }),
       expect.objectContaining({ reference: paymentA.id, type: 'in', amount: 50000, tenantId: TENANT_A })
@@ -267,10 +333,68 @@ describe('contracting workflow API contract', () => {
     expect(boq.body.data.items[0].lineTotal).toBe(10800);
     expect(stages.body.data.items[0].progressPercent).toBe(0);
     expect(workOrders.body.data.items[0].title).toBe('Foundation');
-    expect(materials.body.data.items[0].stockQty).toBe(40);
+    expect(materials.body.data.items[0].stockQty).toBe(15);
     expect(suppliers.body.data.items[0].id).toBe(supplierA.id);
     expect(expenses.body.data.items[0].supplierId).toBe(supplierA.id);
     expect(payments.body.data.items[0].type).toBe('advance');
     expect(stats.body.data.projects.total).toBe(1);
   });
+  test('a failed treasury posting is visible, safely retryable, and does not duplicate ledgers', async () => {
+    // startServer() resets Jest modules, so acquire the service from the active app registry.
+    const treasuryServiceForTest = require('../services/treasury.service');
+    const treasuryLookup = jest.spyOn(treasuryServiceForTest, 'getById').mockResolvedValue(null);
+    const treasuryCreate = jest.spyOn(treasuryServiceForTest, 'create').mockRejectedValueOnce(new Error('simulated treasury outage'));
+    const created = await api(tokenA).post('/api/v1/contracting/expenses', {
+      projectId: projectA.id, supplierId: supplierA.id, type: 'materials', amount: 75, description: 'Retry posting test'
+    });
+    expect(created.statusCode).toBe(202);
+    expect(created.body.data.postingStatus).toBe('failed');
+    expect(created.body.data.status).toBe('pending_posting');
+    expect(treasuryCreate).toHaveBeenCalledTimes(1);
+    treasuryCreate.mockRestore();
+    treasuryLookup.mockRestore();
+
+    const retryPath = '/api/v1/contracting/expenses/' + created.body.data.id + '/reconcile';
+    const [retryOne, retryTwo] = await Promise.all([
+      api(tokenA).post(retryPath, {}),
+      api(tokenA).post(retryPath, {})
+    ]);
+    expect(retryOne.statusCode).toBe(200);
+    expect(retryTwo.statusCode).toBe(200);
+    expect(retryOne.body.data.postingStatus).toBe('posted');
+    expect(retryTwo.body.data.postingStatus).toBe('posted');
+
+    const secondRetry = await api(tokenA).post(retryPath, {});
+    expect(secondRetry.statusCode).toBe(200);
+    expect(secondRetry.body.data.postingStatus).toBe('posted');
+    const vouchers = readStore(dataDir, 'vouchers').vouchers.filter((v) => v.sourceRef === 'contracting_expense:' + created.body.data.id);
+    const treasury = readStore(dataDir, 'treasury').entries.filter((e) => e.id === 'con-treasury-expense-' + created.body.data.id);
+    expect(vouchers).toHaveLength(1);
+    expect(treasury).toHaveLength(1);
+
+    const projects = await api(tokenA).get('/api/v1/contracting/projects');
+    const project = projects.body.data.items.find((item) => item.id === projectA.id);
+    expect(project.actualCost).toBe(1275);
+  });
+
+  test('period financial report validates ranges and remains tenant scoped', async () => {
+    const path = '/api/v1/contracting/reports/period?from=2026-01-01&to=2027-01-01';
+    const reportA = await api(tokenA).get(path);
+    expect(reportA.statusCode).toBe(200);
+    expect(reportA.body.data.scope).toBe('tenant');
+    expect(reportA.body.data.totals.expenseAmount).toBe(1275);
+    expect(reportA.body.data.totals.receipts).toBe(50000);
+    expect(reportA.body.data.totals.expenseCount).toBe(2);
+    expect(reportA.body.data.totals.paymentCount).toBe(1);
+
+    const reportB = await api(tokenB).get(path);
+    expect(reportB.statusCode).toBe(200);
+    expect(reportB.body.data.totals.expenseCount).toBe(0);
+    expect(reportB.body.data.totals.paymentCount).toBe(0);
+    expect(Object.keys(reportB.body.data.byProject)).toHaveLength(0);
+
+    const invalid = await api(tokenA).get('/api/v1/contracting/reports/period?from=2027-02-01&to=2027-01-01');
+    expect(invalid.statusCode).toBe(400);
+  });
+
 });

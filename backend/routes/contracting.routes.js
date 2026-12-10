@@ -21,10 +21,13 @@ router.post('/work_orders', requirePermission('contracting.projects.edit'), asyn
 // Materials
 router.get('/materials', requirePermission('contracting.materials.view'), asyncHandler(ctrl.listMaterials));
 router.post('/materials', requirePermission('contracting.materials.create'), asyncHandler(ctrl.createMaterial));
+router.post('/materials/:id/issue', requirePermission('contracting.materials.edit'), asyncHandler(ctrl.issueMaterial));
+router.post('/materials/:id/return', requirePermission('contracting.materials.edit'), asyncHandler(ctrl.returnMaterial));
 
 // Suppliers
 router.get('/suppliers', requirePermission('contracting.suppliers.view'), asyncHandler(ctrl.listSuppliers));
 router.post('/suppliers', requirePermission('contracting.suppliers.create'), asyncHandler(ctrl.createSupplier));
+router.post('/suppliers/:id/reconcile', requirePermission('contracting.suppliers.edit'), asyncHandler(ctrl.reconcileSupplier));
 
 // Stages
 router.get('/stages', requirePermission('contracting.stages.view'), asyncHandler(ctrl.listStages));
@@ -37,6 +40,10 @@ router.post('/expenses', requirePermission('contracting.expenses.create'), async
 // Payments
 router.get('/payments', requirePermission('contracting.payments.view'), asyncHandler(ctrl.listPayments));
 router.post('/payments', requirePermission('contracting.payments.create'), asyncHandler(ctrl.createPayment));
+
+router.post('/expenses/:id/reconcile', requirePermission('contracting.expenses.edit'), asyncHandler(ctrl.reconcileExpense));
+router.post('/payments/:id/reconcile', requirePermission('contracting.payments.edit'), asyncHandler(ctrl.reconcilePayment));
+router.get('/reports/period', requirePermission('contracting.reports.view'), asyncHandler(ctrl.periodReport));
 
 // Stats
 router.get('/stats', requirePermission('contracting.reports.view'), asyncHandler(ctrl.stats));

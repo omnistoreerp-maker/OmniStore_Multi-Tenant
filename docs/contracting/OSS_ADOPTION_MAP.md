@@ -1,59 +1,62 @@
-# Contracting Workspace — OSS Adoption and Verification
+# Contracting ERP — Open Source Adoption and Delivery Evidence
 
-## Goal
+**State: PARTIALLY OPERATIONAL — NOT READY FOR PRODUCTION**
 
-Repair the existing OmniStore contracting workspace in place. Keep OmniStore's Express backend, Vanilla JS frontend, authentication, permissions, tenant/branch context, file-store persistence and accounting/inventory services as the only system of record.
-
-## Open-source assessment
+## Open-source decisions
 
 | Project | License / stack | Decision |
 |---|---|---|
-| [Frappe Gantt](https://github.com/frappe/gantt) | MIT; browser-native JavaScript | Adopted for the read-only project-stage timeline. Vendored assets only; project/stage dates and progress still come from OmniStore APIs. |
-| [Horilla HRMS](https://github.com/horilla/horilla-hr) | LGPL-2.1; Django | Reviewed as an HR process reference. Not embedded because it would introduce a second backend/auth/data model into this Node/Express platform. |
-| [Hydrada/OpenBuild](https://github.com/Hydrada/OpenBuild) | MIT; pre-release 0.2.x; React/Fastify/PostgreSQL | Rejected as a runtime base: immature release and incompatible stack/auth/data ownership. |
-| [bluewave-labs/Headcount](https://github.com/bluewave-labs/Headcount) | AGPL; archived | Rejected: archived and unsuitable license/stack fit. |
+| [Frappe Gantt](https://github.com/frappe/gantt) | MIT, browser-native JavaScript | Adopted and vendored for the read-only project-stage timeline. OmniStore remains the source of project, phase, access, and tenant data. |
+| [OpenBuild](https://github.com/Hydrada/OpenBuild) | MIT; early 0.2.x; React/Fastify/PostgreSQL | Rejected as a runtime base: immature and incompatible with OmniStore Vanilla JS/Express and existing data/auth ownership. |
+| [Headcount](https://github.com/bluewave-labs/Headcount) | AGPL, archived | Rejected: archived and unsuitable licence/stack fit. |
+| [Horilla HRMS](https://github.com/horilla/horilla-hr) | Django-based standalone HRMS | Reviewed as process reference only; not embedded because its backend, identity and database would create another system of record. |
 
 ### Frappe Gantt pin and notice
 
-- npm package: `frappe-gantt@1.2.2`
+- Package: frappe-gantt@1.2.2
 - Upstream: https://github.com/frappe/gantt
-- Reviewed upstream commit: `5c83708d300a99d9142edea0d4d52f421e3a2e68`
-- npm tarball SHA-256: `2E8C82DE7B5423466CF28E7E6F52C163F34F2E65DEDF2B0E2B5EA217529FC2C5`
-- Full MIT license text: `services/contracting/vendor/frappe-gantt/LICENSE`.
-- Vendor and attribution details: `services/contracting/vendor/frappe-gantt/THIRD_PARTY_NOTICES.md`.
-- The integration is a read-only visualization. It does not add a project database, edit dates, or replace OmniStore permissions.
+- Reviewed upstream commit: 5c83708d300a99d9142edea0d4d52f421e3a2e68
+- npm tarball SHA-256: 2E8C82DE7B5423466CF28E7E6F52C163F34F2E65DEDF2B0E2B5EA217529FC2C5
+- Vendored source: services/contracting/vendor/frappe-gantt/frappe-gantt.umd.js
+- MIT license and notice: services/contracting/vendor/frappe-gantt/LICENSE and THIRD_PARTY_NOTICES.md
 
-## Repairs in this change
+BookCars MIT was separately reviewed for rental booking concepts; no BookCars source code was copied into contracting.
 
-- Unwrap the standard OmniStore API `data` response envelope and surface API errors.
-- Correct tab-to-panel IDs and keep the selected workspace panel visible.
-- Associate the modal submit button with the modal form and prevent duplicate submissions.
-- Use real customer/project/supplier selections instead of manually typed foreign IDs.
-- Send the field names and enum values accepted by the current contracting controllers.
-- Escape server-derived table values before inserting them into HTML.
-- Render project/customer relationships by their actual record names.
-- Add a weekly, read-only Gantt timeline for project stages.
-- Reject missing customers, suppliers, invalid financial amounts, and stage references that cross project/tenant boundaries.
-- Keep existing shared stock, supplier, accounting voucher and treasury services as the source of truth.
+## Existing platform integrations retained
 
-## Evidence
+OmniStore remains the only system of record. This workspace uses the current Express backend, Vanilla JS, authenticated routes, requirePermission, server-derived tenant context, fileStore, existing voucher and treasury services, and audit/event infrastructure. No second authentication system, tenant resolver, backend or database was added.
 
-### Automated API tests
+The global product catalogue is explicitly not a safe place for private contracting materials: its existing product service is global and not tenant-isolated. Project material names, costs, quantities and movements therefore remain in tenant-scoped contracting/materials; do not write private project stock to the global product catalogue.
 
-`backend/tests/contracting.workflow.integration.test.js` covers customer-linked project creation and server-derived tenant identity; BOQ totals, stages and scheduled work orders; materials and suppliers; expenses and payments; shared product/supplier stores, balanced vouchers and treasury entries; cross-tenant customer/supplier/stage/project reference rejection; and the response envelope expected by each workspace table.
+## Implemented
 
-Latest focused run:
-- New contracting suite: 11/11 passed.
-- Existing `tests/commercialERP.integration.test.js` plus the new contracting suite: 45/45 passed.
+- Project, BOQ, work-order, stage, supplier, and material workflows from the existing contracting module.
+- Frappe Gantt timeline built from the same tenant-scoped project stages.
+- Tenant-local contracting materials with opening balances and movement history.
+- Material issue and return endpoints, validated against the project and original issue movement. Return quantity cannot exceed the unreturned issued quantity.
+- A file-wide fileLock protects the shared multi-tenant materials JSON document, including initial writes, issues and returns, so concurrent updates by different tenants cannot overwrite each other.
+- Supplier synchronization passes the trusted req.tenantContext created by the existing tenantCarry middleware. Failed synchronization is visible and has a tenant-scoped retry endpoint; the middleware and its server-owned active-company check have not been weakened.
+- Expense/payment posting states: pending, posting, failed, posted. A partially posted operation is explicitly returned as HTTP 202 and is not presented as completed.
+- Retry-safe financial posting with stable voucher source references and deterministic treasury IDs; cross-process per-record lock; tenant ownership checks; recomputation of project/stage totals from posted records.
+- Financial KPIs exclude unposted records.
+- A tenant-scoped financial period report with optional project filter and expenses, receipts, refunds, and net cash.
+- Workspace status badges and actions for reconciliation, material issue/return, supplier sync retry, and reporting.
 
-### Real-browser verification
+## Automated verification
 
-A local temporary file-store and test Owner account (not production) were used with the agent-browser skill. The UI created and reloaded a project, BOQ item, work order, material, supplier, stage, expense and payment. The BOQ line total was 10,800 for 12 × 900. The timeline rendered from the created stage. Expense and payment produced balanced posted vouchers and corresponding treasury out/in entries. The RTL 390px mobile viewport had no horizontal document overflow and produced no page errors.
+Last completed focused Node 24 run:
+- contracting.workflow.integration.test.js + commercialERP.integration.test.js: 49/49 PASS (focused API suites); 67/67 PASS (real-browser acceptance).
+- Coverage includes supplier sync outage/retry, treasury outage/retry, concurrent retries, one voucher and one treasury record per operation, material issue/return limits, tenant isolation, simultaneous updates to the shared materials document across tenants, and tenant-scoped period reports.
 
-Test data, JWT and screenshots are local QA artifacts only; they are not production data and are not part of the product.
+Latest real-browser commercial ERP acceptance on Node 24: **67/67 PASS, 0 FAIL**. It covers seven workspaces at desktop/mobile and RTL/LTR, CRUD persistence, car-rental trusted pricing, contracting project/BOQ/work-order/material issue/return/supplier sync/expense/payment/report workflows, ledger persistence, tenant isolation, zero failed API responses, zero page errors, and 28 screenshots.
 
-## Explicit remaining scope — do not mark this workspace READY yet
+## Remaining before production readiness
 
-The current contracting API still exposes create/list operations for several entities only. Before calling this an operationally complete contracting ERP, implement and test the remaining lifecycle actions (edit/delete with audit and safe dependency rules, approvals/status transitions, work-order/stage progress updates, material issue/return, supplier bill reconciliation, payment/refund reversal and period reports). Financial posting currently has best-effort downstream side effects; it needs idempotent retry/reconciliation and tests for partial failure before production financial use.
+- Work-order and stage approvals, complete status transitions, progress history and audit UX.
+- Subcontractor invoices and supplier bill matching against PO/BOQ and project expenses.
+- Financial reversals/refunds linked to original entries, with balanced accounting reversals and treasury direction.
+- Complete edit/delete lifecycle for contracting entities with dependency checks and audit history.
+- Material valuation/cost-of-issue and accounting integration after the platform's tenant-scoped inventory ledger is available. Do not use global product quantities as a substitute.
+- Full backend regression, security review, visual QA, CI on the final branch SHA, and production smoke tests.
 
-No existing authentication, permissions, tenant isolation, protected databases, or deployment settings were changed. No production deployment or merge was performed.
+No PR merge or production deployment is performed by this implementation.
