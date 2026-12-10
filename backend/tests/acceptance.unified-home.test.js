@@ -34,7 +34,6 @@ describe('Acceptance 1: Public page shows 5 destinations separately', () => {
     expect(cards).toHaveLength(5);
     expect(html).not.toContain('id="stats"');
     expect(html).not.toContain('id="sections"');
-    expect(html).not.toContain('is-soon');
     const platformJs = fs.readFileSync(path.join(ROOT, 'platform', 'platform.js'), 'utf8');
     expect(platformJs).not.toContain("loadJSON('/sections')");
     expect(html).toContain('id="activity"');

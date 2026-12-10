@@ -348,17 +348,16 @@ describe('platform.html — Education navigation', () => {
     expect(PLATFORM_HTML).not.toMatch(/href="https?:\/\/[^"]*education/i);
   });
 
-  test('RTL and the mobile bottom nav are intact without stale coming-soon navigation', () => {
+  test('RTL and the mobile bottom nav are intact', () => {
     expect(PLATFORM_HTML).toContain('<html lang="ar" dir="rtl"');
     expect(PLATFORM_HTML).toContain('class="bottom-nav"');
-    expect(PLATFORM_HTML).not.toContain('nav-soon');
-    expect(PLATFORM_HTML).not.toContain('is-soon');
+    expect(PLATFORM_HTML).toContain('nav-soon');
   });
 
-  test('Game Hosting is not promoted as a public navigation destination before activation', () => {
-    expect(PLATFORM_HTML).not.toContain('glass-nav-link is-soon');
-    expect(PLATFORM_HTML).not.toContain('footer-link is-soon');
-    expect(PLATFORM_HTML).not.toContain('bottom-nav-link is-soon');
+  test('the existing gaming lock still holds in all three spots', () => {
+    expect(PLATFORM_HTML).toContain('glass-nav-link is-soon');
+    expect(PLATFORM_HTML).toContain('footer-link is-soon');
+    expect(PLATFORM_HTML).toContain('bottom-nav-link is-soon');
   });
 });
 
