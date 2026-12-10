@@ -27,6 +27,9 @@
   const langBtnAr = document.querySelector('button.omni-lang-btn[data-lang="ar"]');
   const langBtnEn = document.querySelector('button.omni-lang-btn[data-lang="en"]');
   const logoutBtn = document.getElementById('logoutBtn');
+  const authLoginLink = document.getElementById('authLoginLink');
+  const filtersSection = document.querySelector('.filters-section');
+  const mainContent = document.getElementById('main-content');
   const ctxRoleEl = document.getElementById('ctxRole');
   const ctxTenantEl = document.getElementById('ctxTenant');
   const ctxBranchEl = document.getElementById('ctxBranch');
@@ -69,7 +72,7 @@
       loading: 'جارٍ تحميل الكتالوج…',
       error_title: 'تعذر تحميل الكتالوج',
       error_retry: 'محاولة مرة أخرى',
-      auth_required: 'يُRequire تسجيل الدخول لعرض الكتالوج',
+      auth_required: 'يلزم تسجيل الدخول لعرض خدمات الشركة.',
       scope_tenant: 'مستأجر',
       scope_master: 'منصة',
       scope_internal: 'داخلي',
@@ -115,7 +118,7 @@
       loading: 'Loading catalog…',
       error_title: 'Failed to load catalog',
       error_retry: 'Retry',
-      auth_required: 'Authentication required to view catalog',
+      auth_required: 'Sign in to view your company services.',
       scope_tenant: 'Tenant',
       scope_master: 'Platform',
       scope_internal: 'Internal',
@@ -516,7 +519,15 @@
 
       if (res.status === 401) {
         showStatus(t('auth_required'), 'error');
-        if (logoutBtn) logoutBtn.style.display = 'inline-block';
+        if (logoutBtn) logoutBtn.style.display = 'none';
+        if (authLoginLink) {
+          authLoginLink.textContent = state.lang === 'ar' ? 'تسجيل الدخول' : 'Sign in';
+          authLoginLink.style.display = 'inline-flex';
+        }
+        if (filtersSection) filtersSection.style.display = 'none';
+        if (mainContent) mainContent.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'none';
+        if (contextBar) contextBar.style.display = 'none';
         return;
       }
 
@@ -526,6 +537,11 @@
       }
 
       const data = await res.json();
+      if (logoutBtn) logoutBtn.style.display = 'inline-block';
+      if (authLoginLink) authLoginLink.style.display = 'none';
+      if (filtersSection) filtersSection.style.display = '';
+      if (mainContent) mainContent.style.display = '';
+
 
       // Show user context
       if (data.data?.user) {
@@ -554,6 +570,11 @@
 
   // ---------- Init ----------
   function init() {
+    if (logoutBtn) logoutBtn.style.display = 'none';
+    if (authLoginLink) authLoginLink.style.display = 'none';
+    if (filtersSection) filtersSection.style.display = 'none';
+    if (mainContent) mainContent.style.display = 'none';
+
     // Language toggle
     if (langBtnAr) langBtnAr.addEventListener('click', () => { setPageLang('ar'); renderChips(); renderServices(); });
     if (langBtnEn) langBtnEn.addEventListener('click', () => { setPageLang('en'); renderChips(); renderServices(); });
@@ -598,6 +619,9 @@
     state.lang = lang;
     setPageDir(lang);
     updateLangButtons();
+    if (authLoginLink && authLoginLink.style.display !== 'none') {
+      authLoginLink.textContent = lang === 'ar' ? 'تسجيل الدخول' : 'Sign in';
+    }
   }
 
   if (document.readyState === 'loading') {

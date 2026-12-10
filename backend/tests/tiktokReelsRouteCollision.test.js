@@ -18,7 +18,7 @@ const { startServer } = require('./helpers/testServer');
 let app;
 
 beforeAll(() => {
-  app = startServer(path.join(os.tmpdir(), 'tiktok-collision-' + Date.now() + '-' + process.pid)).app;
+  app = startServer(path.join(os.tmpdir(), 'tiktok-collision-' + Date.now() + '-' + process.pid), { AUTH_REQUIRED: 'true' }).app;
 });
 
 describe('TikTok Reels route namespace cannot shadow OmniStore Reels', () => {
@@ -41,6 +41,15 @@ describe('TikTok Reels route namespace cannot shadow OmniStore Reels', () => {
     expect(Array.isArray(res.body.data.items)).toBe(true);
     expect(res.body.data).toHaveProperty('syncedAt');
     expect(res.body.data).toHaveProperty('connected');
+  });
+
+  test('public feed is anonymous while TikTok connection management remains protected', async () => {
+    const status = await request(app).get('/api/v1/platform-public/tiktok/status');
+    const reelsStatus = await request(app).get('/api/v1/platform-public/tiktok/reels/status');
+    const sync = await request(app).post('/api/v1/platform-public/tiktok/sync').send({});
+    expect(status.status).toBe(401);
+    expect(reelsStatus.status).toBe(401);
+    expect(sync.status).toBe(401);
   });
 
   test('static route contract: TikTok owns its own router, platformPublic carries no reels route', () => {

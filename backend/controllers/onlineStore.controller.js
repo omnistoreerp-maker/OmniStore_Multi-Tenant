@@ -2,6 +2,7 @@
 
 const { success, error } = require('../utils/apiResponse');
 const onlineStore = require('../services/onlineStore.service');
+const marketCatalog = require('../services/marketCatalog.service');
 const logger = require('../utils/logger');
 
 function _resolveTenantId(req) {
@@ -35,10 +36,26 @@ function upsertStoreConfig(req, res) {
   }
 }
 
+// Public projections are deliberately allowlisted. The directory must never
+// expose tenant ids or WhatsApp phone numbers for every merchant.
+function _publicStoreSummary(config, includeContact) {
+  const summary = {
+    storeName: String(config.storeName || ''),
+    storeSlug: String(config.storeSlug || ''),
+    bannerUrl: config.bannerUrl || null,
+    deliveryFee: Number(config.deliveryFee) || 0,
+    minOrderAmount: Number(config.minOrderAmount) || 0,
+    currency: String(config.currency || 'EGP')
+  };
+  if (includeContact) summary.whatsappNumber = String(config.whatsappNumber || '');
+  return summary;
+}
+
 function listStoreConfigs(req, res) {
   try {
-    const configs = onlineStore.listActiveStoreConfigs();
-    success(res, configs, 'Store configs retrieved');
+    const configs = onlineStore.listActiveStoreConfigs()
+      .map(config => _publicStoreSummary(config, false));
+    success(res, { storeConfigs: configs }, 'Store configs retrieved');
   } catch (err) {
     logger.error('onlineStore.listStoreConfigs error:', err.message);
     error(res, 'Failed to retrieve store configs', 500);
@@ -47,13 +64,37 @@ function listStoreConfigs(req, res) {
 
 function getStoreBySlug(req, res) {
   try {
-    const { storeSlug } = req.params;
-    const config = onlineStore.getStoreConfigBySlug(storeSlug);
+    const config = onlineStore.getStoreConfigBySlug(req.params.storeSlug);
     if (!config) return error(res, 'Store not found', 404);
-    success(res, config, 'Store retrieved');
+    success(res, { storeConfig: _publicStoreSummary(config, true) }, 'Store retrieved');
   } catch (err) {
     logger.error('onlineStore.getStoreBySlug error:', err.message);
     error(res, 'Failed to retrieve store', 500);
+  }
+}
+
+async function getStoreProductsBySlug(req, res) {
+  try {
+    const config = onlineStore.getStoreConfigBySlug(req.params.storeSlug);
+    if (!config) return error(res, 'Store not found', 404);
+
+    // Resolve the tenant from the active storefront slug on the server. The
+    // visitor does not provide a tenant id; Market's fail-closed product
+    // visibility overlay remains the only product publication authority.
+    const result = await marketCatalog.listProducts(String(config.tenantId), {
+      page: 1,
+      limit: 100
+    });
+    success(res, {
+      products: result.products,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages
+    }, 'Store products retrieved');
+  } catch (err) {
+    logger.error('onlineStore.getStoreProductsBySlug error:', err.message);
+    error(res, 'Failed to retrieve store products', 500);
   }
 }
 
@@ -126,6 +167,7 @@ module.exports = {
   upsertStoreConfig,
   listStoreConfigs,
   getStoreBySlug,
+  getStoreProductsBySlug,
   createOrder,
   getOrder,
   listOrders,
