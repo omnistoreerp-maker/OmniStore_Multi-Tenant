@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   'use strict';
 
   const API = '/api/v1/platform-public';
@@ -13,7 +13,7 @@
       platform_tagline: 'Multi-Tenant Enterprise Resource Planning',
       brand_tag: 'Unified Services Platform',
       activity_label: 'Platform Activity',
-      activity_hint: 'Live public activity stats are not configured yet.',
+      activity_hint: 'Live activity counters refresh automatically as people use the platform.',
       live_label: 'Live',
       hero_badge: 'Unified System',
       hero_pill: 'Integrated digital and business solutions',
@@ -126,7 +126,7 @@
       platform_tagline: 'تخطيط موارد المؤسسات متعدد المستأجرين',
       brand_tag: 'منصة الخدمات الموحدة',
       activity_label: 'نشاط المنصة',
-      activity_hint: 'إحصاءات النشاط العام المباشر غير مُفعّلة بعد.',
+      activity_hint: 'تتحدث مؤشرات النشاط تلقائيًا مع استخدام المنصة.',
       live_label: 'مباشر',
       hero_badge: 'منظومة موحدة',
       hero_pill: 'حلول رقمية وتجارية متكاملة',
@@ -344,7 +344,6 @@
   }
 
   let lastCatalog = null;
-  let lastSections = [];
 
   // Public section lockdown policy (platform catalog/UI state).
   // Only the sections below may render as active; everything else — including
@@ -567,12 +566,9 @@
   }
 
   function rerenderDynamic() {
-    if (lastCatalog) {
-      if (lastCatalog.stats) renderStats(lastCatalog.stats);
-      if (lastCatalog.features) renderFeatures(lastCatalog.features);
-      if (lastCatalog.highlights) renderHighlights(lastCatalog.highlights);
-    }
-    if (lastSections.length) renderSections(lastSections);
+    if (!lastCatalog) return;
+    if (lastCatalog.features) renderFeatures(lastCatalog.features);
+    if (lastCatalog.highlights) renderHighlights(lastCatalog.highlights);
   }
 
   function formatNumber(n) {
@@ -702,17 +698,8 @@
       const lang = getLang();
       applyLang(lang);
 
-      const [catalog, sections] = await Promise.all([
-        loadJSON('/catalog'),
-        loadJSON('/sections').catch(function () {
-          return { sections: [] };
-        })
-      ]);
-
+      const catalog = await loadJSON('/catalog');
       lastCatalog = catalog;
-      let rawSections = (sections && sections.sections) || [];
-      if (!rawSections.length) rawSections = DEFAULT_SECTIONS;
-      lastSections = applySectionPolicy(rawSections);
 
       if (catalog.meta) {
         const nameEl = document.getElementById('meta-name');
@@ -731,17 +718,15 @@
       }
 
       renderActivity();
-      renderStats(catalog.stats || []);
       renderFeatures(catalog.features || []);
       renderHighlights(catalog.highlights || []);
-      renderSections(lastSections);
 
       await loadActivityStats();
       startHeartbeat();
       startStatsRefresh();
     } catch (err) {
       console.error('platform.js init error:', err);
-      const root = document.getElementById('stats');
+      const root = document.getElementById('activity');
       if (root) {
         root.innerHTML = '<p style="color:#b91c1c">Unable to load platform data. Please try again later.</p>';
       }
@@ -1462,3 +1447,4 @@
     init();
   }
 })();
+

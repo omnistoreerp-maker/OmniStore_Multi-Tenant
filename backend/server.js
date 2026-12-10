@@ -1,4 +1,4 @@
-const path = require('path');
+﻿const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -367,6 +367,14 @@ const PUBLIC_ROUTE_POLICY = [
   { method: 'GET', path: '/api/v1/market/search', purpose: 'Market search', anonymous: true },
   { method: 'GET', path: '/api/v1/market/availability', purpose: 'Market availability', anonymous: true },
   { method: 'GET', path: '/api/v1/market/track/:token', purpose: 'Order tracking', anonymous: true },
+
+  // ---- Public storefront discovery (read-only; tenant resolved by trusted store slug) ----
+  { method: 'GET', path: '/api/v1/tenant/online-store/store/public/configs', purpose: 'Public storefront directory', anonymous: true },
+  { method: 'GET', path: '/api/v1/tenant/online-store/store/public/:storeSlug', purpose: 'Public storefront details', anonymous: true },
+  { method: 'GET', path: '/api/v1/tenant/online-store/store/public/:storeSlug/products', purpose: 'Tenant-filtered public storefront products', anonymous: true },
+
+  // ---- Public TikTok feed (metadata only; connection management remains platform-admin gated) ----
+  { method: 'GET', path: '/api/v1/platform-public/tiktok/reels', purpose: 'Public TikTok reels feed', anonymous: true },
 
   // ---- API keys (public validate only) ----
   { method: 'GET', path: '/api/v1/api-keys/validate', purpose: 'API key validation', anonymous: true, altAuth: 'HMAC API key' },
@@ -847,3 +855,4 @@ if (require.main === module) {
 
 module.exports = app;
 module.exports.gracefulShutdown = gracefulShutdown;
+

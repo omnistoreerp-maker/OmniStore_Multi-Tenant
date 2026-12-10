@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 // OmniStore Acceptance Tests — Phase: Unified Home & Release Candidate
 // Covers the 10 product acceptance criteria for the unified home page
@@ -26,6 +26,19 @@ describe('Acceptance 1: Public page shows 5 destinations separately', () => {
       expect(a.url).not.toBeNull();
       expect(a.url).not.toBe('');
     });
+  });
+
+  test('public home keeps five canonical cards and omits stale duplicate KPI/service sections', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'platform.html'), 'utf8');
+    const cards = html.match(/class="dest-card(?: dest-card-primary)?"/g) || [];
+    expect(cards).toHaveLength(5);
+    expect(html).not.toContain('id="stats"');
+    expect(html).not.toContain('id="sections"');
+    const platformJs = fs.readFileSync(path.join(ROOT, 'platform', 'platform.js'), 'utf8');
+    expect(platformJs).not.toContain("loadJSON('/sections')");
+    expect(html).toContain('id="activity"');
+    expect(html).toContain('id="features"');
+    expect(html).toContain('id="highlights"');
   });
 });
 
@@ -361,3 +374,4 @@ describe('Acceptance 11: VIEWER role is read-only, not Employee-equivalent', () 
     expect(workspaceJs).not.toContain("VIEWER");
   });
 });
+
