@@ -33,7 +33,6 @@
     "passport-github2": "^0.1.12",
     "passport-google-oauth20": "^2.0.0",
     "qrcode": "^1.5.4",
-    "qs": "^6.17.2",
     "speakeasy": "^2.0.0",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
@@ -43,5 +42,8 @@
   "devDependencies": {
     "jest": "^30.5.0",
     "supertest": "^7.2.2"
+  },
+  "overrides": {
+    "qs": "6.17.2"
   }
 }
