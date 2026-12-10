@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 // Route-collision regression guard (TikTok Reels integration repair cycle).
 //

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const fileStore = require('../utils/fileStore');
 const voucherService = require('./voucher.service');

@@ -1,4 +1,4 @@
-﻿# Contracting ERP — Open Source Adoption and Delivery Evidence
+# Contracting ERP — Open Source Adoption and Delivery Evidence
 
 **State: PARTIALLY OPERATIONAL — NOT READY FOR PRODUCTION**
 

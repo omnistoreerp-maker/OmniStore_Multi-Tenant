@@ -1,4 +1,4 @@
-﻿// Integration tests for commercial ERP modules: car_rental, tourism, contracting
+// Integration tests for commercial ERP modules: car_rental, tourism, contracting
 // Covers CRUD persistence, workflow transitions, concurrent booking, and tenant isolation.
 const request = require('supertest');
 const { startServer } = require('./helpers/testServer');

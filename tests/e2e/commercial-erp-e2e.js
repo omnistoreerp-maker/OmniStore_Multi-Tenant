@@ -1,4 +1,4 @@
-﻿// Commercial ERP browser E2E — car rental, tourism, contracting, retail (4 verticals).
+// Commercial ERP browser E2E — car rental, tourism, contracting, retail (4 verticals).
 // Boots the real backend against an isolated temp data dir, serves each SPA with
 // USE_BACKEND=true + API_BASE_URL, sets the auth token via localStorage, then
 // verifies page loads, CRUD via real API calls, tenant isolation, RTL/LTR, and

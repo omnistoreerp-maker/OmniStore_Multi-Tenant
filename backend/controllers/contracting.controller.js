@@ -1,4 +1,4 @@
-﻿const { success, error } = require('../utils/apiResponse');
+const { success, error } = require('../utils/apiResponse');
 const fileStore = require('../utils/fileStore');
 const logger = require('../utils/logger');
 const fileLock = require('../utils/fileLock');

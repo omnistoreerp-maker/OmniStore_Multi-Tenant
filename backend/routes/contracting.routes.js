@@ -1,4 +1,4 @@
-﻿const router = require('express').Router();
+const router = require('express').Router();
 const ctrl = require('../controllers/contracting.controller');
 const asyncHandler = require('../utils/asyncHandler');
 const { requirePermission } = require('../middleware/authorize');

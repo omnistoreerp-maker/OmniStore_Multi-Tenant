@@ -1,0 +1,25 @@
+
+
+id               : /index.html
+name             : OmniStore ERP
+short_name       : OmniStore
+description      : OmniStore ERP — configurable inventory, invoicing and business management.
+lang             : ar
+dir              : rtl
+start_url        : ./index.html
+scope            : ./
+display          : standalone
+display_override : {window-controls-overlay, standalone, minimal-ui, browser}
+orientation      : any
+background_color : #0A0716
+theme_color      : #0A0716
+categories       : {business, productivity, finance}
+icons            : {@{src=icons/omnistore-icon-192.svg; sizes=192x192; type=image/svg+xml; purpose=any}, 
+                   @{src=icons/omnistore-icon-512.svg; sizes=512x512; type=image/svg+xml; purpose=any}, 
+                   @{src=icons/omnistore-maskable-192.svg; sizes=192x192; type=image/svg+xml; purpose=maskable}, 
+                   @{src=icons/omnistore-maskable-512.svg; sizes=512x512; type=image/svg+xml; purpose=maskable}...}
+shortcuts        : {@{name=نقطة البيع; short_name=بيع; url=./index.html#pos; icons=System.Object[]}, @{name=بحث 
+                   بالسيريال; short_name=سيريال; url=./index.html#serialsearch; icons=System.Object[]}}
+
+
+

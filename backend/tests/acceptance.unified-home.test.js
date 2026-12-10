@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 // OmniStore Acceptance Tests — Phase: Unified Home & Release Candidate
 // Covers the 10 product acceptance criteria for the unified home page

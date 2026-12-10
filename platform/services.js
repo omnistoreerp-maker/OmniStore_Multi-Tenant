@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    OmniStore Unified Services Catalog — services.js
    Server-authoritative identity. All service data comes from
    GET /api/v1/services/catalog with same-origin credentials.
