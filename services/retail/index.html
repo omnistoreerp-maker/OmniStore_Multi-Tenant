@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>إدارة النشاط التجاري — OmniStore</title>
-<link rel="manifest" href="../manifest.json">
-<link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../platform/platform.css">
-<link rel="stylesheet" href="../platform/omni-design.css">
-<link rel="stylesheet" href="../platform/omni-unified.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/digitronics-icon-192.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/platform/platform.css">
+<link rel="stylesheet" href="/platform/omni-design.css">
+<link rel="stylesheet" href="/platform/omni-unified.css">
+<link rel="stylesheet" href="/platform/activity-brand.css">
 <style>
   .retail-shell { max-width: 1200px; margin: 0 auto; padding: 24px; }
   .retail-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
@@ -49,15 +50,40 @@
   @media (max-width: 768px) { .retail-shell { padding: 12px; } .kpi-row { flex-direction: column; } .retail-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
-<body>
-  <div class="retail-shell">
-    <header class="retail-header">
+<body data-activity-shell>
+  <a class="ab-skip" href="#abMain">تخطي إلى المحتوى الرئيسي</a>
+
+  <header class="ab-topbar">
+    <div class="ab-topbar-inner">
+      <a class="ab-brand" href="/index.html" aria-label="OmniStore — لوحة القيادة">
+        <img class="ab-brand-logo" src="/brand/logo/omnistore-wordmark-light.svg" alt="OmniStore" width="360" height="100" decoding="async">
+        <span class="ab-brand-divider" aria-hidden="true"></span>
+        <span class="ab-brand-context">
+          <span class="ab-brand-activity" id="abContextLabel">النشاط التجاري</span>
+          <span class="ab-brand-scope">Retail workspace</span>
+        </span>
+      </a>
+      <div class="ab-topbar-actions">
+        <a class="ab-btn ab-btn-quiet" href="/index.html">لوحة القيادة</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="ab-shell">
+    <aside class="ab-rail">
+      <span class="ab-rail-title">أقسام الأعمال</span>
+      <nav class="ab-nav" aria-label="أقسام النشاط التجاري">
+        <a class="ab-nav-link is-active" href="#secProducts">إدارة المنتجات</a>
+        <a class="ab-nav-link" href="#secCustomers">العملاء</a>
+        <a class="ab-nav-link" href="#secSales">المبيعات الحديثة</a>
+      </nav>
+    </aside>
+
+    <main class="ab-main" id="abMain">
+    <header class="retail-header ab-page-head">
       <div>
         <h1 class="retail-title" id="pageTitle">إدارة النشاط التجاري</h1>
         <p class="retail-subtitle" id="pageSubtitle">إدارة المخزون، المبيعات، العملاء، والموردين.</p>
-      </div>
-      <div class="actions">
-        <button class="btn-ghost" onclick="location.href='../index.html'">العودة للوحة القيادة</button>
       </div>
     </header>
 
@@ -70,11 +96,12 @@
       <div class="kpi-card"><p class="kpi-value" id="kpiSuppliers">—</p><p class="kpi-label">الموردون</p></div>
     </div>
 
-    <section>
-      <h2 style="font-size:18px;font-weight:800;color:var(--omni-text);margin-bottom:12px;">إدارة المنتجات</h2>
-      <div class="actions" style="margin-bottom:12px;">
+    <section class="ab-card" id="secProducts">
+      <div class="ab-section-head">
+        <h2 class="ab-section-title">إدارة المنتجات</h2>
         <button class="btn-primary" onclick="openProductModal()">إضافة منتج جديد</button>
       </div>
+      <div class="ab-table-wrap">
       <table class="retail-table" id="productsTable">
         <thead>
           <tr>
@@ -88,13 +115,15 @@
         </thead>
         <tbody id="productsBody"></tbody>
       </table>
+      </div>
     </section>
 
-    <section style="margin-top:24px;">
-      <h2 style="font-size:18px;font-weight:800;color:var(--omni-text);margin-bottom:12px;">العملاء</h2>
-      <div class="actions" style="margin-bottom:12px;">
+    <section class="ab-card" id="secCustomers">
+      <div class="ab-section-head">
+        <h2 class="ab-section-title">العملاء</h2>
         <button class="btn-primary" onclick="openCustomerModal()">إضافة عميل جديد</button>
       </div>
+      <div class="ab-table-wrap">
       <table class="retail-table" id="customersTable">
         <thead>
           <tr>
@@ -106,10 +135,14 @@
         </thead>
         <tbody id="customersBody"></tbody>
       </table>
+      </div>
     </section>
 
-    <section style="margin-top:24px;">
-      <h2 style="font-size:18px;font-weight:800;color:var(--omni-text);margin-bottom:12px;">المبيعات الحديثة</h2>
+    <section class="ab-card" id="secSales">
+      <div class="ab-section-head">
+        <h2 class="ab-section-title">المبيعات الحديثة</h2>
+      </div>
+      <div class="ab-table-wrap">
       <table class="retail-table" id="salesTable">
         <thead>
           <tr>
@@ -122,6 +155,7 @@
         </thead>
         <tbody id="salesBody"></tbody>
       </table>
+      </div>
     </section>
 
     <div id="productModal" class="modal-overlay">
@@ -179,6 +213,7 @@
         </form>
       </div>
     </div>
+    </main>
   </div>
 
 <script>
@@ -197,6 +232,7 @@
 
   document.getElementById('pageTitle').textContent = categoryNames[category] || 'إدارة النشاط التجاري';
   document.getElementById('pageSubtitle').textContent = 'إدارة المخزون، المبيعات، العملاء، والموردين لنشاط ' + (categoryNames[category] || 'التجاري');
+  document.getElementById('abContextLabel').textContent = categoryNames[category] || 'النشاط التجاري';
 
   let products = [];
   let customers = [];
@@ -230,6 +266,9 @@
         renderProducts();
       } else if (res.status === 403) {
         showAlert('لا تملك صلاحية عرض المنتجات', 'error');
+        renderEmpty('productsBody', 6, 'تعذر تحميل المنتجات');
+      } else {
+        renderEmpty('productsBody', 6, 'تعذر تحميل المنتجات');
       }
     } catch (e) {
       document.getElementById('productsBody').innerHTML = '<tr><td colspan="6" class="empty-state"><span class="empty-icon">⚠️</span><p>تعذر تحميل المنتجات</p></td></tr>';
@@ -245,6 +284,9 @@
         renderCustomers();
       } else if (res.status === 403) {
         showAlert('لا تملك صلاحية عرض العملاء', 'error');
+        renderEmpty('customersBody', 4, 'تعذر تحميل العملاء');
+      } else {
+        renderEmpty('customersBody', 4, 'تعذر تحميل العملاء');
       }
     } catch (e) {
       document.getElementById('customersBody').innerHTML = '<tr><td colspan="4" class="empty-state"><span class="empty-icon">⚠️</span><p>تعذر تحميل العملاء</p></td></tr>';
@@ -260,6 +302,9 @@
         renderSales();
       } else if (res.status === 403) {
         showAlert('لا تملك صلاحية عرض المبيعات', 'error');
+        renderEmpty('salesBody', 5, 'تعذر تحميل المبيعات');
+      } else {
+        renderEmpty('salesBody', 5, 'تعذر تحميل المبيعات');
       }
     } catch (e) {
       document.getElementById('salesBody').innerHTML = '<tr><td colspan="5" class="empty-state"><span class="empty-icon">⚠️</span><p>تعذر تحميل المبيعات</p></td></tr>';
@@ -315,6 +360,12 @@
         <td><span class="retail-badge">${escapeHtml(s.status || 'مكتمل')}</span></td>
       </tr>
     `).join('');
+  }
+
+  function renderEmpty(bodyId, columns, message) {
+    const body = document.getElementById(bodyId);
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="' + columns + '" class="empty-state"><span class="empty-icon">⚠️</span><p>' + message + '</p></td></tr>';
   }
 
   function escapeHtml(str) {
