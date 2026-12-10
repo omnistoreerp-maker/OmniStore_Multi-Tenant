@@ -23,6 +23,7 @@ let dataDir;
 let tokenA;
 let tokenB;
 let projectA;
+let materialA;
 let supplierA;
 let expenseA;
 let paymentA;
