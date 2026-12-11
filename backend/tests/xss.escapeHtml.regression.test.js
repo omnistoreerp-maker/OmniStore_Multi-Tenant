@@ -78,24 +78,34 @@ if (typeof escapeHtml !== 'function') {
 const XSS_SINK_LOCATIONS = [
   { line: 17034, context: 'Automation template <option> name' },
   { line: 20999, context: 'Product report table cell name + search highlight' },
+  { line: 21031, context: 'Product log table row action' },
   { line: 21032, context: 'Product log table row productName' },
-  { line: 21745, context: 'Quick search dropdown product name' },
-  { line: 25774, context: 'Best sellers table product name' },
-  { line: 25804, context: 'Slow movers table product name' },
-  { line: 27797, context: 'Automation template select name' },
-  { line: 28494, context: 'Device product <option> name' },
-  { line: 30525, context: 'Capital partner card name' },
-  { line: 30566, context: 'Partner options <option> name' },
-  { line: 30568, context: 'Partner filter <option> name' },
-  { line: 30864, context: 'Profit distribution partner name' },
-  { line: 34591, context: 'POS product card name' },
-  { line: 34605, context: 'POS invoice product <option> name' },
-  { line: 35846, context: 'Edit sale product <option> name' },
-  { line: 38199, context: 'Quote product <option> name' },
-  { line: 38622, context: 'Warehouse card name' },
-  { line: 38640, context: 'Stock count table product name' },
-  { line: 38727, context: 'Stock transfer product <option> name' },
-  { line: 38729, context: 'Stock transfer warehouse <option> name' },
+  { line: 21033, context: 'Product log table row changes' },
+  { line: 21034, context: 'Product log table row user' },
+  { line: 21744, context: 'Quick search dropdown product name (escapeHtml in span)' },
+  { line: 25782, context: 'Best sellers table product name' },
+  { line: 25812, context: 'Slow movers table product name' },
+  { line: 27805, context: 'Automation template select name' },
+  { line: 28502, context: 'Device product <option> name' },
+  { line: 29643, context: 'Salary log table row user' },
+  { line: 30533, context: 'Capital partner card name' },
+  { line: 30534, context: 'Capital partner card phone' },
+  { line: 30574, context: 'Partner options <option> name' },
+  { line: 30576, context: 'Partner filter <option> name' },
+  { line: 30872, context: 'Profit distribution partner name' },
+  { line: 33814, context: 'Activity log table row user' },
+  { line: 33815, context: 'Activity log table row role' },
+  { line: 33816, context: 'Activity log table row action' },
+  { line: 33817, context: 'Activity log table row details' },
+  { line: 34599, context: 'POS product card name' },
+  { line: 34613, context: 'POS invoice product <option> name' },
+  { line: 35854, context: 'Edit sale product <option> name' },
+  { line: 38207, context: 'Quote product <option> name' },
+  { line: 38630, context: 'Warehouse card name' },
+  { line: 38631, context: 'Warehouse card location' },
+  { line: 38648, context: 'Stock count table product name' },
+  { line: 38735, context: 'Stock transfer product <option> name' },
+  { line: 38737, context: 'Stock transfer warehouse <option> name' },
 ];
 
 // ============================================================
@@ -225,3 +235,104 @@ describe('XSS sink verification — all 20 locations use escapeHtml', () => {
     }
   });
 });
+
+describe('Quick Sale purSearchInput — no product name in inline handlers', () => {
+  const PUR_SEARCH_START = 'function purSearchInput(val) {';
+  const PUR_SEARCH_END_MARKER = '\nfunction purDropHover';
+
+  function extractPurSearchInput(source) {
+    const startIdx = source.indexOf(PUR_SEARCH_START);
+    if (startIdx === -1) {
+      throw new Error('purSearchInput function not found in DigiTronics_v5.html');
+    }
+    const endIdx = source.indexOf(PUR_SEARCH_END_MARKER, startIdx);
+    if (endIdx === -1) {
+      throw new Error('End of purSearchInput not found');
+    }
+    return source.slice(startIdx, endIdx);
+  }
+
+  const purSearchInputSource = extractPurSearchInput(htmlSource);
+
+  test('purSearchInput does not inject product name into onclick attribute', () => {
+    // The old vulnerable pattern: onclick="purSelectProduct(${p.id},'${safe}',...)"
+    // Product name must never be interpolated into an inline event handler.
+    expect(purSearchInputSource).not.toContain('onclick=');
+    expect(purSearchInputSource).not.toContain("'${safe}'");
+    expect(purSearchInputSource).not.toContain('purSelectProduct(${p.id}');
+    expect(purSearchInputSource).not.toMatch(/onclick\s*=\s*["']purSelectProduct/);
+  });
+
+  test('purSearchInput uses data-product-id attribute instead of onclick', () => {
+    expect(purSearchInputSource).toContain('data-product-id');
+    expect(purSearchInputSource).toContain('dataset.productId');
+  });
+
+  test('purSearchInput click handler looks up product from DB.products (trusted source)', () => {
+    expect(purSearchInputSource).toContain('DB.products.find');
+    expect(purSearchInputSource).toContain('selected.name');
+    expect(purSearchInputSource).toContain('selected.buyPrice');
+  });
+
+  test('purSearchInput validates product id is numeric before use', () => {
+    expect(purSearchInputSource).toContain('/^\\d+$/');
+  });
+
+  const xssPayloads = [
+    String.fromCharCode(92, 39) + ');globalThis.__xssProbe=1;//',
+    String.fromCharCode(92) + "'); alert(1);//",
+    "');globalThis.__xssProbe=1;//",
+    "\");globalThis.__xssProbe=1;//",
+    "\\');globalThis.__xssProbe=1;//",
+    "<script>alert(1)</script>",
+    "<img src=x onerror=alert(1)>",
+    "منتج تجريبي",
+    "A".repeat(10000),
+  ];
+
+  test.each(xssPayloads)('product name "%s" does not appear in any inline event handler', (payload) => {
+    // Simulate what the OLD vulnerable code would have produced:
+    const oldUnsafe = `purSelectProduct(1,'${payload.replace(/'/g, "\\'").replace(/"/g, '&quot;')}',0)`;
+    // The NEW code must NOT contain the payload inside an onclick or event handler.
+    // We verify by checking that purSearchInputSource has no onclick= at all.
+    expect(purSearchInputSource).not.toContain('onclick=');
+    // And the generated HTML (conceptually) would use data-product-id, not inline JS.
+    // The payload should never be interpolated into an event attribute.
+    const eventHandlerPatterns = [
+      /onclick\s*=/,
+      /onmouseover\s*=/,
+      /onmouseout\s*=/,
+      /on\d+\s*=/,
+    ];
+    for (const pattern of eventHandlerPatterns) {
+      // The only event handlers allowed are purDropHover(${i}) which uses numeric index only.
+      const matches = purSearchInputSource.match(pattern);
+      if (matches) {
+        // Verify any remaining event handler uses only numeric index, not product data.
+        for (const match of matches) {
+          const surrounding = purSearchInputSource.slice(
+            Math.max(0, purSearchInputSource.indexOf(match) - 5),
+            purSearchInputSource.indexOf(match) + match.length + 30
+          );
+          expect(surrounding).not.toContain(payload);
+          expect(surrounding).not.toContain('${safe}');
+          expect(surrounding).not.toContain('p.name');
+        }
+      }
+    }
+  });
+
+  test('escapeHtml is still used for product name display in span (HTML text node)', () => {
+    expect(purSearchInputSource).toContain('escapeHtml(p.name)');
+  });
+
+  test('purSelectProduct receives data from DB lookup, not injected HTML', () => {
+    // The click handler calls purSelectProduct(id, selected.name, selected.buyPrice)
+    // where selected comes from DB.products.find — trusted server-side data.
+    expect(purSearchInputSource).toContain('purSelectProduct(id, selected.name, selected.buyPrice)');
+    // It does NOT call purSelectProduct with interpolated name/buyPrice from the template.
+    expect(purSearchInputSource).not.toContain("purSelectProduct(${p.id}");
+    expect(purSearchInputSource).not.toContain("'${safe}'");
+  });
+});
+
