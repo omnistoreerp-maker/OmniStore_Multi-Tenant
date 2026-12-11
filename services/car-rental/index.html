@@ -25,7 +25,7 @@
   .cr-tab.active { color: var(--omni-primary); border-bottom-color: var(--omni-primary); background: rgba(var(--omni-primary-rgb, 16, 103, 255), 0.05); }
   .cr-tab:hover:not(.active) { background: var(--omni-surface-2); color: var(--omni-text); }
   .cr-panel { display: none; }
-  .cr-panel.active { display: block; }
+  .cr-panel.active, .cr-panel.cr-panel-active { display: block; }
   .cr-section { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); margin-bottom: 20px; overflow: hidden; }
   .cr-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--omni-border); background: var(--omni-surface-2); }
   .cr-section-title { font-size: 15px; font-weight: 800; color: var(--omni-text); margin: 0; }
@@ -245,7 +245,7 @@
       <form id="crModalForm" class="cr-submit-locked"></form>
       <div class="cr-modal-actions">
         <button type="button" class="cr-btn cr-btn-ghost" onclick="crCloseModal()">إلغاء</button>
-        <button type="submit" class="cr-btn cr-btn-primary">حفظ</button>
+        <button type="submit" form="crModalForm" class="cr-btn cr-btn-primary">حفظ</button>
       </div>
     </div>
   </div>
@@ -278,7 +278,13 @@
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(API + path, opts);
       if (!res.ok) throw new Error((await res.text()) || 'Request failed');
-      return res.json();
+      const payload = await res.json();
+      // OmniStore API responses use the shared { success, data, message } envelope.
+      // Keep compatibility with legacy unwrapped responses used by older deployments.
+      if (payload && payload.success === true && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+        return payload.data;
+      }
+      return payload;
     }
 
     async function crLoadData(tab) {
