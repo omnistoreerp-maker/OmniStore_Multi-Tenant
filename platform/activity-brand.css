@@ -1,0 +1,923 @@
+/* ============================================================
+   OmniStore Activity Brand Layer — activity-brand.css
+   Shared visual identity for activity workspaces
+   (tourism, contracting, retail verticals).
+
+   Scope: only elements inside [data-activity-shell].
+   It does not touch the master console, the marketplace, the
+   public site or the login surfaces.
+
+   Sources of truth:
+   - brand/design-system/tokens.json            (colors, type, spacing)
+   - brand/guidelines/usage.md                  (logo usage rules)
+   - platform/omni-unified.css                  (component vocabulary)
+   ============================================================ */
+
+/* ── Theme tokens (light brand surface) ───────────────────── */
+[data-activity-shell] {
+  --ab-topbar-h: 64px;
+  --ab-rail-w: 244px;
+  --ab-max: 1440px;
+  --ab-gutter: 20px;
+  --ab-gap: 20px;
+
+  /* Brand palette, from brand/design-system/tokens.json */
+  --omni-primary: #7c5cf0;
+  --omni-primary-hover: #4527b8;
+  --omni-primary-strong: #4527b8;
+  --omni-primary-light: #f5f3ff;
+  --omni-primary-rgb: 124, 92, 240;
+  --omni-accent: #22d3ee;
+
+  --omni-bg: #f5f3ff;
+  --omni-surface: #ffffff;
+  --omni-surface-2: #f5f3ff;
+  --omni-border: #e5e7eb;
+
+  --omni-text: #0a0716;
+  --omni-text-primary: #0a0716;
+  --omni-muted: #64748b;
+  --omni-text-secondary: #475569;
+
+  --omni-success: #16a34a;
+  --omni-success-light: #ecfdf5;
+  --omni-warning: #d97706;
+  --omni-warning-light: #fefbeb;
+  --omni-danger: #dc2626;
+  --omni-danger-light: #fef2f2;
+
+  --omni-radius: 12px;
+  --omni-radius-sm: 8px;
+  --omni-radius-lg: 16px;
+  --omni-shadow-sm: 0 1px 2px 0 rgb(10 7 22 / 0.05);
+  --omni-shadow-md: 0 4px 6px -1px rgb(10 7 22 / 0.08), 0 2px 4px -2px rgb(10 7 22 / 0.06);
+
+  --ab-focus: 0 0 0 3px rgb(124 92 240 / 0.32);
+
+  background: var(--omni-bg);
+  color: var(--omni-text);
+  min-height: 100vh;
+}
+
+/* Optional dark surface, for workspaces rendered on the dark tone. */
+html[data-omni-tone="dark"] [data-activity-shell] {
+  --omni-bg: #0a0716;
+  --omni-surface: #150f2b;
+  --omni-surface-2: #1b1436;
+  --omni-border: #2c2350;
+  --omni-text: #ece9f7;
+  --omni-text-primary: #ece9f7;
+  --omni-muted: #a79dc9;
+  --omni-text-secondary: #c9c1e4;
+  --omni-primary-light: #241a4d;
+}
+
+/* ── Skip link ────────────────────────────────────────────── */
+[data-activity-shell] .ab-skip {
+  position: fixed;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 400;
+  padding: 8px 14px;
+  border-radius: var(--omni-radius-sm);
+  background: var(--omni-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+  transform: translateY(-180%);
+  transition: transform 150ms ease;
+}
+
+[data-activity-shell] .ab-skip:focus,
+[data-activity-shell] .ab-skip:focus-visible {
+  transform: translateY(0);
+}
+
+/* ── Top bar ──────────────────────────────────────────────── */
+[data-activity-shell] .ab-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--omni-surface) 92%, transparent);
+  border-block-end: 1px solid var(--omni-border);
+  backdrop-filter: saturate(1.2) blur(10px);
+}
+
+[data-activity-shell] .ab-topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  max-width: var(--ab-max);
+  min-height: var(--ab-topbar-h);
+  margin-inline: auto;
+  padding-inline: var(--ab-gutter);
+}
+
+[data-activity-shell] .ab-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--omni-radius-sm);
+}
+
+[data-activity-shell] .ab-brand-logo {
+  display: block;
+  width: auto;
+  height: 26px;
+  max-width: 132px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+[data-activity-shell] .ab-brand-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--omni-border);
+  flex: 0 0 auto;
+}
+
+[data-activity-shell] .ab-brand-context {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+[data-activity-shell] .ab-brand-activity {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--omni-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-activity-shell] .ab-brand-scope {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--omni-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-activity-shell] .ab-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* ── Buttons (shared vocabulary for every activity) ───────── */
+[data-activity-shell] .ab-btn,
+[data-activity-shell] .ts-btn,
+[data-activity-shell] .cn-btn,
+[data-activity-shell] .btn-primary,
+[data-activity-shell] .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  margin-top: 0;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--omni-radius-sm);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+/* Neutralise the page-level gradient/pill rules from omni-design.css inside
+   activity workspaces, so one button style is used everywhere. */
+html[data-omni-section] [data-activity-shell] .ab-btn-primary,
+html[data-omni-section] [data-activity-shell] .ts-btn-primary,
+html[data-omni-section] [data-activity-shell] .cn-btn-primary,
+html[data-omni-section] [data-activity-shell] .btn-primary {
+  width: auto;
+  margin-top: 0;
+  background: var(--omni-primary);
+  background-image: none;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+html[data-omni-section] [data-activity-shell] .btn-primary:hover,
+html[data-omni-section] [data-activity-shell] .ts-btn-primary:hover,
+html[data-omni-section] [data-activity-shell] .cn-btn-primary:hover,
+html[data-omni-section] [data-activity-shell] .ab-btn-primary:hover {
+  background: var(--omni-primary-strong);
+  background-image: none;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+[data-activity-shell] .ab-btn-sm,
+[data-activity-shell] .ts-btn-sm,
+[data-activity-shell] .cn-btn-sm {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+[data-activity-shell] .ab-btn-primary,
+[data-activity-shell] .ts-btn-primary,
+[data-activity-shell] .cn-btn-primary,
+[data-activity-shell] .btn-primary {
+  background: var(--omni-primary);
+  color: #fff;
+  box-shadow: none;
+}
+
+[data-activity-shell] .ab-btn-primary:hover,
+[data-activity-shell] .ts-btn-primary:hover,
+[data-activity-shell] .cn-btn-primary:hover,
+[data-activity-shell] .btn-primary:hover {
+  background: var(--omni-primary-strong);
+  filter: none;
+  transform: none;
+}
+
+[data-activity-shell] .ab-btn-quiet,
+[data-activity-shell] .ts-btn-ghost,
+[data-activity-shell] .cn-btn-ghost,
+[data-activity-shell] .btn-ghost {
+  background: var(--omni-surface);
+  color: var(--omni-text);
+  border-color: var(--omni-border);
+}
+
+[data-activity-shell] .ab-btn-quiet:hover,
+[data-activity-shell] .ts-btn-ghost:hover,
+[data-activity-shell] .cn-btn-ghost:hover,
+[data-activity-shell] .btn-ghost:hover {
+  background: var(--omni-primary-light);
+  border-color: color-mix(in srgb, var(--omni-primary) 40%, transparent);
+  color: var(--omni-primary-strong);
+}
+
+[data-activity-shell] .ts-btn-danger,
+[data-activity-shell] .cn-btn-danger {
+  background: var(--omni-danger-light);
+  color: var(--omni-danger);
+  border-color: color-mix(in srgb, var(--omni-danger) 30%, transparent);
+}
+
+[data-activity-shell] :is(.ab-btn, .ts-btn, .cn-btn, .btn-primary, .btn-ghost):focus-visible,
+[data-activity-shell] :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--ab-focus);
+}
+
+/* ── Layout: rail + content ───────────────────────────────── */
+[data-activity-shell] .ab-shell {
+  display: grid;
+  grid-template-columns: var(--ab-rail-w) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ab-gap);
+  max-width: var(--ab-max);
+  margin-inline: auto;
+  padding: var(--ab-gap) var(--ab-gutter) 40px;
+}
+
+[data-activity-shell] .ab-rail {
+  position: sticky;
+  inset-block-start: calc(var(--ab-topbar-h) + 16px);
+  align-self: start;
+  max-height: calc(100vh - var(--ab-topbar-h) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius);
+  box-shadow: var(--omni-shadow-sm);
+}
+
+[data-activity-shell] .ab-rail-title {
+  display: block;
+  padding: 4px 10px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--omni-muted);
+}
+
+[data-activity-shell] .ab-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ab-gap);
+}
+
+/* ── Navigation (one rail for every activity) ─────────────── */
+[data-activity-shell] .ab-nav,
+[data-activity-shell] .ts-tab-bar,
+[data-activity-shell] .cn-tab-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+[data-activity-shell] .ab-nav-link,
+[data-activity-shell] .ts-tab,
+[data-activity-shell] .cn-tab {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--omni-radius-sm);
+  background: transparent;
+  color: var(--omni-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+[data-activity-shell] .ab-nav-link:hover,
+[data-activity-shell] .ts-tab:hover:not(.active),
+[data-activity-shell] .cn-tab:hover:not(.active) {
+  background: var(--omni-surface-2);
+  color: var(--omni-text);
+}
+
+[data-activity-shell] .ab-nav-link.is-active,
+[data-activity-shell] .ts-tab.active,
+[data-activity-shell] .cn-tab.active {
+  background: var(--omni-primary-light);
+  border-color: color-mix(in srgb, var(--omni-primary) 22%, transparent);
+  color: var(--omni-primary-strong);
+  box-shadow: inset 3px 0 0 var(--omni-primary);
+}
+
+[dir="ltr"] [data-activity-shell] .ts-tab.active,
+[dir="ltr"] [data-activity-shell] .cn-tab.active,
+[dir="ltr"] [data-activity-shell] .ab-nav-link.is-active {
+  box-shadow: inset -3px 0 0 var(--omni-primary);
+}
+
+/* ── Page head ────────────────────────────────────────────── */
+[data-activity-shell] .ab-page-head,
+[data-activity-shell] .ts-header,
+[data-activity-shell] .cn-header,
+[data-activity-shell] .retail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+
+[data-activity-shell] .ab-page-title,
+[data-activity-shell] .ts-title,
+[data-activity-shell] .cn-title,
+[data-activity-shell] .retail-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--omni-text);
+}
+
+[data-activity-shell] .ab-page-subtitle,
+[data-activity-shell] .ts-subtitle,
+[data-activity-shell] .cn-subtitle,
+[data-activity-shell] .retail-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--omni-muted);
+  max-width: 72ch;
+}
+
+/* ── Stats cards ──────────────────────────────────────────── */
+[data-activity-shell] .ts-kpi-row,
+[data-activity-shell] .cn-kpi-row,
+[data-activity-shell] .kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+[data-activity-shell] .ts-kpi-card,
+[data-activity-shell] .cn-kpi-card,
+[data-activity-shell] .kpi-card {
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius);
+  box-shadow: var(--omni-shadow-sm);
+}
+
+[data-activity-shell] .ts-kpi-value,
+[data-activity-shell] .cn-kpi-value,
+[data-activity-shell] .kpi-value {
+  margin: 0 0 2px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--omni-text);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-activity-shell] .ts-kpi-label,
+[data-activity-shell] .cn-kpi-label,
+[data-activity-shell] .kpi-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--omni-muted);
+}
+
+/* ── Sections and cards ───────────────────────────────────── */
+[data-activity-shell] .ts-section,
+[data-activity-shell] .cn-section,
+[data-activity-shell] .retail-card {
+  min-width: 0;
+  margin: 0;
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius);
+  box-shadow: var(--omni-shadow-sm);
+  overflow: hidden;
+}
+
+[data-activity-shell] .ts-section-header,
+[data-activity-shell] .cn-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--omni-surface-2);
+  border-block-end: 1px solid var(--omni-border);
+}
+
+[data-activity-shell] .ts-section-title,
+[data-activity-shell] .cn-section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--omni-text);
+}
+
+[data-activity-shell] .ts-section-body,
+[data-activity-shell] .cn-section-body {
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+/* Panel visibility: tourism toggles `ts-panel-active`, not `.active`. */
+[data-activity-shell] .ts-panel.ts-panel-active {
+  display: block;
+}
+
+/* Generic card + section head, used by the retail verticals. */
+[data-activity-shell] .ab-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius);
+  box-shadow: var(--omni-shadow-sm);
+}
+
+[data-activity-shell] .ab-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+[data-activity-shell] .ab-section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--omni-text);
+}
+
+/* ── Tables ───────────────────────────────────────────────── */
+[data-activity-shell] .ab-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-activity-shell] .ts-table,
+[data-activity-shell] .cn-table,
+[data-activity-shell] .retail-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+[data-activity-shell] .ts-table th,
+[data-activity-shell] .cn-table th,
+[data-activity-shell] .retail-table th {
+  padding: 10px 12px;
+  background: var(--omni-surface-2);
+  border-block-end: 1px solid var(--omni-border);
+  color: var(--omni-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: start;
+  white-space: nowrap;
+}
+
+[data-activity-shell] .ts-table td,
+[data-activity-shell] .cn-table td,
+[data-activity-shell] .retail-table td {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--omni-border);
+  color: var(--omni-text);
+  text-align: start;
+  vertical-align: middle;
+}
+
+[data-activity-shell] .ts-table tbody tr:hover,
+[data-activity-shell] .cn-table tbody tr:hover,
+[data-activity-shell] .retail-table tbody tr:hover {
+  background: var(--omni-surface-2);
+}
+
+[data-activity-shell] .ts-table tr:last-child td,
+[data-activity-shell] .cn-table tr:last-child td,
+[data-activity-shell] .retail-table tr:last-child td {
+  border-block-end: 0;
+}
+
+/* Report tables already scroll on their own; keep one scroller. */
+[data-activity-shell] .cn-report-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* ── Forms ────────────────────────────────────────────────── */
+[data-activity-shell] .ts-form-group,
+[data-activity-shell] .cn-form-group,
+[data-activity-shell] .form-group {
+  margin-block-end: 14px;
+  min-width: 0;
+}
+
+[data-activity-shell] .ts-form-label,
+[data-activity-shell] .cn-form-label,
+[data-activity-shell] .form-label {
+  display: block;
+  margin-block-end: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--omni-text-secondary);
+}
+
+[data-activity-shell] .ts-form-input,
+[data-activity-shell] .cn-form-input,
+[data-activity-shell] .form-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius-sm);
+  color: var(--omni-text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+[data-activity-shell] textarea.ts-form-input,
+[data-activity-shell] textarea.cn-form-input {
+  min-height: 84px;
+  resize: vertical;
+}
+
+[data-activity-shell] .ts-form-input:focus,
+[data-activity-shell] .cn-form-input:focus,
+[data-activity-shell] .form-input:focus {
+  outline: none;
+  border-color: var(--omni-primary);
+  box-shadow: var(--ab-focus);
+}
+
+[data-activity-shell] .ts-form-row,
+[data-activity-shell] .cn-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+[data-activity-shell] .ts-form-col,
+[data-activity-shell] .cn-form-col {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* ── Badges ───────────────────────────────────────────────── */
+[data-activity-shell] .ts-badge,
+[data-activity-shell] .cn-badge,
+[data-activity-shell] .retail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--omni-surface-2);
+  color: var(--omni-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* ── States: loading, empty, alerts ───────────────────────── */
+[data-activity-shell] .ts-loading,
+[data-activity-shell] .ts-empty,
+[data-activity-shell] .cn-empty,
+[data-activity-shell] .loading,
+[data-activity-shell] .empty-state {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--omni-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+[data-activity-shell] .ts-empty-icon,
+[data-activity-shell] .empty-icon {
+  display: block;
+  margin-block-end: 8px;
+  font-size: 32px;
+  line-height: 1;
+}
+
+[data-activity-shell] .ts-alert,
+[data-activity-shell] .cn-alert,
+[data-activity-shell] .alert {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--omni-radius-sm);
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid transparent;
+}
+
+[data-activity-shell] .ts-alert-error,
+[data-activity-shell] .cn-alert-error,
+[data-activity-shell] .alert-error {
+  background: var(--omni-danger-light);
+  border-color: color-mix(in srgb, var(--omni-danger) 26%, transparent);
+  color: var(--omni-danger);
+}
+
+[data-activity-shell] .ts-alert-success,
+[data-activity-shell] .cn-alert-success,
+[data-activity-shell] .alert-success {
+  background: var(--omni-success-light);
+  border-color: color-mix(in srgb, var(--omni-success) 26%, transparent);
+  color: var(--omni-success);
+}
+
+/* ── Modals ───────────────────────────────────────────────── */
+[data-activity-shell] .ts-modal-overlay,
+[data-activity-shell] .cn-modal-overlay,
+[data-activity-shell] .modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(10 7 22 / 0.52);
+  z-index: 200;
+  box-sizing: border-box;
+}
+
+[data-activity-shell] .ts-modal,
+[data-activity-shell] .cn-modal,
+[data-activity-shell] .modal {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 22px;
+  background: var(--omni-surface);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius-lg);
+  box-shadow: var(--omni-shadow-md);
+  box-sizing: border-box;
+}
+
+[data-activity-shell] .ts-modal h3,
+[data-activity-shell] .cn-modal h3,
+[data-activity-shell] .modal h3 {
+  margin: 0 0 14px;
+  padding-inline-end: 28px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--omni-text);
+}
+
+[data-activity-shell] .ts-modal-close,
+[data-activity-shell] .cn-modal-close {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--omni-surface-2);
+  color: var(--omni-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+[data-activity-shell] .ts-modal-close:hover,
+[data-activity-shell] .cn-modal-close:hover {
+  color: var(--omni-text);
+}
+
+[data-activity-shell] .ts-modal-actions,
+[data-activity-shell] .cn-modal-actions,
+[data-activity-shell] .modal-actions,
+[data-activity-shell] .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+/* ── Retail-only helpers ──────────────────────────────────── */
+[data-activity-shell] .retail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+[data-activity-shell] .retail-card {
+  padding: 18px;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  [data-activity-shell] .ab-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px var(--ab-gutter) 32px;
+  }
+
+  [data-activity-shell] .ab-rail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 8px;
+  }
+
+  [data-activity-shell] .ab-rail-title {
+    display: none;
+  }
+
+  [data-activity-shell] .ab-nav,
+  [data-activity-shell] .ts-tab-bar,
+  [data-activity-shell] .cn-tab-bar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding-block-end: 2px;
+  }
+
+  [data-activity-shell] .ab-nav-link,
+  [data-activity-shell] .ts-tab,
+  [data-activity-shell] .cn-tab {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 9px 14px;
+    border-color: var(--omni-border);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  [data-activity-shell] .ts-tab.active,
+  [data-activity-shell] .cn-tab.active,
+  [data-activity-shell] .ab-nav-link.is-active {
+    box-shadow: none;
+  }
+
+  [dir="ltr"] [data-activity-shell] .ts-tab.active,
+  [dir="ltr"] [data-activity-shell] .cn-tab.active {
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 720px) {
+  [data-activity-shell] {
+    --ab-gutter: 12px;
+  }
+
+  [data-activity-shell] .ab-topbar-inner {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  [data-activity-shell] .ab-brand-logo {
+    height: 22px;
+    max-width: 112px;
+  }
+
+  [data-activity-shell] .ab-brand-divider,
+  [data-activity-shell] .ab-brand-scope {
+    display: none;
+  }
+
+  [data-activity-shell] .ab-btn,
+  [data-activity-shell] .ts-btn,
+  [data-activity-shell] .cn-btn {
+    min-height: 44px;
+  }
+
+  [data-activity-shell] .ab-page-title,
+  [data-activity-shell] .ts-title,
+  [data-activity-shell] .cn-title,
+  [data-activity-shell] .retail-title {
+    font-size: 18px;
+  }
+
+  [data-activity-shell] .ts-kpi-row,
+  [data-activity-shell] .cn-kpi-row,
+  [data-activity-shell] .kpi-row {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  [data-activity-shell] .ts-section-body,
+  [data-activity-shell] .cn-section-body {
+    padding: 12px;
+  }
+
+  [data-activity-shell] .ts-modal,
+  [data-activity-shell] .cn-modal,
+  [data-activity-shell] .modal {
+    padding: 16px;
+    max-height: 90vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-activity-shell] *,
+  [data-activity-shell] *::before,
+  [data-activity-shell] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

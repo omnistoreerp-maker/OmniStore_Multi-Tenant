@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>المقاولات والتشطيبات — OmniStore ERP</title>
-<link rel="manifest" href="../manifest.json">
-<link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../platform/platform.css">
-<link rel="stylesheet" href="../platform/omni-design.css">
-<link rel="stylesheet" href="../platform/omni-unified.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/digitronics-icon-192.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/platform/platform.css">
+<link rel="stylesheet" href="/platform/omni-design.css">
+<link rel="stylesheet" href="/platform/omni-unified.css">
+<link rel="stylesheet" href="/platform/activity-brand.css">
 <style>
   .cn-shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
   .cn-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
@@ -79,14 +80,48 @@
 </style>
   <link rel="stylesheet" href="./vendor/frappe-gantt/frappe-gantt.css">
 </head>
-<body>
-<div class="cn-shell">
+<body data-activity-shell>
+<a class="ab-skip" href="#abMain">تخطي إلى المحتوى الرئيسي</a>
+
+<header class="ab-topbar">
+  <div class="ab-topbar-inner">
+    <a class="ab-brand" href="/index.html" aria-label="OmniStore — لوحة القيادة">
+      <img class="ab-brand-logo" src="/brand/logo/omnistore-wordmark-light.svg" alt="OmniStore" width="360" height="100" decoding="async">
+      <span class="ab-brand-divider" aria-hidden="true"></span>
+      <span class="ab-brand-context">
+        <span class="ab-brand-activity">المقاولات والتشطيبات</span>
+        <span class="ab-brand-scope">Contracting workspace</span>
+      </span>
+    </a>
+    <div class="ab-topbar-actions">
+      <a class="ab-btn ab-btn-quiet" href="/index.html">لوحة القيادة</a>
+    </div>
+  </div>
+</header>
+
+<div class="ab-shell">
+  <aside class="ab-rail">
+    <span class="ab-rail-title">أقسام الأعمال</span>
+    <nav class="ab-nav cn-tab-bar" aria-label="أقسام المقاولات والتشطيبات">
+      <button class="cn-tab active" onclick="cnSwitchTab('projects')" id="tabProjects">المشاريع</button>
+      <button class="cn-tab" onclick="cnSwitchTab('boq')" id="tabBoq">الكميات (BOQ)</button>
+      <button class="cn-tab" onclick="cnSwitchTab('work_orders')" id="tabWorkOrders">أوامر العمل</button>
+      <button class="cn-tab" onclick="cnSwitchTab('materials')" id="tabMaterials">المواد</button>
+      <button class="cn-tab" onclick="cnSwitchTab('suppliers')" id="tabSuppliers">الموردون</button>
+      <button class="cn-tab" onclick="cnSwitchTab('stages')" id="tabStages">المراحل</button>
+      <button class="cn-tab" onclick="cnSwitchTab('timeline')" id="tabTimeline">الجدول الزمني</button>
+      <button class="cn-tab" onclick="cnSwitchTab('expenses')" id="tabExpenses">المصاريف</button>
+      <button class="cn-tab" onclick="cnSwitchTab('payments')" id="tabPayments">المدفوعات</button>
+      <button class="cn-tab" onclick="cnSwitchTab('reports')" id="tabReports">التقارير المالية</button>
+    </nav>
+  </aside>
+
+  <main class="ab-main" id="abMain">
   <header class="cn-header">
     <div>
       <h1 class="cn-title">المقاولات والتشطيبات</h1>
       <p class="cn-subtitle">إدارة المشاريع، الكميات (BOQ)، أوامر العمل، المواد، الموردين، المراحل، والمصاريف.</p>
     </div>
-    <button class="cn-btn cn-btn-ghost" onclick="location.href='../index.html'">العودة للوحة القيادة</button>
   </header>
 
   <div id="cnAlert" class="cn-alert cn-alert-error"></div>
@@ -99,19 +134,6 @@
     <div class="cn-kpi-card"><p class="cn-kpi-value" id="kpiMaterials">—</p><p class="cn-kpi-label">المواد</p></div>
     <div class="cn-kpi-card"><p class="cn-kpi-value" id="kpiExpenses">—</p><p class="cn-kpi-label">المصاريف</p></div>
     <div class="cn-kpi-card"><p class="cn-kpi-value" id="kpiRevenue">—</p><p class="cn-kpi-label">الإيرادات</p></div>
-  </div>
-
-  <div class="cn-tab-bar">
-    <button class="cn-tab active" onclick="cnSwitchTab('projects')" id="tabProjects">المشاريع</button>
-    <button class="cn-tab" onclick="cnSwitchTab('boq')" id="tabBoq">الكميات (BOQ)</button>
-    <button class="cn-tab" onclick="cnSwitchTab('work_orders')" id="tabWorkOrders">أوامر العمل</button>
-    <button class="cn-tab" onclick="cnSwitchTab('materials')" id="tabMaterials">المواد</button>
-    <button class="cn-tab" onclick="cnSwitchTab('suppliers')" id="tabSuppliers">الموردون</button>
-    <button class="cn-tab" onclick="cnSwitchTab('stages')" id="tabStages">المراحل</button>
-    <button class="cn-tab" onclick="cnSwitchTab('timeline')" id="tabTimeline">الجدول الزمني</button>
-    <button class="cn-tab" onclick="cnSwitchTab('expenses')" id="tabExpenses">المصاريف</button>
-    <button class="cn-tab" onclick="cnSwitchTab('payments')" id="tabPayments">المدفوعات</button>
-    <button class="cn-tab" onclick="cnSwitchTab('reports')" id="tabReports">???????? ???????</button>
   </div>
 
   <!-- Projects -->
@@ -285,8 +307,8 @@
 
   <!-- Modals -->
   <div class="cn-modal-overlay" id="cnModalOverlay">
-    <div class="cn-modal" id="cnModal">
-      <button class="cn-modal-close" onclick="cnCloseModal()">×</button>
+    <div class="cn-modal" id="cnModal" role="dialog" aria-modal="true" aria-labelledby="cnModalTitle">
+      <button class="cn-modal-close" type="button" onclick="cnCloseModal()" aria-label="إغلاق">×</button>
       <h3 id="cnModalTitle">نموذج</h3>
       <form id="cnModalForm" class="cn-submit-locked"></form>
       <div class="cn-modal-actions">
@@ -295,6 +317,8 @@
       </div>
     </div>
   </div>
+  </main>
+</div>
 
   <script src="./vendor/frappe-gantt/frappe-gantt.umd.js"></script>
   <script>

@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>الأعمال السياحية — OmniStore ERP</title>
-<link rel="manifest" href="../manifest.json">
-<link rel="icon" href="../icons/digitronics-icon-192.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../platform/platform.css">
-<link rel="stylesheet" href="../platform/omni-design.css">
-<link rel="stylesheet" href="../platform/omni-unified.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/digitronics-icon-192.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/platform/platform.css">
+<link rel="stylesheet" href="/platform/omni-design.css">
+<link rel="stylesheet" href="/platform/omni-unified.css">
+<link rel="stylesheet" href="/platform/activity-brand.css">
 <style>
   .ts-shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
   .ts-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
@@ -72,14 +73,44 @@
   @media (max-width: 768px) { .ts-shell { padding: 12px; } .ts-kpi-row { flex-direction: column; } .ts-tab-bar { flex-wrap: nowrap; } .ts-modal { width: 95%; padding: 16px; } }
 </style>
 </head>
-<body>
-<div class="ts-shell">
-  <header class="ts-header">
+<body data-activity-shell>
+<a class="ab-skip" href="#abMain">تخطي إلى المحتوى الرئيسي</a>
+
+<header class="ab-topbar">
+  <div class="ab-topbar-inner">
+    <a class="ab-brand" href="/index.html" aria-label="OmniStore — لوحة القيادة">
+      <img class="ab-brand-logo" src="/brand/logo/omnistore-wordmark-light.svg" alt="OmniStore" width="360" height="100" decoding="async">
+      <span class="ab-brand-divider" aria-hidden="true"></span>
+      <span class="ab-brand-context">
+        <span class="ab-brand-activity">الأعمال السياحية</span>
+        <span class="ab-brand-scope">Tourism workspace</span>
+      </span>
+    </a>
+    <div class="ab-topbar-actions">
+      <a class="ab-btn ab-btn-quiet" href="/index.html">لوحة القيادة</a>
+    </div>
+  </div>
+</header>
+
+<div class="ab-shell">
+  <aside class="ab-rail">
+    <span class="ab-rail-title">أقسام الأعمال</span>
+    <nav class="ab-nav ts-tab-bar" aria-label="أقسام الأعمال السياحية">
+      <button class="ts-tab active" onclick="tsSwitchTab('crm')" id="tabCrm">إدارة العملاء (CRM)</button>
+      <button class="ts-tab" onclick="tsSwitchTab('quotations')" id="tabQuotations">العروض</button>
+      <button class="ts-tab" onclick="tsSwitchTab('reservations')" id="tabReservations">الحجوزات</button>
+      <button class="ts-tab" onclick="tsSwitchTab('bookings')" id="tabBookings">الحجوزات المؤكدة</button>
+      <button class="ts-tab" onclick="tsSwitchTab('payments')" id="tabPayments">المدفوعات</button>
+      <button class="ts-tab" onclick="tsSwitchTab('commissions')" id="tabCommissions">العمولات</button>
+    </nav>
+  </aside>
+
+  <main class="ab-main" id="abMain">
+  <header class="ts-header ab-page-head">
     <div>
       <h1 class="ts-title">الأعمال السياحية</h1>
       <p class="ts-subtitle">إدارة علاقات العملاء، العروض، الحجوزات، المدفوعات، والعمولات.</p>
     </div>
-    <button class="ts-btn ts-btn-ghost" onclick="location.href='../index.html'">العودة للوحة القيادة</button>
   </header>
 
   <div id="tsAlert" class="ts-alert ts-alert-error"></div>
@@ -92,15 +123,6 @@
     <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiBookings">—</p><p class="ts-kpi-label">الحجوزات المؤكدة</p></div>
     <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiCommissions">—</p><p class="ts-kpi-label">العمولات</p></div>
     <div class="ts-kpi-card"><p class="ts-kpi-value" id="kpiRevenue">—</p><p class="ts-kpi-label">الإيرادات</p></div>
-  </div>
-
-  <div class="ts-tab-bar">
-    <button class="ts-tab active" onclick="tsSwitchTab('crm')" id="tabCrm">إدارة العملاء (CRM)</button>
-    <button class="ts-tab" onclick="tsSwitchTab('quotations')" id="tabQuotations">العروض</button>
-    <button class="ts-tab" onclick="tsSwitchTab('reservations')" id="tabReservations">الحجوزات</button>
-    <button class="ts-tab" onclick="tsSwitchTab('bookings')" id="tabBookings">الحجوزات المؤكدة</button>
-    <button class="ts-tab" onclick="tsSwitchTab('payments')" id="tabPayments">المدفوعات</button>
-    <button class="ts-tab" onclick="tsSwitchTab('commissions')" id="tabCommissions">العمولات</button>
   </div>
 
   <!-- CRM -->
@@ -201,8 +223,8 @@
 
   <!-- Modals -->
   <div class="ts-modal-overlay" id="tsModalOverlay">
-    <div class="ts-modal" id="tsModal">
-      <button class="ts-modal-close" onclick="tsCloseModal()">×</button>
+    <div class="ts-modal" id="tsModal" role="dialog" aria-modal="true" aria-labelledby="tsModalTitle">
+      <button class="ts-modal-close" type="button" onclick="tsCloseModal()" aria-label="إغلاق">×</button>
       <h3 id="tsModalTitle">نموذج</h3>
       <form id="tsModalForm" class="ts-submit-locked"></form>
       <div class="ts-modal-actions">
@@ -211,6 +233,8 @@
       </div>
     </div>
   </div>
+  </main>
+</div>
 
   <script>
     const API = '/api/v1/tourism';
