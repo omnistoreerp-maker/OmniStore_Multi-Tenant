@@ -12,6 +12,8 @@
 <style>
   .cr-shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
   .cr-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .cr-brand-logo { display:block; width:168px; max-width:100%; height:auto; object-fit:contain; margin:0 0 8px; }
+  @media (max-width: 768px) { .cr-brand-logo { width:144px; } }
   .cr-title { font-size: 24px; font-weight: 800; color: var(--omni-text); margin: 0; }
   .cr-subtitle { font-size: 14px; color: var(--omni-muted); margin-top: 4px; }
   .cr-kpi-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
@@ -77,6 +79,7 @@
 <div class="cr-shell">
   <header class="cr-header">
     <div>
+      <img class="cr-brand-logo" src="../../brand/logo/omnistore-wordmark-light.svg" alt="OmniStore" width="180" height="50" decoding="async">
       <h1 class="cr-title">تأجير السيارات</h1>
       <p class="cr-subtitle">إدارة الأسطول، الحجوزات، العقود، المدفوعات، والصيانة.</p>
     </div>
@@ -268,7 +271,10 @@
     }
 
     async function crApi(path, method = 'GET', body = null) {
-      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      const token = localStorage.getItem('access_token') || '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const opts = { method, headers, credentials: 'same-origin' };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(API + path, opts);
       if (!res.ok) throw new Error((await res.text()) || 'Request failed');
