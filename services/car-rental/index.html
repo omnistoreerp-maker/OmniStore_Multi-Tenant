@@ -12,6 +12,8 @@
 <style>
   .cr-shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
   .cr-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .cr-brand-logo { display:block; width:168px; max-width:100%; height:auto; object-fit:contain; margin:0 0 8px; }
+  @media (max-width: 768px) { .cr-brand-logo { width:144px; } }
   .cr-title { font-size: 24px; font-weight: 800; color: var(--omni-text); margin: 0; }
   .cr-subtitle { font-size: 14px; color: var(--omni-muted); margin-top: 4px; }
   .cr-kpi-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
@@ -23,7 +25,7 @@
   .cr-tab.active { color: var(--omni-primary); border-bottom-color: var(--omni-primary); background: rgba(var(--omni-primary-rgb, 16, 103, 255), 0.05); }
   .cr-tab:hover:not(.active) { background: var(--omni-surface-2); color: var(--omni-text); }
   .cr-panel { display: none; }
-  .cr-panel.active { display: block; }
+  .cr-panel.active, .cr-panel.cr-panel-active { display: block; }
   .cr-section { background: var(--omni-surface); border: 1px solid var(--omni-border); border-radius: var(--omni-radius); margin-bottom: 20px; overflow: hidden; }
   .cr-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--omni-border); background: var(--omni-surface-2); }
   .cr-section-title { font-size: 15px; font-weight: 800; color: var(--omni-text); margin: 0; }
@@ -77,6 +79,7 @@
 <div class="cr-shell">
   <header class="cr-header">
     <div>
+      <img class="cr-brand-logo" src="../../brand/logo/omnistore-wordmark-light.svg" alt="OmniStore" width="180" height="50" decoding="async">
       <h1 class="cr-title">تأجير السيارات</h1>
       <p class="cr-subtitle">إدارة الأسطول، الحجوزات، العقود، المدفوعات، والصيانة.</p>
     </div>
@@ -242,7 +245,7 @@
       <form id="crModalForm" class="cr-submit-locked"></form>
       <div class="cr-modal-actions">
         <button type="button" class="cr-btn cr-btn-ghost" onclick="crCloseModal()">إلغاء</button>
-        <button type="submit" class="cr-btn cr-btn-primary">حفظ</button>
+        <button type="submit" form="crModalForm" class="cr-btn cr-btn-primary">حفظ</button>
       </div>
     </div>
   </div>
@@ -268,11 +271,20 @@
     }
 
     async function crApi(path, method = 'GET', body = null) {
-      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      const token = localStorage.getItem('access_token') || '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const opts = { method, headers, credentials: 'same-origin' };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(API + path, opts);
       if (!res.ok) throw new Error((await res.text()) || 'Request failed');
-      return res.json();
+      const payload = await res.json();
+      // OmniStore API responses use the shared { success, data, message } envelope.
+      // Keep compatibility with legacy unwrapped responses used by older deployments.
+      if (payload && payload.success === true && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+        return payload.data;
+      }
+      return payload;
     }
 
     async function crLoadData(tab) {
