@@ -17031,7 +17031,7 @@ function renderCatchWaTemplates() {
   ensureCatchWaState();
   const sel = document.getElementById('catchWaTemplateSelect');
   if (!sel) return;
-  sel.innerHTML = '<option value="">اختر قالب...</option>' + DB.catchWaTemplates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  sel.innerHTML = '<option value="">اختر قالب...</option>' + DB.catchWaTemplates.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
 }
 
 function saveCatchWaTemplate() {
@@ -20996,10 +20996,11 @@ async function renderProductsTable(filter = '') {
     const purchaseCount = countUniqueInvoices(getProductPurchaseLinks(p.id));
     const saleCount = countUniqueInvoices(getProductSaleLinks(p.id));
     const status = stock <= (p.minStock || 5) ? '<span class="badge badge-red">منخفض</span>' : '<span class="badge badge-green">متوفر</span>';
-    const rawName = String(p.name || '');
-    const i = query ? rawName.toLowerCase().indexOf(query) : -1;
+    const rawName = escapeHtml(String(p.name || ''));
+    const queryEscaped = escapeHtml(String(query || ''));
+    const i = query ? rawName.toLowerCase().indexOf(queryEscaped.toLowerCase()) : -1;
     const nameHtml = (i >= 0)
-      ? `${rawName.slice(0, i)}<span style="background:rgba(255,193,7,0.35);padding:0 3px;border-radius:4px;font-weight:800">${rawName.slice(i, i + query.length)}</span>${rawName.slice(i + query.length)}`
+      ? `${rawName.slice(0, i)}<span style="background:rgba(255,193,7,0.35);padding:0 3px;border-radius:4px;font-weight:800">${rawName.slice(i, i + queryEscaped.length)}</span>${rawName.slice(i + queryEscaped.length)}`
       : rawName;
     const masterMeta = [getMasterName('categories', p.categoryId), getMasterName('brands', p.brandId)].filter(Boolean).map(escapeHtml).join(' • ');
     const dynamicCells = dynamicEngine ? dynamicEngine.renderTableCells(p, currentBusinessType, 3) : '';
@@ -21027,10 +21028,10 @@ async function renderProductsTable(filter = '') {
   // Product log
   const logTbody = document.getElementById('productLogTbody');
   logTbody.innerHTML = DB.productLog.slice(0, 50).map(log => `<tr>
-    <td>${log.action}</td>
-    <td>${log.productName}</td>
-    <td>${log.changes}</td>
-    <td>${log.user}</td>
+    <td>${escapeHtml(log.action || '-')}</td>
+    <td>${escapeHtml(log.productName || '')}</td>
+    <td>${escapeHtml(log.changes || '-')}</td>
+    <td>${escapeHtml(log.user || '-')}</td>
     <td>${new Date(log.date).toLocaleString('ar-EG')}</td>
   </tr>`).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد سجلات</td></tr>';
 }
@@ -21737,17 +21738,25 @@ function purSearchInput(val) {
   }
   drop.innerHTML = matches.map((p, i) => {
     const stock = typeof getProductStock === 'function' ? getProductStock(p.id) : '?';
-    const safe = p.name.replace(/'/g,"\'").replace(/"/g,'&quot;');
-    return `<div id="purDrop_${i}" onclick="purSelectProduct(${p.id},'${safe}',${p.buyPrice||0})"
+    return `<div id="purDrop_${i}" data-product-id="${p.id}" data-buy-price="${p.buyPrice||0}"
       style="padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;transition:background .12s"
       onmouseover="purDropHover(${i})" onmouseout="this.style.background=''">
-      <span style="font-weight:700">${p.name}</span>
+      <span style="font-weight:700">${escapeHtml(p.name)}</span>
       <span style="font-size:0.72rem;color:var(--text2);white-space:nowrap;margin-right:8px">شراء: ${formatMoney(p.buyPrice||0)} | مخزون: ${stock}</span>
     </div>`;
   }).join('');
   drop.style.display = 'block';
   drop.onmouseenter = function() { _purDropdownHover = true; purCancelHideDropdown(); };
   drop.onmouseleave = function() { _purDropdownHover = false; purHideDropdownDelayed(180); };
+  drop.onclick = function(e) {
+    const item = e.target.closest('[id^="purDrop_"]');
+    if (!item) return;
+    const id = item.dataset.productId;
+    if (!id || !/^\d+$/.test(String(id))) return;
+    const selected = DB.products.find(product => Number(product.id) === Number(id));
+    if (!selected) return;
+    purSelectProduct(id, selected.name, selected.buyPrice);
+  };
 }
 
 function purDropHover(i) {
@@ -25770,7 +25779,7 @@ async function renderReports() {
   const bestTbody = document.getElementById('bestSellersTbody');
   bestTbody.innerHTML = bestSellers.map(([, p], idx) => `<tr>
     <td>${idx + 1}</td>
-    <td>${p.name}</td>
+    <td>${escapeHtml(p.name)}</td>
     <td>${p.qty}</td>
     <td>${formatMoney(p.revenue)}</td>
     <td>${maskMoneyIfRestricted(p.profit)}</td>
@@ -25800,7 +25809,7 @@ async function renderReports() {
   
   const slowTbody = document.getElementById('slowMoversTbody');
   slowTbody.innerHTML = slowMovers.map(p => `<tr>
-    <td>${p.name}</td>
+    <td>${escapeHtml(p.name)}</td>
     <td>${p.stock}</td>
     <td>${p.lastSale}</td>
     <td>${typeof p.days === 'number' ? p.days + ' يوم' : p.days}</td>
@@ -27793,7 +27802,7 @@ function renderAutomationRuleForm() {
   const disabled = !canManageAutomationCenter() ? 'disabled' : '';
   host.innerHTML = `
     <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
-      <div class="form-group"><label>Template</label><select id="automationTemplateSelect" ${disabled}>${getAutomationTemplates().map(t => `<option value="${t.id}">${t.name}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Template</label><select id="automationTemplateSelect" ${disabled}>${getAutomationTemplates().map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('')}</select></div>
       <div class="form-group"><label>Rule Name</label><input id="automationRuleName" ${disabled} placeholder="اسم القاعدة"></div>
       <div class="form-group"><label>Threshold</label><input id="automationRuleThreshold" ${disabled} type="number" value="0"></div>
       <div class="form-group"><label>Schedule</label><select id="automationRuleSchedule" ${disabled}><option>Manual</option><option>Auto</option><option>Hourly</option><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Custom</option></select></div>
@@ -28490,7 +28499,7 @@ function mergeDeviceSearchRows(primaryRows = [], fallbackRows = []) {
 function refreshDeviceProductOptions() {
   const sel = document.getElementById('deviceProduct');
   if (!sel) return;
-  sel.innerHTML = '<option value="">اختر الصنف...</option>' + (DB.products || []).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  sel.innerHTML = '<option value="">اختر الصنف...</option>' + (DB.products || []).map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
 }
 
 function clearDeviceForm() {
@@ -29631,7 +29640,7 @@ async function renderEmployees() {
     <td>${formatMoney(log.advance || 0)}</td>
     <td>${formatMoney(log.vacationDeduction || 0)}</td>
     <td>${formatMoney(log.finalSalary ?? ((log.salary || 0) + (log.commission || 0) + (log.bonus || 0) + (log.overtimeValue || 0) - (log.advance || 0) - (log.vacationDeduction || 0)))}</td>
-    <td>${log.user || '-'}</td>
+    <td>${escapeHtml(log.user || '-')}</td>
   </tr>`).join('') || '<tr><td colspan="9" style="text-align:center">لا توجد سجلات</td></tr>';
 }
 
@@ -30521,8 +30530,8 @@ async function renderPartners() {
    grid.innerHTML = partners.map((p, idx) => {
      const share = totalCapital > 0 ? ((p.capital || 0) / totalCapital * 100).toFixed(1) : 0;
      return `<div class="stat-card" style="padding:18px">
-       <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:10px;">${p.name}</div>
-       <div style="margin-bottom:8px;"><strong>التليفون:</strong> ${p.phone || '-'}</div>
+        <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:10px;">${escapeHtml(p.name)}</div>
+        <div style="margin-bottom:8px;"><strong>التليفون:</strong> ${escapeHtml(p.phone || '-')}</div>
        <div style="margin-bottom:8px;"><strong>رأس المال الحالي:</strong> ${formatMoney(p.capital)}</div>
        <div style="margin-bottom:8px;"><strong>رأس المال الافتتاحي:</strong> ${formatMoney(p.initialCapital || 0)}</div>
        <div style="margin-bottom:8px;"><strong>نسبة الربح:</strong> ${p.percent || 50}%</div>
@@ -30562,9 +30571,9 @@ function populatePartnerTxSelectors() {
   if (!sel || !filterSel) return;
   const prevPartner = sel.value;
   const prevFilter = filterSel.value;
-  const options = DB.partners.map(p => `<option value="${p.id}">${p.name} (${formatMoney(p.capital || 0)})</option>`).join('');
+  const options = DB.partners.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${formatMoney(p.capital || 0)})</option>`).join('');
   sel.innerHTML = options || '<option value="">لا يوجد شركاء</option>';
-  filterSel.innerHTML = '<option value="">📋 كل الشركاء</option>' + DB.partners.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  filterSel.innerHTML = '<option value="">📋 كل الشركاء</option>' + DB.partners.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
   if (prevPartner && sel.querySelector(`option[value="${prevPartner}"]`)) sel.value = prevPartner;
   if (prevFilter && filterSel.querySelector(`option[value="${prevFilter}"]`)) filterSel.value = prevFilter;
 }
@@ -30860,7 +30869,7 @@ function renderFinancial() {
       <div style="padding:15px;">
         ${DB.partners.map(p => {
           const partnerProfit = netProfit * ((p.percent || 50) / 100);
-          return `<div class="statement-row"><span>${p.name} (${p.percent || 50}%)</span><span style="color:${partnerProfit >= 0 ? 'var(--green)' : 'var(--red)'}">${formatMoney(partnerProfit)}</span></div>`;
+          return `<div class="statement-row"><span>${escapeHtml(p.name)} (${p.percent || 50}%)</span><span style="color:${partnerProfit >= 0 ? 'var(--green)' : 'var(--red)'}">${formatMoney(partnerProfit)}</span></div>`;
         }).join('')}
       </div>
     </div>`;
@@ -33802,10 +33811,10 @@ function renderActivityLog() {
   const tbody = document.getElementById('activityLogTbody');
   tbody.innerHTML = DB.activityLog.slice(0, 100).map(log => `<tr>
     <td>${new Date(log.date).toLocaleString('ar-EG')}</td>
-    <td>${log.user}</td>
-    <td>${log.role}</td>
-    <td>${log.action}</td>
-    <td>${log.details || '-'}</td>
+    <td>${escapeHtml(log.user || '-')}</td>
+    <td>${escapeHtml(log.role || '-')}</td>
+    <td>${escapeHtml(log.action || '-')}</td>
+    <td>${escapeHtml(log.details || '-')}</td>
   </tr>`).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد عمليات</td></tr>';
 }
 
@@ -34587,7 +34596,7 @@ function renderPOSProducts(filter = '') {
     const allowAmanat = isAmanatEnabledInPOS();
     const disabled = (stock === 0 && !allowAmanat) ? 'opacity:0.5;' : '';
     return `<div class="product-card" style="${disabled}" onclick="addToCart(${p.id})">
-      <div class="p-name">${p.name}</div>
+      <div class="p-name">${escapeHtml(p.name)}</div>
       <div class="p-price">${formatMoney(p.sellPrice)}</div>
       <div class="p-stock">متوفر: ${stock}${stock === 0 && allowAmanat ? ' | 🟠 أمانات' : ''}</div>
     </div>`;
@@ -34601,7 +34610,7 @@ function filterPosInvoiceProducts(query) {
   if (!sel) return;
   const q = String(query || '').trim().toLowerCase();
   const products = (DB.products || []).filter(p => !q || (p.name || '').toLowerCase().includes(q));
-  sel.innerHTML = '<option value="">اختر الصنف...</option>' + products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  sel.innerHTML = '<option value="">اختر الصنف...</option>' + products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
   onPosInvoiceAddProductChange();
 }
 
@@ -35842,7 +35851,7 @@ function filterEditSaleProducts(query) {
   if (!sel) return;
   const q = String(query || '').trim().toLowerCase();
   const list = (DB.products || []).filter(p => !q || (p.name || '').toLowerCase().includes(q));
-  sel.innerHTML = '<option value="">اختر الصنف...</option>' + list.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  sel.innerHTML = '<option value="">اختر الصنف...</option>' + list.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
   onEditSaleAddProductChange();
 }
 
@@ -38195,7 +38204,7 @@ function openQuotationModal() {
   const d = new Date(); d.setDate(d.getDate() + 7);
   document.getElementById('qtExpiry').valueAsDate = d;
   const sel = document.getElementById('qtProductSel');
-  sel.innerHTML = '<option value="">اختر منتج...</option>' + DB.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  sel.innerHTML = '<option value="">اختر منتج...</option>' + DB.products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
   document.getElementById('qtPrice').value = '';
   document.getElementById('qtQty').value = '1';
   renderQtItems();
@@ -38618,8 +38627,8 @@ function renderWarehouses() {
   const grid = document.getElementById('warehousesGrid');
   grid.innerHTML = DB.warehouses.map((w, idx) => `
     <div class="stat-card" style="padding:18px">
-      <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:6px">🏭 ${w.name}</div>
-      <div style="font-size:0.8rem;color:var(--text2);margin-bottom:10px">📍 ${w.location || '-'}</div>
+      <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:6px">🏭 ${escapeHtml(w.name)}</div>
+      <div style="font-size:0.8rem;color:var(--text2);margin-bottom:10px">📍 ${escapeHtml(w.location || '-')}</div>
       <div style="font-size:0.82rem;font-weight:700">${DB.products.length} صنف مسجل</div>
       ${idx > 0 ? `<button class="btn btn-sm btn-danger" style="margin-top:10px;width:100%" onclick="deleteWarehouse(${idx})">🗑️ حذف</button>` : ''}
     </div>`).join('');
@@ -38636,7 +38645,7 @@ function startNewStockCount() {
   const rows = DB.products.map((p, idx) => {
     const stock = getProductStock(p.id);
     return `<tr>
-      <td>${p.name}</td>
+      <td>${escapeHtml(p.name)}</td>
       <td style="font-weight:700">${stock}</td>
       <td><input type="number" min="0" value="${stock}" id="sc_${idx}" style="width:80px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 8px;color:var(--text);font-family:Cairo,sans-serif;text-align:center"></td>
       <td id="scdiff_${idx}" style="font-weight:700">—</td>
@@ -38723,9 +38732,9 @@ function exportStockCountCSV() {
 function openStockTransferModal() {
   DB.warehouses = DB.warehouses || [{ id: 1, name: 'المخزن الرئيسي', location: '' }];
   const prodSel = document.getElementById('stProduct');
-  prodSel.innerHTML = '<option value="">اختر المنتج...</option>' + DB.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  prodSel.innerHTML = '<option value="">اختر المنتج...</option>' + DB.products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
   ['stFrom','stTo'].forEach(id => {
-    document.getElementById(id).innerHTML = '<option value="">اختر...</option>' + DB.warehouses.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+    document.getElementById(id).innerHTML = '<option value="">اختر...</option>' + DB.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('');
   });
   document.getElementById('stQty').value = '1';
   document.getElementById('stNote').value = '';
