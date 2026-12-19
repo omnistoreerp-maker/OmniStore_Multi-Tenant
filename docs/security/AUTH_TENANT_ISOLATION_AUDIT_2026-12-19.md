@@ -75,3 +75,29 @@
 4. تحديث الوثائق (A2, A3, A5).
 
 > هذه الوثيقة نتيجة مراجعة ثابتة للكود وليست اختبار اختراق. لا تعتمد عليها وحدها لقرار إطلاق.
+
+
+---
+
+## ملحق تصحيحي (نفس اليوم): الاختبارات الموجودة وبيانات legacy
+
+بعد المراجعة الأولى تم الاطلاع على مجلد `backend/tests/`، ووُجد فيه أكثر من 40 ملف اختبار متعلق بالـ tenants، منها:
+`tenantIsolation.regression`, `tenantEntityIsolation`, `tenantSalesIsolation`, `tenantPurchasesIsolation`, `tenantEnforcement`, `tenantCarry`, `tenantConcurrency`, `tenantStoreAsync`, `p668TenantIsolation`, `crossDomainTenantIsolation`, `webhook.tenantIsolation`, `apiKey.tenantIsolation`, `voucher.tenantIsolation`, `studentServicesPack.tenantIsolation`.
+
+### تأثير ذلك على الاستنتاجات
+- **T1/T2 ما زالت قائمة لكن بصياغة أدق:** الاختبارات الموجودة تفعّل flags العزل داخل الاختبار نفسه (مثال: `ENABLE_TENANT_SALES_ISOLATION=true` في `tenantIsolation.regression`, و`ENABLE_TENANT_USER_MEMBERSHIP=true` في `p668TenantIsolation`). أي أن **المنطق مختبر عندما تكون الـ flags مفعلة، لكن لا شيء يثبت أنها مفعلة في الإنتاج.**
+- مواضع استخدام flags العزل في الكود: `BaseRepository` (FILTERING, METADATA, ENTITY, SALES, PURCHASES, SUPPLIERS) و`sales.service`, `purchase.service`, `suppliers.service`. وفي الخدمات الثلاث الشرط يتطلب أيضا `tenantContext.tenantId != null`.
+- **لم يتم تشغيل أي اختبار** في هذه المراجعة (بيئة التنفيذ المتاحة بلا npm). نتائج CI الفعلية تحتاج مراجعة من تبويب Actions.
+
+### بند جديد
+| # | الملاحظة | الخطورة | الحالة |
+|---|---|---|---|
+| T8 | السجلات القديمة بلا `tenantId` (legacy) تظهر لكل الـ tenants عند تفعيل العزل: اختبار `tenantIsolation.regression` يؤكد أن فاتورة `tenantId: null` تظهر لـ tenant1 وtenant2 معا، وهذا سلوك مقصود في الكود الحالي. | عالية إن وُجدت بيانات legacy في نشر multi-tenant | مؤكد من الاختبار والكود |
+
+### توصية إضافية
+7. ترحيل (migration) للسجلات القديمة بلا `tenantId` وإسنادها لـ tenant صريح، ثم جعل السجل بلا tenant غير مرئي لأي tenant (يظهر فقط للـ Platform Owner).
+8. إضافة اختبار "وضع الإنتاج" يفحص أن الإعداد المنشور (flags الفعلية في `render.yaml`/Koyeb) يفعّل العزل، بدل الاعتماد على تفعيلها داخل كل اختبار.
+
+### ما يحتاج تحققا من مالك النظام (خارج نطاق GitHub)
+- قيم متغيرات البيئة الفعلية على منصة الاستضافة: `NODE_ENV`, `AUTH_REQUIRED`, `ENABLE_TENANT_FILTERING`, `ENABLE_TENANT_ENTITY_ISOLATION`, `ENABLE_TENANT_SALES_ISOLATION`, `ENABLE_TENANT_PURCHASES_ISOLATION`, `ENABLE_TENANT_SUPPLIERS_ISOLATION`, `ENABLE_TENANT_CARRY`.
+- هل توجد سجلات بيانات بلا `tenantId` في بيئة الإنتاج؟
