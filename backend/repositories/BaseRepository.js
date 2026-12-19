@@ -199,7 +199,11 @@ class BaseRepository {
   // hidden.
   _isVisibleToTenant(record, tenantId) {
     if (record == null || typeof record !== 'object') return true;
-    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') return true;
+    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') {
+      // Legacy (unstamped) record: visible to everyone unless the opt-in
+      // ENABLE_TENANT_HIDE_LEGACY flag is on (after scripts/assign-legacy-tenant.js).
+      return !config.tenantHideLegacyEnabled;
+    }
     return String(record.tenantId) === tenantId;
   }
 
