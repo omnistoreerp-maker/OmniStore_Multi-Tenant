@@ -27,8 +27,9 @@ full documented list. Key points:
   non-GET requests.
 - `ENABLE_TENANT_STRICT` — opt-in. Rejects (403) tokens and logins bound to an
   unknown or inactive company instead of continuing without a tenant.
-- `CORS_ORIGINS` — empty means open CORS (legacy default); set a comma-separated
-  allowlist to restrict.
+- `CORS_ORIGINS` — comma-separated allowlist. Empty with `AUTH_REQUIRED=true`
+  blocks all cross-origin requests (same-origin only); empty in development
+  allows localhost origins.
 - `.env` is gitignored; never commit secrets.
 
 ## API Overview
