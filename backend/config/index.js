@@ -42,6 +42,12 @@ const dataDir = process.env.DIGITRONICS_DATA_DIR
 module.exports = {
   env,
   isProduction: env === 'production',
+  // Fail-closed environment classification. Only 'development' and 'test' are
+  // treated as unprotected; every other NODE_ENV value (staging, prod typos,
+  // preview, ...) is treated as protected so a misspelled or non-standard value
+  // can never silently serve the legacy open mode. NODE_ENV unset resolves to
+  // 'development' above (unprotected) - set NODE_ENV explicitly on every deploy.
+  isProtectedEnv: !['development', 'test'].includes(env),
   port: parseInt(process.env.PORT, 10) || 3001,
   dataDir,
 
@@ -131,6 +137,12 @@ module.exports = {
   // default; ENABLE_TENANT_CARRY=false restores the legacy no-tenant behavior
   // explicitly (opt-out, never implicit).
   tenantCarryEnabled: process.env.ENABLE_TENANT_CARRY !== 'false',
+  // Strict tenant mode (OPT-IN, default off = legacy behavior unchanged).
+  // When on: a token bound to an unknown/inactive company is rejected (403)
+  // instead of continuing without a tenant, and a login that selects an
+  // unknown/inactive company is rejected instead of silently falling back to
+  // the legacy default.
+  tenantStrictEnabled: process.env.ENABLE_TENANT_STRICT === 'true',
   customDomainResolutionEnabled: process.env.ENABLE_CUSTOM_DOMAIN_RESOLUTION === 'true',
   platformDomain: process.env.PLATFORM_DOMAIN || 'app.omnistoreerp.com',
   // Branch-level isolation (Phase F). OPT-IN via ENABLE_BRANCH_ISOLATION.
@@ -174,7 +186,7 @@ module.exports = {
 function validateProductionConfig(cfg = module.exports) {
   const fatal = [];
   const warnings = [];
-  if (!cfg.isProduction) return { fatal, warnings };
+  if (!cfg.isProduction && !cfg.isProtectedEnv) return { fatal, warnings };
   if (!cfg.jwtSecret || cfg.jwtSecret === 'dev-secret') {
     fatal.push('JWT_SECRET is not set to a strong value in production (the development default is unsafe). Set JWT_SECRET before boot.');
   } else if (cfg.jwtSecret.length < 32) {
@@ -206,13 +218,28 @@ function validateProductionConfig(cfg = module.exports) {
   if (!cfg.authRequired) {
     fatal.push('AUTH_REQUIRED must be true in production. All /api/v1 business routes require authentication. Set AUTH_REQUIRED=true before boot.');
   }
+  // Tenant data isolation is opt-in per flag. A multi-company deployment that
+  // enables company login but none of the data-isolation flags carries the
+  // tenant identity without filtering records by it. Non-fatal (some installs
+  // are single-tenant), but never silent.
+  if (cfg.multiCompanyLoginEnabled) {
+    const isolationOn = cfg.tenantFilteringEnabled || cfg.tenantEntityIsolationEnabled
+      || cfg.tenantSalesIsolationEnabled || cfg.tenantPurchasesIsolationEnabled
+      || cfg.tenantSuppliersIsolationEnabled;
+    if (!isolationOn) {
+      warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but no tenant data-isolation flag is enabled (ENABLE_TENANT_FILTERING / ENABLE_TENANT_ENTITY_ISOLATION / ENABLE_TENANT_SALES_ISOLATION / ENABLE_TENANT_PURCHASES_ISOLATION / ENABLE_TENANT_SUPPLIERS_ISOLATION): companies may see each other\'s records.');
+    }
+    if (!cfg.tenantStrictEnabled) {
+      warnings.push('ENABLE_TENANT_STRICT is off: tokens bound to an unknown or inactive company continue without a tenant (legacy fail-open).');
+    }
+  }
   if (!cfg.corsOrigins) {
     warnings.push('CORS_ORIGINS is empty in production: CORS is open. Set a comma-separated allowlist unless the API is served same-origin.');
   }
   // F5 — token store path must be explicit in production-like environments.
   // If it falls back to the dev default, warn (not fatal) because the gate
   // in server.js will also validate directory existence and writability.
-  if (cfg.isProduction && cfg.tokenStoreExplicit === false) {
+  if (cfg.tokenStoreExplicit === false) {
     warnings.push('TOKEN_STORE_PATH not explicitly set in production; using default data/tokenStore.sqlite. Set TOKEN_STORE_PATH to a dedicated volume.');
   }
   return { fatal, warnings };
