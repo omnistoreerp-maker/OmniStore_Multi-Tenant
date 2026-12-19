@@ -143,6 +143,11 @@ module.exports = {
   // unknown/inactive company is rejected instead of silently falling back to
   // the legacy default.
   tenantStrictEnabled: process.env.ENABLE_TENANT_STRICT === 'true',
+  // OPT-IN (default off). Records WITHOUT a tenantId are legacy data that every
+  // tenant can read. When on, a tenant only sees records stamped with its own
+  // tenantId. Run scripts/assign-legacy-tenant.js FIRST, otherwise unstamped
+  // records disappear for every tenant.
+  tenantHideLegacyEnabled: process.env.ENABLE_TENANT_HIDE_LEGACY === 'true',
   customDomainResolutionEnabled: process.env.ENABLE_CUSTOM_DOMAIN_RESOLUTION === 'true',
   platformDomain: process.env.PLATFORM_DOMAIN || 'app.omnistoreerp.com',
   // Branch-level isolation (Phase F). OPT-IN via ENABLE_BRANCH_ISOLATION.
@@ -228,6 +233,9 @@ function validateProductionConfig(cfg = module.exports) {
       || cfg.tenantSuppliersIsolationEnabled;
     if (!isolationOn) {
       warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but no tenant data-isolation flag is enabled (ENABLE_TENANT_FILTERING / ENABLE_TENANT_ENTITY_ISOLATION / ENABLE_TENANT_SALES_ISOLATION / ENABLE_TENANT_PURCHASES_ISOLATION / ENABLE_TENANT_SUPPLIERS_ISOLATION): companies may see each other\'s records.');
+    }
+    if (!cfg.tenantHideLegacyEnabled) {
+      warnings.push('ENABLE_TENANT_HIDE_LEGACY is off: records without a tenantId are visible to every company (run scripts/assign-legacy-tenant.js, then enable it).');
     }
     if (!cfg.tenantStrictEnabled) {
       warnings.push('ENABLE_TENANT_STRICT is off: tokens bound to an unknown or inactive company continue without a tenant (legacy fail-open).');
