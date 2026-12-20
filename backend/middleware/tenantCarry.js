@@ -37,6 +37,7 @@ const ContextFactory = require('../context/ContextFactory');
 const requestContextLike = require('../context/RequestContext');
 const TenantContext = require('../tenant/TenantContext');
 const tenantStore = require('./tenantStore');
+const { error: apiError } = require('../utils/apiResponse');
 
 function tenantCarry(req, res, next) {
   // Always clear the tenant store at the start of each request
@@ -59,6 +60,10 @@ function tenantCarry(req, res, next) {
     // Bound tenant no longer valid / active. Do NOT substitute another tenant
     // and do NOT fall back to DEFAULT_TENANT_ID. Keep the request authenticated
     // with no tenant context (scoped narrowly to tenant carry).
+    // ENABLE_TENANT_STRICT (opt-in): reject instead of continuing tenant-less.
+    if (config.tenantStrictEnabled) {
+      return apiError(res, 'Tenant is unknown or inactive', 403, { code: 'TENANT_INACTIVE' });
+    }
     return next();
   }
 

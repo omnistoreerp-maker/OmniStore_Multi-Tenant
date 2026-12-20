@@ -80,7 +80,7 @@ Add these environment variables in the Koyeb dashboard:
 | Variable | Value | Notes |
 |----------|-------|-------|
 | `NODE_ENV` | `production` | Required |
-| `AUTH_REQUIRED` | `false` | For initial bootstrap |
+| `AUTH_REQUIRED` | `true` | Required: the server refuses to start with `NODE_ENV=production` and `AUTH_REQUIRED=false` |
 | `JWT_SECRET` | *(generate strong secret)* | See below |
 | `ENABLE_MULTI_COMPANY_LOGIN` | `true` | Required for multi-company |
 | `ENABLE_TENANT_ROLES` | `true` | Required for tenant roles |
@@ -137,7 +137,7 @@ Expected responses:
 
 ## Step 7: Bootstrap First Owner
 
-**IMPORTANT**: Keep `AUTH_REQUIRED=false` until Owner is created.
+**IMPORTANT**: Do NOT run production with `AUTH_REQUIRED=false`: the startup gate refuses to boot. Create the first Owner with the provisioning script instead (`npm run provision -- --company-name "..." --company-code CODE --admin-username owner --admin-password '<strong-password>' --admin-role Owner`) run against the same data volume, then start the service with `AUTH_REQUIRED=true`. The unauthenticated `POST /api/v1/users` example below only works in a development environment.
 
 ### Create Owner Account
 
