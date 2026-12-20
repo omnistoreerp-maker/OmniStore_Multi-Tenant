@@ -137,7 +137,9 @@ test("the emitted document carries the verbatim CSP and the RTL shell", { skip: 
   assert.match(html, /<meta name="omnistore:build" content="[^"]+"\s*\/>/);
   assert.ok(!html.includes("__OMNISTORE_BUILD__"), "build placeholder left unfilled");
   assert.ok(!/\son[a-z]+\s*=/i.test(html), "inline event handler in the emitted document");
-  assert.match(html, /"Cairo", "Heebo"/);
+  // Quote-insensitive: the bundler's CSS minifier may drop the (optional) quotes around
+  // font names; the Cairo -> Heebo order is what matters.
+  assert.match(html, /font-family:\s*["']?Cairo["']?\s*,\s*["']?Heebo["']?/);
 });
 
 test("every asset the emitted document and stylesheet name exists on disk", { skip: distSkip }, () => {
