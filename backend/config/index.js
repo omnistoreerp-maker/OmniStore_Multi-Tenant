@@ -4,6 +4,30 @@ dotenv.config();
 
 const env = process.env.NODE_ENV || 'development';
 
+// TRUST_PROXY -> Express 'trust proxy' value.
+//   unset            -> 'loopback' (legacy behaviour, unchanged)
+//   false|off|0|none -> false (trust nobody, use the socket address)
+//   N (integer >= 1) -> trust N proxy hops
+//   a,b,c            -> list of IPs / CIDRs / keywords (loopback, linklocal, uniquelocal)
+// 'true' is rejected on purpose: it trusts every X-Forwarded-For hop, which lets any
+// client spoof its IP and defeat the rate limiters. Invalid values fall back to the
+// default and are reported as a startup warning.
+function parseTrustProxy(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return { value: 'loopback', warning: null };
+  const v = String(raw).trim();
+  const lower = v.toLowerCase();
+  if (['false', 'off', 'no', 'none', '0'].includes(lower)) return { value: false, warning: null };
+  if (/^\d+$/.test(v)) return { value: parseInt(v, 10), warning: null };
+  if (lower === 'true') {
+    return { value: 'loopback', warning: 'TRUST_PROXY=true is not allowed (it trusts every X-Forwarded-For hop and lets clients spoof their IP); falling back to loopback. Use a hop count such as 1, or a list of proxy IPs/CIDRs.' };
+  }
+  const parts = v.split(',').map(x => x.trim()).filter(Boolean);
+  const ok = parts.length > 0 && parts.every(p => /^[0-9a-fA-F:.\/]+$/.test(p) || ['loopback', 'linklocal', 'uniquelocal'].includes(p.toLowerCase()));
+  if (!ok) return { value: 'loopback', warning: 'TRUST_PROXY has an invalid value; falling back to loopback.' };
+  return { value: parts.length === 1 ? parts[0] : parts, warning: null };
+}
+const trustProxyParsed = parseTrustProxy(process.env.TRUST_PROXY);
+
 // Universal Google Login challenge TTL — the ONE authoritative value for
 // both the signed JWT expiration and the SQLite row expiration, so the two
 // can never drift apart (P6.66 L-3). Accepts an ms-style duration string
@@ -42,6 +66,8 @@ const dataDir = process.env.DIGITRONICS_DATA_DIR
 module.exports = {
   env,
   isProduction: env === 'production',
+  trustProxy: trustProxyParsed.value,
+  trustProxyWarning: trustProxyParsed.warning,
   // Fail-closed environment classification. Only 'development' and 'test' are
   // treated as unprotected; every other NODE_ENV value (staging, prod typos,
   // preview, ...) is treated as protected so a misspelled or non-standard value
@@ -257,6 +283,7 @@ function validateProductionConfig(cfg = module.exports) {
   if (cfg.tokenStoreExplicit === false) {
     warnings.push('TOKEN_STORE_PATH not explicitly set in production; using default data/tokenStore.sqlite. Set TOKEN_STORE_PATH to a dedicated volume.');
   }
+  if (cfg.trustProxyWarning) warnings.push(cfg.trustProxyWarning);
   // Tenant membership posture (non-fatal, never silent).
   if (cfg.multiCompanyLoginEnabled && !cfg.tenantUserMembershipEnabled) {
     warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but ENABLE_TENANT_USER_MEMBERSHIP is off: any account can log into any active company.');
@@ -291,3 +318,4 @@ module.exports.validateProductionConfig = validateProductionConfig;
 module.exports.runProductionStartupGate = runProductionStartupGate;
 module.exports.durationToMs = durationToMs;
 
+module.exports.parseTrustProxy = parseTrustProxy;
