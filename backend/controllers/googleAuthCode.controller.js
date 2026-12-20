@@ -406,6 +406,7 @@ async function callback(req, res) {
       if (config.tenantUserMembershipEnabled && tenantMembership.isTenantDenied(user, tenantId)) {
         return res.redirect(302, '/?gerr=unauthorized_tenant');
       }
+      tenantMembership.auditBreakGlass(user, tenantId, 'google-auth-code', req);
     }
 
     // MFA check
@@ -560,6 +561,7 @@ async function selectTenant(req, res) {
     if (config.tenantUserMembershipEnabled && tenantMembership.isTenantDenied(user, tenantId)) {
       return error(res, 'User is not a member of the selected company', 403);
     }
+    tenantMembership.auditBreakGlass(user, tenantId, 'google-auth-code', req);
 
     if (user.mfaEnabled) {
       const mfaToken = _issueChallenge(
