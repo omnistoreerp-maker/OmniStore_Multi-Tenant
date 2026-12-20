@@ -128,6 +128,13 @@ module.exports = {
   tenantFilteringEnabled: process.env.ENABLE_TENANT_FILTERING === 'true',
   multiCompanyLoginEnabled: process.env.ENABLE_MULTI_COMPANY_LOGIN === 'true',
   tenantUserMembershipEnabled: process.env.ENABLE_TENANT_USER_MEMBERSHIP === 'true',
+  // OPT-IN (default off). Only meaningful together with
+  // ENABLE_TENANT_USER_MEMBERSHIP. When on, an account with NO tenant membership
+  // is no longer allowed into any company by its global role: only active
+  // platform operators (MASTER_OWNER / PLATFORM_ADMIN) may enter without a
+  // membership ("break-glass"), and every such login is audited as
+  // TENANT_BREAK_GLASS_LOGIN. Run scripts/list-membershipless-users.js first.
+  tenantMembershipRequired: process.env.ENABLE_TENANT_MEMBERSHIP_REQUIRED === 'true',
   tenantRolesEnabled: process.env.ENABLE_TENANT_ROLES === 'true',
   // P1 (Education completion) — a NORMAL login must establish the trusted
   // tenant claim that every tenant-scoped API (Education above all) requires,
@@ -249,6 +256,16 @@ function validateProductionConfig(cfg = module.exports) {
   // in server.js will also validate directory existence and writability.
   if (cfg.tokenStoreExplicit === false) {
     warnings.push('TOKEN_STORE_PATH not explicitly set in production; using default data/tokenStore.sqlite. Set TOKEN_STORE_PATH to a dedicated volume.');
+  }
+  // Tenant membership posture (non-fatal, never silent).
+  if (cfg.multiCompanyLoginEnabled && !cfg.tenantUserMembershipEnabled) {
+    warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but ENABLE_TENANT_USER_MEMBERSHIP is off: any account can log into any active company.');
+  }
+  if (cfg.tenantUserMembershipEnabled && !cfg.tenantMembershipRequired) {
+    warnings.push('ENABLE_TENANT_MEMBERSHIP_REQUIRED is off: accounts WITHOUT a tenant membership can enter any company with their global role (run scripts/list-membershipless-users.js, then enable it).');
+  }
+  if (cfg.tenantMembershipRequired && !cfg.tenantUserMembershipEnabled) {
+    warnings.push('ENABLE_TENANT_MEMBERSHIP_REQUIRED has no effect without ENABLE_TENANT_USER_MEMBERSHIP=true.');
   }
   return { fatal, warnings };
 }

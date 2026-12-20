@@ -65,8 +65,60 @@ function hasTenantId(user, tenantId) {
 function isTenantDenied(user, tenantId) {
   if (!user || tenantId === undefined || tenantId === null) return false;
   const membership = idsFor(user);
-  if (membership.length === 0) return false; // legacy / empty membership
+  if (membership.length === 0) {
+    // Legacy rule (default): empty membership is never denied.
+    if (!_membershipRequired()) return false;
+    // ENABLE_TENANT_MEMBERSHIP_REQUIRED: only platform operators may enter a
+    // company without a membership (break-glass); everyone else is denied.
+    return !_isBreakGlassOperator(user);
+  }
   return membership.includes(String(tenantId)) === false;
 }
 
-module.exports = { normalize, idsFor, hasTenantId, isTenantDenied };
+function _membershipRequired() {
+  try { return require('../config').tenantMembershipRequired === true; } catch (_) { return false; }
+}
+
+// Active platform operators allowed to enter a tenant without a membership.
+// DEVELOPER / DATA_ENTRY platform roles are intentionally NOT included.
+// Any lookup failure resolves to false (fail closed).
+function _isBreakGlassOperator(user) {
+  try {
+    if (!user || !user.username) return false;
+    const role = require('./platformAdmin.service').platformRoleFor(String(user.username));
+    return role === 'MASTER_OWNER' || role === 'PLATFORM_ADMIN';
+  } catch (_) {
+    return false;
+  }
+}
+
+// True when this entry is a break-glass entry: strict mode on, the user holds no
+// membership, and is an allowed platform operator.
+function isBreakGlassEntry(user, tenantId) {
+  if (!user || tenantId === undefined || tenantId === null) return false;
+  if (!_membershipRequired()) return false;
+  return idsFor(user).length === 0 && _isBreakGlassOperator(user);
+}
+
+// Audit a break-glass entry (login boundaries only, never per request).
+// Never throws and never affects the authentication outcome.
+function auditBreakGlass(user, tenantId, source, req) {
+  try {
+    if (!isBreakGlassEntry(user, tenantId)) return false;
+    require('./audit.service').record({
+      method: (req && req.method) || 'POST',
+      path: (req && (req.originalUrl || req.url)) || '/api/v1/auth',
+      statusCode: 200,
+      userId: user.id,
+      action: 'TENANT_BREAK_GLASS_LOGIN',
+      resource: 'tenant',
+      resourceId: String(tenantId),
+      changes: { actor: user.username, tenant: String(tenantId), source: source || 'login', result: 'allowed-no-membership' }
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+module.exports = { normalize, idsFor, hasTenantId, isTenantDenied, isBreakGlassEntry, auditBreakGlass };
