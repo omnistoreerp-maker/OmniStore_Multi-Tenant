@@ -37,7 +37,10 @@ const challengeStore = require('./utils/challengeStore.sqlite');
 
 const app = express();
 
-app.set('trust proxy', 'loopback');
+// Configurable via TRUST_PROXY (default 'loopback' = unchanged behaviour). Behind a
+// reverse proxy / load balancer / CDN that is NOT on loopback, set it (e.g. 1) so
+// rate limiting and audit see the real client IP. See DEPLOYMENT.md.
+app.set('trust proxy', config.trustProxy);
 
 // Global middleware. The default helmet CSP would block the frontend's
 // inline scripts and CDN modules when the API process also serves the static

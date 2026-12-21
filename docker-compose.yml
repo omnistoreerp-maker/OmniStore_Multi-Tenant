@@ -34,6 +34,8 @@ services:
       ENABLE_TENANT_SUPPLIERS_ISOLATION: ${ENABLE_TENANT_SUPPLIERS_ISOLATION:-false}
       ENABLE_TENANT_STRICT: ${ENABLE_TENANT_STRICT:-false}
       ENABLE_TENANT_HIDE_LEGACY: ${ENABLE_TENANT_HIDE_LEGACY:-false}
+      # Behind another container / external proxy set TRUST_PROXY=1 (hop count) so rate limits see real client IPs.
+      TRUST_PROXY: ${TRUST_PROXY:-loopback}
     volumes:
       - backend-data:/app/data
     healthcheck:
