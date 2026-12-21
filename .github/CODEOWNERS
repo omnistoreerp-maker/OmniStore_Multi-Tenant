@@ -1,0 +1,13 @@
+# Security-sensitive paths require review from the owner.
+# Enforced only when branch protection has "Require review from Code Owners" on.
+/backend/config/            @omnistoreerp-maker
+/backend/middleware/        @omnistoreerp-maker
+/backend/repositories/      @omnistoreerp-maker
+/backend/tenant/            @omnistoreerp-maker
+/backend/permissions/       @omnistoreerp-maker
+/backend/scripts/           @omnistoreerp-maker
+/.github/                   @omnistoreerp-maker
+/docker-compose.yml         @omnistoreerp-maker
+/render.yaml                @omnistoreerp-maker
+/SECURITY.md                @omnistoreerp-maker
+/docs/security/             @omnistoreerp-maker
