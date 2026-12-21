@@ -161,6 +161,14 @@ module.exports = {
   // membership ("break-glass"), and every such login is audited as
   // TENANT_BREAK_GLASS_LOGIN. Run scripts/list-membershipless-users.js first.
   tenantMembershipRequired: process.env.ENABLE_TENANT_MEMBERSHIP_REQUIRED === 'true',
+  // OPT-IN (default 'off'). 'report' logs staff requests that carry no tenant
+  // without blocking; 'true'/'enforce' refuses them (403). Requires
+  // ENABLE_MULTI_COMPANY_LOGIN. See middleware/requireTenantContext.js.
+  tenantRequireContext: (() => {
+    const v = String(process.env.ENABLE_TENANT_REQUIRE_CONTEXT || '').trim().toLowerCase();
+    if (v === 'report') return 'report';
+    return (v === 'true' || v === 'enforce') ? 'enforce' : 'off';
+  })(),
   tenantRolesEnabled: process.env.ENABLE_TENANT_ROLES === 'true',
   // P1 (Education completion) — a NORMAL login must establish the trusted
   // tenant claim that every tenant-scoped API (Education above all) requires,
@@ -284,6 +292,12 @@ function validateProductionConfig(cfg = module.exports) {
     warnings.push('TOKEN_STORE_PATH not explicitly set in production; using default data/tokenStore.sqlite. Set TOKEN_STORE_PATH to a dedicated volume.');
   }
   if (cfg.trustProxyWarning) warnings.push(cfg.trustProxyWarning);
+  if (cfg.tenantRequireContext && cfg.tenantRequireContext !== 'off' && !cfg.multiCompanyLoginEnabled) {
+    warnings.push('ENABLE_TENANT_REQUIRE_CONTEXT has no effect without ENABLE_MULTI_COMPANY_LOGIN=true.');
+  }
+  if (cfg.multiCompanyLoginEnabled && cfg.tenantRequireContext === 'off') {
+    warnings.push('ENABLE_TENANT_REQUIRE_CONTEXT is off: a staff token without a tenant (login without selecting a company) reads UNFILTERED data (try report first, then true).');
+  }
   // Tenant membership posture (non-fatal, never silent).
   if (cfg.multiCompanyLoginEnabled && !cfg.tenantUserMembershipEnabled) {
     warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but ENABLE_TENANT_USER_MEMBERSHIP is off: any account can log into any active company.');
