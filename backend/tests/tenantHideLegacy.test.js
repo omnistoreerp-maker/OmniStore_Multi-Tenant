@@ -13,10 +13,11 @@ const dirs = [];
 
 const tenantA = { getCurrentTenant: () => ({ tenantId: 'A' }) };
 
-function repo(hideLegacy) {
+function repo(hideLegacy, store) {
+  store = store || 'customers';
   const dir = makeTempDataDir('hide-legacy');
   dirs.push(dir);
-  seed(dir, 'customers', { customers: [
+  seed(dir, store, { [store]: [
     { id: 'mine', tenantId: 'A' },
     { id: 'other', tenantId: 'B' },
     { id: 'legacy' }
@@ -28,7 +29,7 @@ function repo(hideLegacy) {
   else delete process.env.ENABLE_TENANT_HIDE_LEGACY;
   jest.resetModules();
   const BaseRepository = require('../repositories/BaseRepository');
-  return new BaseRepository('customers', tenantA);
+  return new BaseRepository(store, tenantA);
 }
 
 afterAll(() => {
@@ -56,5 +57,11 @@ describe('ENABLE_TENANT_HIDE_LEGACY', () => {
     r.read();
     const raw = r._readOnDisk();
     expect(raw.customers.map(c => c.id)).toEqual(['mine', 'other', 'legacy']);
+  });
+
+  test.each(['users', 'auditLog'])('on: identity/platform store %s is never hidden (no lock-out)', (store) => {
+    const r = repo(true, store);
+    expect(r.read()[store].map(c => c.id)).toEqual(['mine', 'legacy']);
+    expect(r.findEntity(store, 'legacy')).not.toBeNull();
   });
 });
