@@ -15,6 +15,10 @@ const path = require('path');
 const APP_ROOT = path.resolve(__dirname, '..', '..');
 const HTML_PATH = path.join(APP_ROOT, 'DigiTronics_v5.html');
 
+// NOTE: the sink table below is keyed by LINE NUMBER of DigiTronics_v5.html. Any edit that
+// inserts lines above a sink shifts it; re-map the numbers (the sink code itself must keep
+// calling escapeHtml()). Last re-map: after PR #51 (+32 lines before line 13650).
+
 // Read the actual application source.
 let htmlSource;
 try {
@@ -76,36 +80,36 @@ if (typeof escapeHtml !== 'function') {
 // ============================================================
 
 const XSS_SINK_LOCATIONS = [
-  { line: 17034, context: 'Automation template <option> name' },
-  { line: 20999, context: 'Product report table cell name + search highlight' },
-  { line: 21031, context: 'Product log table row action' },
-  { line: 21032, context: 'Product log table row productName' },
-  { line: 21033, context: 'Product log table row changes' },
-  { line: 21034, context: 'Product log table row user' },
-  { line: 21744, context: 'Quick search dropdown product name (escapeHtml in span)' },
-  { line: 25782, context: 'Best sellers table product name' },
-  { line: 25812, context: 'Slow movers table product name' },
-  { line: 27805, context: 'Automation template select name' },
-  { line: 28502, context: 'Device product <option> name' },
-  { line: 29643, context: 'Salary log table row user' },
-  { line: 30533, context: 'Capital partner card name' },
-  { line: 30534, context: 'Capital partner card phone' },
-  { line: 30574, context: 'Partner options <option> name' },
-  { line: 30576, context: 'Partner filter <option> name' },
-  { line: 30872, context: 'Profit distribution partner name' },
-  { line: 33814, context: 'Activity log table row user' },
-  { line: 33815, context: 'Activity log table row role' },
-  { line: 33816, context: 'Activity log table row action' },
-  { line: 33817, context: 'Activity log table row details' },
-  { line: 34599, context: 'POS product card name' },
-  { line: 34613, context: 'POS invoice product <option> name' },
-  { line: 35854, context: 'Edit sale product <option> name' },
-  { line: 38207, context: 'Quote product <option> name' },
-  { line: 38630, context: 'Warehouse card name' },
-  { line: 38631, context: 'Warehouse card location' },
-  { line: 38648, context: 'Stock count table product name' },
-  { line: 38735, context: 'Stock transfer product <option> name' },
-  { line: 38737, context: 'Stock transfer warehouse <option> name' },
+  { line: 17062, context: 'Automation template <option> name' },
+  { line: 21027, context: 'Product report table cell name + search highlight' },
+  { line: 21059, context: 'Product log table row action' },
+  { line: 21060, context: 'Product log table row productName' },
+  { line: 21061, context: 'Product log table row changes' },
+  { line: 21062, context: 'Product log table row user' },
+  { line: 21772, context: 'Quick search dropdown product name (escapeHtml in span)' },
+  { line: 25810, context: 'Best sellers table product name' },
+  { line: 25840, context: 'Slow movers table product name' },
+  { line: 27833, context: 'Automation template select name' },
+  { line: 28530, context: 'Device product <option> name' },
+  { line: 29671, context: 'Salary log table row user' },
+  { line: 30561, context: 'Capital partner card name' },
+  { line: 30562, context: 'Capital partner card phone' },
+  { line: 30602, context: 'Partner options <option> name' },
+  { line: 30604, context: 'Partner filter <option> name' },
+  { line: 30900, context: 'Profit distribution partner name' },
+  { line: 33842, context: 'Activity log table row user' },
+  { line: 33843, context: 'Activity log table row role' },
+  { line: 33844, context: 'Activity log table row action' },
+  { line: 33845, context: 'Activity log table row details' },
+  { line: 34627, context: 'POS product card name' },
+  { line: 34641, context: 'POS invoice product <option> name' },
+  { line: 35882, context: 'Edit sale product <option> name' },
+  { line: 38235, context: 'Quote product <option> name' },
+  { line: 38658, context: 'Warehouse card name' },
+  { line: 38659, context: 'Warehouse card location' },
+  { line: 38676, context: 'Stock count table product name' },
+  { line: 38763, context: 'Stock transfer product <option> name' },
+  { line: 38765, context: 'Stock transfer warehouse <option> name' },
 ];
 
 // ============================================================
