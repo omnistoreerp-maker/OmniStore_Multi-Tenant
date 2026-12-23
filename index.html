@@ -19808,7 +19808,7 @@ function renderEnterpriseCommandCenter(force = false) {
   document.getElementById('commandLiveStatus').innerHTML = commandRows([
     ['Today Sales', formatMoney(data.todaySales)], ['Today Profit', formatMoney(data.todayProfit)], ['Today Cash', formatMoney(data.cash)], ['Open Repairs', data.openRepairs], ['Pending Installments', data.pendingInstallments], ['Pending Approvals', data.pendingApprovals], ['Low Stock', data.lowStock], ['Online Users/Devices', data.liveStats.devices], ['Sync Queue', data.liveStats.pending]
   ]);
-  document.getElementById('commandCeoSummary').innerHTML = `<div class="command-muted"><strong>Today:</strong> ${formatMoney(data.todaySales)} sales, ${formatMoney(data.todayProfit)} profit.</div><div class="command-muted"><strong>Week:</strong> ${formatMoney(data.weekSales)} sales.</div><div class="command-muted"><strong>Month:</strong> ${formatMoney(data.monthSales)} sales, ${formatMoney(data.monthProfit)} profit.</div><div class="command-muted"><strong>Top problems:</strong> ${(data.risks[0]?.title || 'No critical risks')}</div><div class="command-muted"><strong>Fast recommendation:</strong> ${data.risks.length ? 'ابدأ بمعالجة أعلى خطر ظاهر في Risk Center.' : 'استمر في مراقبة الربح والكاش والمخزون.'}</div>`;
+  document.getElementById('commandCeoSummary').innerHTML = `<div class="command-muted"><strong>Today:</strong> ${formatMoney(data.todaySales)} sales, ${formatMoney(data.todayProfit)} profit.</div><div class="command-muted"><strong>Week:</strong> ${formatMoney(data.weekSales)} sales.</div><div class="command-muted"><strong>Month:</strong> ${formatMoney(data.monthSales)} sales, ${formatMoney(data.monthProfit)} profit.</div><div class="command-muted"><strong>Top problems:</strong> ${(escapeHtml(data.risks[0]?.title || 'No critical risks'))}</div><div class="command-muted"><strong>Fast recommendation:</strong> ${data.risks.length ? 'ابدأ بمعالجة أعلى خطر ظاهر في Risk Center.' : 'استمر في مراقبة الربح والكاش والمخزون.'}</div>`;
   document.getElementById('commandRiskCenter').innerHTML = renderCommandAlerts(data.risks);
   document.getElementById('commandGrowthCenter').innerHTML = commandRows([['Top Customer', data.topCustomer[0]], ['Top Product', data.topProduct[0]], ['Top Branch', data.topBranch[0]], ['Top Supplier', data.topSupplier[0]], ['Highest Profit Item', data.topProduct[0]]]);
   document.getElementById('commandFinancialSnapshot').innerHTML = commandRows([['Cash/Treasury', formatMoney(data.cash)], ['Partners Capital', formatMoney(data.partnersCapital)], ['Partner Profit Due', formatMoney(data.partnerProfitDue)], ['AR', formatMoney(data.ar)], ['AP', formatMoney(data.ap)], ['Assets', formatMoney(data.assets)], ['Monthly Expenses', formatMoney(data.expensesMonth)], ['Monthly Payroll', formatMoney(data.payrollMonth)], ['Monthly Profit', formatMoney(data.monthProfit)]]);
@@ -21693,7 +21693,7 @@ function searchCatchPhone() {
         <table class="data-table">
           <thead><tr><th>النوع</th><th>الاسم</th><th>الهاتف الأساسي</th><th>هاتف إضافي</th><th>معلومة</th><th>إجراء</th></tr></thead>
           <tbody>
-            ${hits.map(h => `<tr><td>${h.type}</td><td>${escapeHtml(h.name)}</td><td>${escapeHtml(h.phone)}</td><td>${escapeHtml(h.phone2)}</td><td>${h.extra || '-'}</td><td>${renderCatchPhoneAction(h)}</td></tr>`).join('')}
+            ${hits.map(h => `<tr><td>${h.type}</td><td>${escapeHtml(h.name)}</td><td>${escapeHtml(h.phone)}</td><td>${escapeHtml(h.phone2)}</td><td>${escapeHtml(h.extra || '-')}</td><td>${renderCatchPhoneAction(h)}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -21761,10 +21761,10 @@ function renderCatchManualList() {
   const rows = DB.catchManualResults.slice(0, 30).map(r => `
     <tr>
       <td>${new Date(r.date).toLocaleString('ar-EG')}</td>
-      <td>${r.phone || '-'}</td>
-      <td>${r.name || '-'}</td>
+      <td>${escapeHtml(r.phone || '-')}</td>
+      <td>${escapeHtml(r.name || '-')}</td>
       <td>${r.tag || '-'}</td>
-      <td>${r.note || '-'}</td>
+      <td>${escapeHtml(r.note || '-')}</td>
       <td><button class="btn btn-danger btn-sm" onclick="deleteCatchManualResult(${r.id})">🗑️</button></td>
     </tr>
   `).join('');
@@ -21983,7 +21983,7 @@ function renderCatchWaCampaignLog() {
   const host = document.getElementById('catchWaCampaignLog');
   if (!host) return;
   const rows = (DB.catchWaCampaignLog || []).slice(0, 200).map(x => `<tr>
-    <td>${new Date(x.date).toLocaleString('ar-EG')}</td><td>${x.campaign || '-'}</td><td>${x.name || '-'}</td><td>${x.phone || '-'}</td><td>${x.status}</td><td>${x.note || '-'}</td>
+    <td>${new Date(x.date).toLocaleString('ar-EG')}</td><td>${escapeHtml(x.campaign || '-')}</td><td>${escapeHtml(x.name || '-')}</td><td>${escapeHtml(x.phone || '-')}</td><td>${x.status}</td><td>${escapeHtml(x.note || '-')}</td>
   </tr>`).join('');
   host.innerHTML = `<div class="table-container"><div class="table-header"><div class="table-title">📋 سجل الحملات</div></div><div class="overflow-x"><table class="data-table"><thead><tr><th>التاريخ</th><th>الحملة</th><th>الاسم</th><th>الرقم</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>${rows || '<tr><td colspan="6" style="text-align:center">لا يوجد سجل</td></tr>'}</tbody></table></div></div>`;
 }
@@ -21991,7 +21991,7 @@ function renderCatchWaCampaignLog() {
 function renderCatchWaDndList() {
   const host = document.getElementById('catchWaDndList');
   if (!host) return;
-  const rows = (DB.catchWaDnd || []).slice(0, 80).map(x => `<tr><td>${escapeHtml(x.phone)}</td><td>${x.note || '-'}</td><td><button class="btn btn-danger btn-sm" onclick="removeCatchWaDnd('${normalizePhone(x.phone)}')">🗑️</button></td></tr>`).join('');
+  const rows = (DB.catchWaDnd || []).slice(0, 80).map(x => `<tr><td>${escapeHtml(x.phone)}</td><td>${escapeHtml(x.note || '-')}</td><td><button class="btn btn-danger btn-sm" onclick="removeCatchWaDnd('${normalizePhone(x.phone)}')">🗑️</button></td></tr>`).join('');
   host.innerHTML = `<div class="table-container"><div class="table-header"><div class="table-title">⛔ قائمة DND</div></div><div class="overflow-x"><table class="data-table"><thead><tr><th>الرقم</th><th>ملاحظة</th><th>حذف</th></tr></thead><tbody>${rows || '<tr><td colspan="3" style="text-align:center">لا يوجد</td></tr>'}</tbody></table></div></div>`;
 }
 
@@ -22181,7 +22181,7 @@ async function verifyCatchPhoneByAPI() {
             <thead><tr><th>الرقم</th><th>الاسم من النظام</th><th>الحالة</th><th>الدولة</th><th>الشركة</th><th>النوع</th><th>المنطقة</th></tr></thead>
             <tbody><tr>
               <td>${number}</td>
-              <td>${owner ? `${owner.name} <span style="color:var(--text2)">(${owner.type})</span>` : '-'}</td>
+              <td>${owner ? `${escapeHtml(owner.name)} <span style="color:var(--text2)">(${owner.type})</span>` : '-'}</td>
               <td>${valid ? '<span class="badge badge-green">✅ صالح</span>' : '<span class="badge badge-red">❌ غير صالح</span>'}</td>
               <td>${country}</td>
               <td>${carrier}</td>
@@ -22309,7 +22309,7 @@ function renderOpsDailyCloseCenter() {
   DB.settings = DB.settings || {};
   DB.dailyCloseLog = Array.isArray(DB.dailyCloseLog) ? DB.dailyCloseLog : [];
   const lock = String(DB.settings.dailyCloseUntil || '').trim();
-  const rows = DB.dailyCloseLog.slice(0, 30).map(r => `<tr><td>${new Date(r.date).toLocaleString('ar-EG')}</td><td>${r.day}</td><td>${r.action}</td><td>${r.by || '-'}</td><td>${r.reason || '-'}</td></tr>`).join('');
+  const rows = DB.dailyCloseLog.slice(0, 30).map(r => `<tr><td>${new Date(r.date).toLocaleString('ar-EG')}</td><td>${r.day}</td><td>${r.action}</td><td>${r.by || '-'}</td><td>${escapeHtml(r.reason || '-')}</td></tr>`).join('');
   _opsHost(`<div class="table-container"><div class="table-header"><div class="table-title">🧾 مركز الإغلاق اليومي</div></div><div class="alert alert-info" style="margin:10px">آخر يوم مغلق: <strong>${lock || 'لا يوجد'}</strong></div><div style="padding:0 10px 10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-green btn-sm" onclick="closeOpsDayNow()">✅ اعتماد نهاية اليوم</button><button class="btn btn-danger btn-sm" onclick="reopenOpsClosedDay()">🔓 إعادة فتح يوم</button><button class="btn btn-outline btn-sm" onclick="printOpsDailyCloseReport()">🖨️ طباعة التقرير</button><button class="btn btn-outline btn-sm" onclick="exportOpsDailyCloseExcel()">📊 تصدير Excel</button><button class="btn btn-outline btn-sm" onclick="renderOpsSummary()">📊 ملخص تنفيذي</button></div><div class="overflow-x"><table class="data-table"><thead><tr><th>التاريخ/الوقت</th><th>اليوم</th><th>الإجراء</th><th>بواسطة</th><th>السبب</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center">لا توجد عمليات إغلاق يومي بعد</td></tr>'}</tbody></table></div></div>`);
 }
 
@@ -22377,7 +22377,7 @@ function printOpsDailyCloseReport() {
       <td>${r.day || '-'}</td>
       <td>${r.action || '-'}</td>
       <td>${r.by || '-'}</td>
-      <td>${r.reason || '-'}</td>
+      <td>${escapeHtml(r.reason || '-')}</td>
     </tr>
   `).join('');
   const w = window.open('', '_blank');
@@ -22454,13 +22454,13 @@ function renderOpsLockCenter() {
     else if (diff >= 0) reminder = `تنبيه: متبقي ${diff} يوم على الإقفال (${lock})`;
     else reminder = `الإقفال بتاريخ سابق (${lock})`;
   }
-  const lastRows = DB.lockViolations.slice(0, 20).map(v => `<tr><td>${new Date(v.date).toLocaleString('ar-EG')}</td><td>${v.entryDate || '-'}</td><td>${v.type === 'in' ? 'وارد' : 'صادر'}</td><td>${formatMoney(v.amount || 0)}</td><td>${v.method || '-'}</td><td>${v.user || '-'}</td><td>${v.desc || '-'}</td></tr>`).join('');
+  const lastRows = DB.lockViolations.slice(0, 20).map(v => `<tr><td>${new Date(v.date).toLocaleString('ar-EG')}</td><td>${v.entryDate || '-'}</td><td>${v.type === 'in' ? 'وارد' : 'صادر'}</td><td>${formatMoney(v.amount || 0)}</td><td>${v.method || '-'}</td><td>${v.user || '-'}</td><td>${escapeHtml(v.desc || '-')}</td></tr>`).join('');
   _opsHost(`<div class="table-container"><div class="table-header"><div class="table-title">🔒 مركز الإقفال الشهري</div></div><div class="alert alert-info" style="margin:10px">${reminder}</div><div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 10px 10px"><button class="btn btn-accent btn-sm" onclick="setOpsMonthlyLock()">🔒 ضبط/تعديل الإقفال</button><button class="btn btn-danger btn-sm" onclick="reopenMonthlyLock()">🔓 إعادة فتح الشهر</button><button class="btn btn-outline btn-sm" onclick="renderOpsLockViolations()">📄 تقرير محاولات ما بعد الإقفال</button></div><div class="overflow-x"><table class="data-table"><thead><tr><th>وقت المحاولة</th><th>تاريخ الحركة</th><th>النوع</th><th>المبلغ</th><th>الوسيلة</th><th>المستخدم</th><th>البيان</th></tr></thead><tbody>${lastRows || '<tr><td colspan="7" style="text-align:center">لا توجد محاولات</td></tr>'}</tbody></table></div></div>`);
 }
 
 function renderOpsLockViolations() {
   DB.lockViolations = Array.isArray(DB.lockViolations) ? DB.lockViolations : [];
-  const rows = DB.lockViolations.map(v => `<tr><td>${new Date(v.date).toLocaleString('ar-EG')}</td><td>${v.entryDate || '-'}</td><td>${v.type === 'in' ? 'وارد' : 'صادر'}</td><td>${formatMoney(v.amount || 0)}</td><td>${v.method || '-'}</td><td>${v.user || '-'}</td><td>${v.desc || '-'}</td></tr>`).join('');
+  const rows = DB.lockViolations.map(v => `<tr><td>${new Date(v.date).toLocaleString('ar-EG')}</td><td>${v.entryDate || '-'}</td><td>${v.type === 'in' ? 'وارد' : 'صادر'}</td><td>${formatMoney(v.amount || 0)}</td><td>${v.method || '-'}</td><td>${v.user || '-'}</td><td>${escapeHtml(v.desc || '-')}</td></tr>`).join('');
   _opsHost(`<div class="table-container"><div class="table-header"><div class="table-title">📄 تقرير محاولات ما بعد الإقفال (${DB.lockViolations.length})</div></div><div style="padding:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="renderOpsLockCenter()">↩️ رجوع</button><button class="btn btn-danger btn-sm" onclick="clearOpsLockViolations()">🗑️ مسح السجل</button></div><div class="overflow-x"><table class="data-table"><thead><tr><th>وقت المحاولة</th><th>تاريخ الحركة</th><th>النوع</th><th>المبلغ</th><th>الوسيلة</th><th>المستخدم</th><th>البيان</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center">لا توجد محاولات</td></tr>'}</tbody></table></div></div>`);
 }
 
@@ -22599,7 +22599,7 @@ function renderOpsAuditPanel() {
   const list = (DB.activityLog || []).slice(0, 120);
   const keys = ['حذف', 'تعديل', 'إلغاء', 'فك الإقفال', 'تسوية', 'مرتجع', 'مصروف'];
   const filtered = list.filter(a => keys.some(k => String(a.action || '').includes(k) || String(a.details || '').includes(k)));
-  const rows = filtered.slice(0, 50).map(a => `<tr><td>${new Date(a.time).toLocaleString('ar-EG')}</td><td>${a.user || '-'}</td><td>${a.action || '-'}</td><td>${a.details || '-'}</td></tr>`).join('');
+  const rows = filtered.slice(0, 50).map(a => `<tr><td>${new Date(a.time).toLocaleString('ar-EG')}</td><td>${a.user || '-'}</td><td>${a.action || '-'}</td><td>${escapeHtml(a.details || '-')}</td></tr>`).join('');
   const lockUntil = DB.settings.reversePinLockUntil ? new Date(DB.settings.reversePinLockUntil) : null;
   const locked = !!(lockUntil && lockUntil.getTime() > Date.now());
   const pinAttemptsRows = DB.reversePinAttempts.slice(0, 20).map(a => `<tr><td>${new Date(a.date).toLocaleString('ar-EG')}</td><td>${a.user || '-'}</td><td>#${a.entryId || '-'}</td><td>${formatMoney(a.amount || 0)}</td><td>${a.ok ? '<span class="badge badge-green">نجاح</span>' : '<span class="badge badge-red">فشل</span>'}</td></tr>`).join('');
@@ -23083,7 +23083,7 @@ function renderAmanatPage() {
     <td>${r.invoiceId}</td>
     <td>${new Date(r.date).toLocaleDateString('ar-EG')}</td>
     <td>${escapeHtml(r.customer)}</td>
-    <td>${r.itemName}</td>
+    <td>${escapeHtml(r.itemName)}</td>
     <td>${r.qty}</td>
     <td>${r.settled}</td>
     <td><span class="badge badge-yellow">${r.open}</span>${r.snsDisplay}</td>
@@ -23110,8 +23110,8 @@ function renderAmanatPage() {
               <td>${s.mode === 'auto' ? '<span class="badge badge-green">تلقائي</span>' : '<span class="badge badge-blue">يدوي</span>'}</td>
               <td>${s.sourceRef || '-'}</td>
               <td>${s.saleInvoiceId || '-'}</td>
-              <td>${s.customer || '-'}</td>
-              <td>${s.productName || '-'}</td>
+              <td>${escapeHtml(s.customer || '-')}</td>
+              <td>${escapeHtml(s.productName || '-')}</td>
               <td>${s.settledQty || 0}</td>
               <td style="font-family:monospace;font-size:0.72rem">${(s.serials || []).join(', ') || '-'}</td>
             </tr>`).join('') || '<tr><td colspan="8" style="text-align:center">لا توجد تسويات بعد</td></tr>'}
@@ -24231,7 +24231,7 @@ function renderApprovalsPage() {
     return `<tr>
       <td>${new Date(req.date).toLocaleString('ar-EG')}</td>
       <td>${req.type || '-'}</td>
-      <td><div style="font-weight:700">${req.title || '-'}</div><div style="font-size:0.75rem;color:var(--text2)">${req.details || ''}</div></td>
+      <td><div style="font-weight:700">${escapeHtml(req.title || '-')}</div><div style="font-size:0.75rem;color:var(--text2)">${escapeHtml(req.details || '')}</div></td>
       <td>${statusBadge}</td>
       <td>${workflowChainHtml(req)}</td>
       <td>${req.requestedBy || '-'}</td>
@@ -24628,7 +24628,7 @@ function renderCRMPage() {
   const rows = [...DB.crmLeads].sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
   tbody.innerHTML = rows.map(l => `<tr>
     <td>${escapeHtml(l.name)}</td>
-    <td style="direction:ltr">${l.phone || '-'}</td>
+    <td style="direction:ltr">${escapeHtml(l.phone || '-')}</td>
     <td>
       <select class="discount-input" style="width:140px" onchange="updateCRMStage('${l.id}', this.value)">
         <option value="new" ${l.stage === 'new' ? 'selected' : ''}>New Lead</option>
@@ -24639,7 +24639,7 @@ function renderCRMPage() {
     </td>
     <td>${l.nextFollowDate || '-'}</td>
     <td>${new Date(l.updatedAt || l.createdAt).toLocaleDateString('ar-EG')}</td>
-    <td>${l.note || '-'}</td>
+    <td>${escapeHtml(l.note || '-')}</td>
     <td>
       <button class="btn btn-sm btn-green" onclick="sendCRMFollowupWA('${l.id}')">📱 واتساب</button>
       <button class="btn btn-sm btn-danger" onclick="deleteCRMLead('${l.id}')">🗑️</button>
@@ -25074,7 +25074,7 @@ function renderDailyReport() {
         <tbody>${dayInvoices.map(inv => `<tr>
           <td>${inv.id}</td>
           <td>${new Date(inv.date).toLocaleTimeString('ar-EG')}</td>
-          <td>${inv.customer || '-'}</td>
+          <td>${escapeHtml(inv.customer || '-')}</td>
           <td>${formatMoney(getNetInvoiceTotal(inv))}</td>
           <td>${maskMoneyIfRestricted(getNetInvoiceProfit(inv))}</td>
           <td>${getPaymentLabel(inv.payment)}</td>
@@ -25090,7 +25090,7 @@ function renderDailyReport() {
         <tbody>${dayPurchases.map(p => `<tr>
           <td>${p.id}</td>
           <td>${new Date(p.date).toLocaleTimeString('ar-EG')}</td>
-          <td>${p.supplier || '-'}</td>
+          <td>${escapeHtml(p.supplier || '-')}</td>
           <td>${formatMoney(p.total)}</td>
           <td>${getInvoiceTypeLabel(p.invoiceType)}</td>
           <td>${p.user || '-'}</td>
@@ -25105,7 +25105,7 @@ function renderDailyReport() {
         <tbody>${dayExpenses.map(e => `<tr>
           <td>${new Date(e.date).toLocaleTimeString('ar-EG')}</td>
           <td>${escapeHtml(e.desc)}</td>
-          <td>${e.category}</td>
+          <td>${escapeHtml(e.category)}</td>
           <td>${formatMoney(e.amount)}</td>
         </tr>`).join('') || '<tr><td colspan="4" style="text-align:center">لا توجد مصروفات</td></tr>'}</tbody>
       </table></div>
@@ -25384,7 +25384,7 @@ function buildSaleInvoiceCard(inv) {
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.82rem">
       <div>📅 ${new Date(inv.date).toLocaleDateString('ar-EG')}</div>
-      <div>👤 ${inv.customer || '-'}</div>
+      <div>👤 ${escapeHtml(inv.customer || '-')}</div>
       <div>📞 ${inv.customerPhone || '-'}</div>
       <div>💰 ${formatMoney(netTotal)}</div>
       <div style="grid-column:1/-1">📦 ${itemsText}</div>
@@ -25407,7 +25407,7 @@ function buildPurchaseInvoiceCard(inv) {
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.82rem">
       <div>📅 ${new Date(inv.date).toLocaleDateString('ar-EG')}</div>
-      <div>🏭 ${inv.supplier || '-'}</div>
+      <div>🏭 ${escapeHtml(inv.supplier || '-')}</div>
       <div>📞 ${inv.supplierPhone || '-'}</div>
       <div>💰 ${formatMoney(inv.total)}</div>
       <div>💳 ${inv.invoiceType === 'ajel' ? 'آجل' : 'كاش'}</div>
@@ -25427,7 +25427,7 @@ function buildNoSerialItemCard(item) {
       <div>🔖 ${escapeHtml(item.name)}</div>
       <div>🔢 كمية: ${item.qty}</div>
       <div>💰 سعر: ${formatMoney(item.price)}</div>
-      <div>🏭 ${item.supplier || '-'}</div>
+      <div>🏭 ${escapeHtml(item.supplier || '-')}</div>
       <div>📅 ${new Date(item.date).toLocaleDateString('ar-EG')}</div>
       <div>📋 ${item.invId}</div>
     </div>
@@ -25453,7 +25453,7 @@ function buildSerialCard(s) {
       <div style="background:rgba(0,102,255,0.07);border:1px solid rgba(0,102,255,0.2);border-radius:8px;padding:8px 12px;flex:1">
         <div style="font-weight:700;color:var(--accent);font-size:0.82rem">📥 شراء</div>
         <div style="font-size:0.78rem;margin-top:3px">فاتورة: <strong>${purchaseInvoice.id}</strong></div>
-        <div style="font-size:0.78rem">المورد: ${purchaseInvoice.supplier || '-'}</div>
+        <div style="font-size:0.78rem">المورد: ${escapeHtml(purchaseInvoice.supplier || '-')}</div>
         <div style="font-size:0.78rem">التاريخ: ${new Date(purchaseInvoice.date).toLocaleDateString('ar-EG')}</div>
         <div style="font-size:0.78rem">سعر الشراء: ${formatMoney(purchaseInvoice.price || (product ? product.buyPrice : 0))}</div>
       </div>
@@ -25477,7 +25477,7 @@ function buildSerialCard(s) {
       <div style="background:rgba(229,57,53,0.07);border:1px solid rgba(229,57,53,0.2);border-radius:8px;padding:8px 12px;flex:1">
         <div style="font-weight:700;color:var(--red);font-size:0.82rem">📤 بيع</div>
         <div style="font-size:0.78rem;margin-top:3px">فاتورة: <strong>${saleInvoice.id}</strong></div>
-        <div style="font-size:0.78rem">العميل: ${saleInvoice.customer || '-'}</div>
+        <div style="font-size:0.78rem">العميل: ${escapeHtml(saleInvoice.customer || '-')}</div>
         ${saleInvoice.customerPhone ? `<div style="font-size:0.78rem">هاتف: ${saleInvoice.customerPhone}</div>` : ''}
         <div style="font-size:0.78rem">التاريخ: ${new Date(saleInvoice.date).toLocaleDateString('ar-EG')}</div>
         <div style="font-size:0.78rem">سعر البيع: ${formatMoney(salePrice)}</div>
@@ -25491,7 +25491,7 @@ function buildSerialCard(s) {
       <div style="background:rgba(249,168,37,0.07);border:1px solid rgba(249,168,37,0.2);border-radius:8px;padding:8px 12px;flex:1">
         <div style="font-weight:700;color:var(--yellow);font-size:0.82rem">↩️ مرتجع</div>
         <div style="font-size:0.78rem;margin-top:3px">رقم: <strong>${returnRec.id}</strong></div>
-        <div style="font-size:0.78rem">السبب: ${returnRec.reason || '-'}</div>
+        <div style="font-size:0.78rem">السبب: ${escapeHtml(returnRec.reason || '-')}</div>
         <div style="font-size:0.78rem">التاريخ: ${new Date(returnRec.date).toLocaleDateString('ar-EG')}</div>
         <div style="font-size:0.78rem">المبلغ المسترد: ${formatMoney(returnRec.refund)}</div>
       </div>
@@ -25501,8 +25501,8 @@ function buildSerialCard(s) {
   return `<div class="serial-result-card" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
       <div>
-        <div style="font-size:1.2rem;font-weight:700;color:var(--accent);font-family:monospace">${s.serial}</div>
-        <div style="font-size:0.85rem;color:var(--text2)">${product ? product.name : 'منتج محذوف'}</div>
+        <div style="font-size:1.2rem;font-weight:700;color:var(--accent);font-family:monospace">${escapeHtml(s.serial)}</div>
+        <div style="font-size:0.85rem;color:var(--text2)">${escapeHtml(product ? product.name : 'منتج محذوف')}</div>
       </div>
       <div style="background:${statusColor};color:#fff;padding:5px 14px;border-radius:20px;font-size:0.78rem;font-weight:700">${statusText}</div>
     </div>
@@ -26043,7 +26043,7 @@ async function renderProductsTable(filter = '') {
   const logTbody = document.getElementById('productLogTbody');
   logTbody.innerHTML = DB.productLog.slice(0, 50).map(log => `<tr>
     <td>${log.action}</td>
-    <td>${log.productName}</td>
+    <td>${escapeHtml(log.productName)}</td>
     <td>${log.changes}</td>
     <td>${log.user}</td>
     <td>${new Date(log.date).toLocaleString('ar-EG')}</td>
@@ -26441,7 +26441,7 @@ async function renderStockMovement() {
     const typeBadge = m.type === 'in' ? '<span class="badge badge-green">وارد</span>' : '<span class="badge badge-red">صادر</span>';
     return `<tr>
       <td>${new Date(m.date).toLocaleString('ar-EG')}</td>
-      <td>${m.productName}</td>
+      <td>${escapeHtml(m.productName)}</td>
       <td>${typeBadge}</td>
       <td>${m.qty}</td>
       <td>${m.stockAfter}</td>
@@ -27082,7 +27082,7 @@ async function renderPurchases(filter = '') {
     const suppDebt = agg.debt;
     cardsHtml += `<div class="stat-card" style="padding:12px">
       <div style="font-size:0.9rem;font-weight:700">${escapeHtml(s.name)}</div>
-      <div style="font-size:0.75rem;color:var(--text2)">${s.phone || '-'}</div>
+      <div style="font-size:0.75rem;color:var(--text2)">${escapeHtml(s.phone || '-')}</div>
       <div style="margin-top:8px;display:flex;justify-content:space-between"><span style="font-size:0.75rem">المشتريات:</span><span style="font-weight:700">${formatMoney(suppTotal)}</span></div>
       <div style="display:flex;justify-content:space-between"><span style="font-size:0.75rem">الديون:</span><span style="font-weight:700;color:var(--red)">${formatMoney(suppDebt + (s.balance || 0))}</span></div>
     </div>`;
@@ -27095,12 +27095,12 @@ async function renderPurchases(filter = '') {
     // Build items summary - support both new multi-item and old single-item format
     const itemsList = p.items && p.items.length > 0
       ? p.items.map(i => `<div style="font-size:0.7rem">${escapeHtml(i.name)} ×${i.qty} — ${formatMoney(i.price)}</div>`).join('')
-      : (() => { const prod = DB.products.find(x => x.id === p.productId); return `<div style="font-size:0.7rem">${prod ? prod.name : '-'} ×${p.qty}</div>`; })();
+      : (() => { const prod = DB.products.find(x => x.id === p.productId); return `<div style="font-size:0.7rem">${escapeHtml(prod ? prod.name : '-')} ×${p.qty}</div>`; })();
     const itemCount = p.items ? p.items.length : 1;
     return `<tr>
       <td style="font-family:monospace;font-size:0.75rem">${p.id}</td>
       <td>${new Date(p.date).toLocaleDateString('ar-EG')}</td>
-      <td>${p.supplier || '-'}</td>
+      <td>${escapeHtml(p.supplier || '-')}</td>
       <td>${p.supplierPhone || '-'}</td>
       <td><div style="font-size:0.72rem;color:var(--text2);margin-bottom:2px">${itemCount} صنف</div>${itemsList}</td>
       <td style="font-weight:700">${formatMoney(p.total)}</td>
@@ -27142,7 +27142,7 @@ function viewPurchaseInvoice(id) {
   let html = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px">
     ${getOmniInvoiceBrandingHtml(`فاتورة شراء #${inv.id}`)}
     <div class="grid-2" style="margin-bottom:14px;font-size:0.85rem">
-      <div><strong>المورد:</strong> ${inv.supplier || '-'}</div>
+      <div><strong>المورد:</strong> ${escapeHtml(inv.supplier || '-')}</div>
       <div><strong>التليفون:</strong> ${inv.supplierPhone || '-'}</div>
       <div><strong>التاريخ:</strong> ${new Date(inv.date).toLocaleString('ar-EG')}</div>
       <div><strong>النوع:</strong> ${getInvoiceTypeLabel(inv.invoiceType)}</div>
@@ -27461,9 +27461,9 @@ async function renderSuppliers() {
     return `<tr>
       <td>${idx + 1}</td>
       <td style="font-weight:700;cursor:pointer;color:var(--accent)" onclick="viewSupplierStatement(${s.id})">${escapeHtml(s.name)} 📋</td>
-      <td>${s.phone || '-'}</td>
-      <td>${s.phone2 || '-'}</td>
-      <td>${s.address || '-'}</td>
+      <td>${escapeHtml(s.phone || '-')}</td>
+      <td>${escapeHtml(s.phone2 || '-')}</td>
+      <td>${escapeHtml(s.address || '-')}</td>
       <td style="font-weight:700;color:${debt > 0 ? 'var(--red)' : 'var(--green)'}">
         ${formatMoney(debt)}
         ${dualNet ? `<div style="font-size:0.7rem;font-weight:700;color:${dualNet.color};margin-top:3px">صافي عميل/مورد (تلقائي): ${formatMoney(Math.abs(dualNet.net))} (${dualNet.outwardLabel})</div>` : ''}
@@ -27486,7 +27486,7 @@ async function renderSuppliers() {
       <td>${supp ? escapeHtml(supp.name) : "-"}</td>
       <td>${formatMoney(p.amount)}</td>
       <td>${p.type === 'payment' ? '💰 تسديد' : '📦 توريد'}</td>
-      <td>${p.desc || '-'}</td>
+      <td>${escapeHtml(p.desc || '-')}</td>
       <td>${p.user || '-'}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="6" style="text-align:center">لا توجد دفعات</td></tr>';
@@ -28032,8 +28032,8 @@ async function renderCustomersTable(filter = '') {
     return `<tr>
       <td>${idx + 1}</td>
       <td>${escapeHtml(c.name)}</td>
-      <td>${c.phone || '-'}</td>
-      <td>${c.phone2 || '-'}</td>
+      <td>${escapeHtml(c.phone || '-')}</td>
+      <td>${escapeHtml(c.phone2 || '-')}</td>
       <td>${c.points || 0}</td>
       <td style="color:${debt > 0 ? 'var(--red)' : 'var(--green)'}">
         ${formatMoney(debt)}
@@ -28071,8 +28071,8 @@ function updateCartCustomerSelect() {
   const select = document.getElementById('cartCustomerSelect');
   if (!select) return;
   const prev = select.value;
-  const custOptions = DB.customers.map(c => `<option value="c_${c.id}">${escapeHtml(c.name)}${c.phone ? ' — ' + c.phone : ''}</option>`).join('');
-  const suppOptions = DB.suppliers.map(s => `<option value="s_${s.id}">🏭 ${escapeHtml(s.name)}${s.phone ? ' — ' + s.phone : ''}</option>`).join('');
+  const custOptions = DB.customers.map(c => `<option value="c_${c.id}">${escapeHtml(c.name)}${escapeHtml(c.phone ? ' — ' + c.phone : '')}</option>`).join('');
+  const suppOptions = DB.suppliers.map(s => `<option value="s_${s.id}">🏭 ${escapeHtml(s.name)}${escapeHtml(s.phone ? ' — ' + s.phone : '')}</option>`).join('');
   if (mode === 'sale') {
     select.innerHTML = `<option value="">👤 اختر عميل (اختياري)...</option>${custOptions}<optgroup label="── أو مورد ──"></optgroup>${suppOptions}`;
   } else {
@@ -28719,7 +28719,7 @@ function loadReturnInvoice() {
     document.getElementById('retInvoiceInfo').innerHTML = `
       <div style="background:rgba(0,102,255,0.08);border-radius:8px;padding:10px;display:flex;gap:16px;flex-wrap:wrap">
         <div><strong>فاتورة شراء:</strong> #${inv.id}</div>
-        <div><strong>المورد:</strong> ${inv.supplier || '-'}</div>
+        <div><strong>المورد:</strong> ${escapeHtml(inv.supplier || '-')}</div>
         <div><strong>التليفون:</strong> ${inv.supplierPhone || '-'}</div>
         <div><strong>التاريخ:</strong> ${new Date(inv.date).toLocaleDateString('ar-EG')}</div>
         <div><strong>الإجمالي:</strong> ${formatMoney(getNetInvoiceTotal(inv))}</div>
@@ -28728,7 +28728,7 @@ function loadReturnInvoice() {
     document.getElementById('retInvoiceInfo').innerHTML = `
       <div style="background:rgba(0,168,84,0.08);border-radius:8px;padding:10px;display:flex;gap:16px;flex-wrap:wrap">
         <div><strong>فاتورة بيع:</strong> #${inv.id}</div>
-        <div><strong>العميل:</strong> ${inv.customer || '-'}</div>
+        <div><strong>العميل:</strong> ${escapeHtml(inv.customer || '-')}</div>
         <div><strong>التاريخ:</strong> ${new Date(inv.date).toLocaleDateString('ar-EG')}</div>
         <div><strong>الإجمالي:</strong> ${formatMoney(inv.total)}</div>
       </div>`;
@@ -29393,7 +29393,7 @@ function renderWarranty() {
       <td>${w.id}</td>
       <td>${escapeHtml(w.customer)}</td>
       <td>${escapeHtml(w.product)}</td>
-      <td style="font-family:monospace">${w.serial}</td>
+      <td style="font-family:monospace">${escapeHtml(w.serial)}</td>
       <td>${new Date(w.purchaseDate).toLocaleDateString('ar-EG')}</td>
       <td>${w.duration} شهر</td>
       <td>${expiry.toLocaleDateString('ar-EG')}</td>
@@ -30099,7 +30099,7 @@ async function renderTreasury() {
      <td>${entries.length - idx}</td>
      <td>${new Date(c.date).toLocaleString('ar-EG')}</td>
      <td>${row.type === 'in' ? '<span class="badge badge-green">وارد</span>' : '<span class="badge badge-red">صادر</span>'}</td>
-     <td>${c.desc || '-'}</td>
+     <td>${escapeHtml(c.desc || '-')}</td>
      <td>${getPaymentLabel(row.method)}</td>
      <td style="color:var(--green)">${row.type === 'in' ? formatMoney(row.amount) : '-'}</td>
      <td style="color:var(--red)">${row.type === 'out' ? formatMoney(row.amount) : '-'}</td>
@@ -30828,7 +30828,7 @@ function renderExpenses() {
   tbody.innerHTML = latestExpenses.map(e => `<tr>
     <td>${new Date(e.date).toLocaleDateString('ar-EG')}</td>
     <td>${escapeHtml(e.desc)}</td>
-    <td>${e.category}</td>
+    <td>${escapeHtml(e.category)}</td>
     <td>${formatMoney(e.amount)}</td>
     <td>${getPaymentLabel(e.from)}</td>
     <td>${e.user || '-'}</td>
@@ -33262,8 +33262,8 @@ function renderRepMobilePage() {
   if (!tbody) return;
   tbody.innerHTML = DB.repMobileQueue.slice().reverse().slice(0, 200).map(q => `<tr>
     <td>${q.type === 'order' ? '🛒 طلب' : '💰 تحصيل'}</td>
-    <td>${q.name || '-'}</td>
-    <td style="direction:ltr">${q.phone || '-'}</td>
+    <td>${escapeHtml(q.name || '-')}</td>
+    <td style="direction:ltr">${escapeHtml(q.phone || '-')}</td>
     <td>${formatMoney(q.amount || 0)}</td>
     <td>${new Date(q.date).toLocaleString('ar-EG')}</td>
     <td>${q.synced ? '<span class="badge badge-green">متزامن</span>' : '<span class="badge badge-yellow">معلق</span>'}</td>
@@ -33392,8 +33392,8 @@ function renderDevicesPage() {
     const prod = (DB.products || []).find(p => p.id === s.productId);
     return `<tr>
       <td>${new Date(s.date || Date.now()).toLocaleDateString('ar-EG')}</td>
-      <td>${prod ? prod.name : '-'}</td>
-      <td style="font-family:monospace">${s.serial || '-'}</td>
+      <td>${escapeHtml(prod ? prod.name : '-')}</td>
+      <td style="font-family:monospace">${escapeHtml(s.serial || '-')}</td>
       <td>${s.status === 'sold' ? '<span class="badge badge-red">مباع</span>' : '<span class="badge badge-green">متاح</span>'}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="4" style="text-align:center">لا توجد سيريالات</td></tr>';
@@ -33716,18 +33716,18 @@ async function searchDevices() {
     <td>${renderWarrantySummaryHtml(r.warrantyStart, r.warrantyEnd, r.warrantyStatus)}</td>
     <td>${r.warrantyStart ? new Date(r.warrantyStart).toLocaleDateString('ar-EG') : '-'}</td>
     <td>${r.warrantyEnd ? new Date(r.warrantyEnd).toLocaleDateString('ar-EG') : '-'}</td>
-    <td>${r.customerName || '-'}</td>
+    <td>${escapeHtml(r.customerName || '-')}</td>
     <td>${r.customerPhone || '-'}</td>
     <td>${r.purchaseRef || '-'}</td>
     <td>${r.saleRef || '-'}</td>
     <td>${r.saleDate ? new Date(r.saleDate).toLocaleDateString('ar-EG') : '-'}</td>
     <td>${formatMoney(r.salePrice || 0)}</td>
-    <td>${r.productName || '-'}</td>
-    <td style="font-family:monospace">${r.serialNumber || '-'}</td>
+    <td>${escapeHtml(r.productName || '-')}</td>
+    <td style="font-family:monospace">${escapeHtml(r.serialNumber || '-')}</td>
     <td style="font-family:monospace">${r.imei || '-'}</td>
     <td style="font-family:monospace">${r.serviceTag || '-'}</td>
     <td style="font-family:monospace">${r.assetTag || '-'}</td>
-    <td>${r.notes || '-'}</td>
+    <td>${escapeHtml(r.notes || '-')}</td>
   </tr>`).join('') || '<tr><td colspan="18" style="text-align:center">لا توجد نتائج</td></tr>';
 }
 
@@ -34633,7 +34633,7 @@ async function renderEmployees() {
    }
    logTbody.innerHTML = DB.salaryLog.slice(0, 50).map(log => `<tr>
      <td>${new Date(log.date).toLocaleDateString('ar-EG')}</td>
-     <td>${log.employeeName}</td>
+     <td>${escapeHtml(log.employeeName)}</td>
      <td>${formatMoney(log.salary)}</td>
      <td>${formatMoney(log.commission || 0)}</td>
      <td>${formatMoney(log.bonus || 0)}</td>
@@ -35515,7 +35515,7 @@ async function renderPartners() {
      const share = totalCapital > 0 ? ((p.capital || 0) / totalCapital * 100).toFixed(1) : 0;
      return `<div class="stat-card" style="padding:18px">
        <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:10px;">${escapeHtml(p.name)}</div>
-       <div style="margin-bottom:8px;"><strong>التليفون:</strong> ${p.phone || '-'}</div>
+       <div style="margin-bottom:8px;"><strong>التليفون:</strong> ${escapeHtml(p.phone || '-')}</div>
        <div style="margin-bottom:8px;"><strong>رأس المال الحالي:</strong> ${formatMoney(p.capital)}</div>
        <div style="margin-bottom:8px;"><strong>رأس المال الافتتاحي:</strong> ${formatMoney(p.initialCapital || 0)}</div>
        <div style="margin-bottom:8px;"><strong>نسبة الربح:</strong> ${p.percent || 50}%</div>
@@ -35654,12 +35654,12 @@ function renderPartnerTransactions() {
     return `<tr>
       <td>${idx + 1}</td>
       <td>${new Date(t.date).toLocaleDateString('ar-EG')}</td>
-      <td>${t.partnerName || '-'}</td>
+      <td>${escapeHtml(t.partnerName || '-')}</td>
       <td>${kind}</td>
       <td style="font-weight:700;color:${t.kind === 'deposit' ? 'var(--green)' : 'var(--accent)'}">${formatMoney(t.amount)}</td>
       <td>${getPaymentLabel(t.method || 'cash')}</td>
       <td>${formatMoney(t.partnerCapitalAfter || 0)}</td>
-      <td>${t.note || '-'}</td>
+      <td>${escapeHtml(t.note || '-')}</td>
       <td>${t.user || '-'}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="9" style="text-align:center">لا توجد حركات رأس مال</td></tr>';
@@ -35784,7 +35784,7 @@ function renderTransfers() {
     <td>${getPaymentLabel(t.from)}</td>
     <td>${getPaymentLabel(t.to)}</td>
     <td>${formatMoney(t.amount)}</td>
-    <td>${t.desc || '-'}</td>
+    <td>${escapeHtml(t.desc || '-')}</td>
     <td>${t.user || '-'}</td>
   </tr>`).join('') || '<tr><td colspan="6" style="text-align:center">لا توجد تحويلات</td></tr>';
 }
@@ -38760,7 +38760,7 @@ function renderActivityLog() {
     <td>${log.user}</td>
     <td>${log.role}</td>
     <td>${log.action}</td>
-    <td>${log.details || '-'}</td>
+    <td>${escapeHtml(log.details || '-')}</td>
   </tr>`).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد عمليات</td></tr>';
 }
 
@@ -39075,9 +39075,9 @@ async function renderUsers() {
     const roleLabel = r => r==='Manager'?'👑 أدمن':r==='WarehouseSales'?'🛒 بائع/مخزن':r==='Sales'?'💼 مبيعات':r==='Support'?'🔧 دعم':'👁️ مشاهد';
     tbody.innerHTML = visible.map((u, idx) => `<tr>
       <td>${idx + 1}</td>
-      <td><div style="font-weight:700">${escapeHtml(u.username)}</div><div style="font-size:0.72rem;color:var(--text2)">${u.fullName || ''}</div></td>
+      <td><div style="font-weight:700">${escapeHtml(u.username)}</div><div style="font-size:0.72rem;color:var(--text2)">${escapeHtml(u.fullName || '')}</div></td>
       <td>${roleLabel(u.role)}</td>
-      <td>${u.phone || '-'}</td>
+      <td>${escapeHtml(u.phone || '-')}</td>
       <td>${u.pinVerified ? '<span class="badge badge-green">✅ مؤكد</span>' : '<span class="badge badge-yellow">⏳ بانتظار PIN</span>'}</td>
       <td>
         ${isOwnerUser() && u.username !== currentUser.username
@@ -40070,7 +40070,7 @@ function openSerialPicker(productId, qty) {
   const grid = document.getElementById('serialPickerGrid');
   grid.innerHTML = availableSerials.map(s => {
     const isSelected = alreadySelected.includes(s.serial);
-    return `<div class="serial-picker-item ${isSelected ? 'selected' : ''}" data-serial="${s.serial}" onclick="toggleSerialPickerItem(this)">${s.serial}</div>`;
+    return `<div class="serial-picker-item ${isSelected ? 'selected' : ''}" data-serial="${escapeHtml(s.serial)}" onclick="toggleSerialPickerItem(this)">${escapeHtml(s.serial)}</div>`;
   }).join('');
   
   pendingSerialPicker = { productId, qty };
@@ -41032,7 +41032,7 @@ async function renderInvoices(filter = '') {
     return `<tr>
       <td>${inv.id}</td>
       <td>${new Date(inv.date).toLocaleDateString('ar-EG')}</td>
-      <td>${inv.customer || '-'}</td>
+      <td>${escapeHtml(inv.customer || '-')}</td>
       <td>${items} صنف</td>
       <td>${formatMoney(getNetInvoiceTotal(inv))}</td>
       <td>${getInvoiceTypeLabel(inv.invoiceType)}</td>
@@ -41596,8 +41596,8 @@ function filterCartCustomers(query) {
     suppList = suppList.filter(s => s.name.toLowerCase().includes(q) || (s.phone && s.phone.includes(q)));
   }
 
-  const custOptions = custList.map(c => `<option value="c_${c.id}">${escapeHtml(c.name)}${c.phone ? ' — ' + c.phone : ''}</option>`).join('');
-  const suppOptions = suppList.map(s => `<option value="s_${s.id}">🏭 ${escapeHtml(s.name)}${s.phone ? ' — ' + s.phone : ''}</option>`).join('');
+  const custOptions = custList.map(c => `<option value="c_${c.id}">${escapeHtml(c.name)}${escapeHtml(c.phone ? ' — ' + c.phone : '')}</option>`).join('');
+  const suppOptions = suppList.map(s => `<option value="s_${s.id}">🏭 ${escapeHtml(s.name)}${escapeHtml(s.phone ? ' — ' + s.phone : '')}</option>`).join('');
 
   if (mode === 'sale') {
     select.innerHTML = `<option value="">👤 اختر عميل (اختياري)...</option>${custOptions}<optgroup label="── أو مورد ──"></optgroup>${suppOptions}`;
@@ -42146,7 +42146,7 @@ function exportUnifiedOffsetsPDF(customerId, supplierId, customerName, supplierN
       <td>${i + 1}</td>
       <td>${new Date(o.date).toLocaleDateString('ar-EG')}</td>
       <td>${formatMoney(o.amount)}</td>
-      <td>${o.note || '-'}</td>
+      <td>${escapeHtml(o.note || '-')}</td>
       <td>${o.user || '-'}</td>
     </tr>
   `).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد تسويات</td></tr>';
@@ -42227,13 +42227,13 @@ function renderUnifiedASCard(customer, supplier) {
     <td>${t.invoiceKind === 'sale' ? `<button class="btn btn-sm btn-accent" onclick="viewInvoice('${t.invoiceId}')">👁️</button><button class="btn btn-sm btn-yellow" onclick="openEditSaleInvoice('${t.invoiceId}')">✏️</button>` : t.invoiceKind === 'purchase' ? `<button class="btn btn-sm btn-accent" onclick="viewPurchaseInvoice('${t.invoiceId}')">👁️</button><button class="btn btn-sm btn-yellow" onclick="editPurchaseInvoice('${t.invoiceId}')">✏️</button>` : t.isOffset ? `<button class="btn btn-sm btn-yellow" onclick="editUnifiedOffset(${t.offsetId},'${customer.id}','${supplier.id}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteUnifiedOffset(${t.offsetId},'${customer.id}','${supplier.id}')">🗑️</button>` : '-'}</td>
   </tr>`).join('');
 
-  const offsetsRows = offsets.map(o => `<tr><td>${new Date(o.date).toLocaleDateString('ar-EG')}</td><td>${formatMoney(o.amount)}</td><td>${o.note || '-'}</td><td><button class="btn btn-sm btn-yellow" onclick="editUnifiedOffset(${o.id},'${customer.id}','${supplier.id}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteUnifiedOffset(${o.id},'${customer.id}','${supplier.id}')">🗑️</button></td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center">لا توجد تسويات محفوظة</td></tr>';
+  const offsetsRows = offsets.map(o => `<tr><td>${new Date(o.date).toLocaleDateString('ar-EG')}</td><td>${formatMoney(o.amount)}</td><td>${escapeHtml(o.note || '-')}</td><td><button class="btn btn-sm btn-yellow" onclick="editUnifiedOffset(${o.id},'${customer.id}','${supplier.id}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteUnifiedOffset(${o.id},'${customer.id}','${supplier.id}')">🗑️</button></td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center">لا توجد تسويات محفوظة</td></tr>';
 
   document.getElementById('asResult').innerHTML = `
   <div style="background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:18px;margin-bottom:16px">
     <div style="font-size:0.75rem;font-weight:700;color:var(--accent);margin-bottom:3px">👥 عميل + 🏭 مورد</div>
     <div style="font-size:1.4rem;font-weight:900;color:var(--text)">${escapeHtml(customer.name)}</div>
-    <div style="font-size:0.85rem;color:var(--text2);margin-top:2px">📞 ${customer.phone || '-'}</div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-top:2px">📞 ${escapeHtml(customer.phone || '-')}</div>
   </div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap">
     <button class="btn btn-accent btn-sm" onclick="openASPaymentModal('${customer.id}','customer','${customerNameEsc}',${saleBalance})">💳 دفعة عميل</button>
@@ -42445,7 +42445,7 @@ function renderASCard(entity, type) {
         <div>
           <div style="font-size:0.78rem;font-weight:700;color:${typeColor};margin-bottom:4px">${typeLabel}</div>
           <div style="font-size:1.5rem;font-weight:900;color:var(--text)">${entityName}</div>
-          <div style="font-size:0.85rem;color:var(--text2);margin-top:4px">📞 ${entity.phone || '-'}${entity.phone2 ? ' | 📞 ' + entity.phone2 : ''}</div>
+          <div style="font-size:0.85rem;color:var(--text2);margin-top:4px">📞 ${escapeHtml(entity.phone || '-')}${entity.phone2 ? ' | 📞 ' + entity.phone2 : ''}</div>
           ${entity.address ? `<div style="font-size:0.78rem;color:var(--text2)">📍 ${escapeHtml(entity.address)}</div>` : ''}
           ${(entity.job || entity.position || entity.role) ? `<div style="font-size:0.78rem;color:var(--text2)">💼 ${entity.job || entity.position || entity.role || ''}</div>` : ''}
         </div>
@@ -42801,7 +42801,7 @@ function openVoucherModal(type) {
     const list = DB.capitalPartners || [];
     document.getElementById('vchPartySelect').innerHTML =
       `<option value="">اختر الشريك...</option>` +
-      list.map(x => `<option value="${x.id}">${x.name} ${x.phone ? '— ' + x.phone : ''}</option>`).join('');
+      list.map(x => `<option value="${x.id}">${escapeHtml(x.name)} ${escapeHtml(x.phone ? '— ' + x.phone : '')}</option>`).join('');
     document.getElementById('vchPhone').value = '';
     // Hide phone, method rows
     const phoneRow = document.getElementById('vchPhone').closest('.form-group');
@@ -43053,7 +43053,7 @@ async function renderVouchers() {
          : isReceipt
          ? '<span class="badge badge-green">📥 قبض</span>'
          : '<span class="badge badge-red">📤 صرف</span>'}</td>
-       <td>${partyBadge} ${v.partyName}</td>
+       <td>${partyBadge} ${escapeHtml(v.partyName)}</td>
        <td style="font-size:0.78rem">${escapeHtml(v.desc)}</td>
        <td>${getPaymentLabel(v.method)}</td>
        <td style="font-weight:700;color:${isReceipt ? 'var(--green)' : 'var(--red)'}">${formatMoney(v.amount)}</td>
@@ -43123,11 +43123,11 @@ function printVoucher(voucher) {
           <td style="padding:8px 12px;background:#f9f9f9;border:1px solid #e0e0e0;font-weight:700;width:30%">نوع الطرف</td>
           <td style="padding:8px 12px;border:1px solid #e0e0e0">${partyTypeAr}</td>
           <td style="padding:8px 12px;background:#f9f9f9;border:1px solid #e0e0e0;font-weight:700;width:25%">رقم الهاتف</td>
-          <td style="padding:8px 12px;border:1px solid #e0e0e0;font-family:monospace;direction:ltr;text-align:right">${voucher.phone || '-'}</td>
+          <td style="padding:8px 12px;border:1px solid #e0e0e0;font-family:monospace;direction:ltr;text-align:right">${escapeHtml(voucher.phone || '-')}</td>
         </tr>
         <tr>
           <td style="padding:8px 12px;background:#f9f9f9;border:1px solid #e0e0e0;font-weight:700">اسم الطرف</td>
-          <td colspan="3" style="padding:8px 12px;border:1px solid #e0e0e0;font-weight:700;font-size:1rem">${voucher.partyName}</td>
+          <td colspan="3" style="padding:8px 12px;border:1px solid #e0e0e0;font-weight:700;font-size:1rem">${escapeHtml(voucher.partyName)}</td>
         </tr>
         <tr>
           <td style="padding:8px 12px;background:#f9f9f9;border:1px solid #e0e0e0;font-weight:700">البيان</td>
@@ -43642,7 +43642,7 @@ function printQuotation(qt) {
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px;font-size:0.85rem">
       <div><strong>العميل:</strong> ${escapeHtml(qt.customer)}</div>
-      <div><strong>التليفون:</strong> ${qt.phone || '-'}</div>
+      <div><strong>التليفون:</strong> ${escapeHtml(qt.phone || '-')}</div>
       <div><strong>تاريخ العرض:</strong> ${new Date(qt.date).toLocaleDateString('ar-EG')}</div>
       <div><strong>صالح حتى:</strong> ${qt.expiry ? new Date(qt.expiry).toLocaleDateString('ar-EG') : '-'}</div>
     </div>
@@ -44140,7 +44140,7 @@ function renderStockTransfers() {
   const tbody = document.getElementById('stockTransfersTbody');
   tbody.innerHTML = DB.stockTransfers.slice().reverse().map(t => `<tr>
     <td>${new Date(t.date).toLocaleDateString('ar-EG')}</td>
-    <td>${t.productName || '-'}</td>
+    <td>${escapeHtml(t.productName || '-')}</td>
     <td>${t.from}</td>
     <td>${t.to}</td>
     <td style="font-weight:700">${t.qty}</td>
