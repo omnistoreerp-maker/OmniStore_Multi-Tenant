@@ -425,6 +425,10 @@ app.use('/api/v1', authMiddleware, (req, res, next) => {
   next();
 });
 
+// Issue #147: refuse (or, in report mode, log) authenticated staff requests that
+// carry no tenant while multi-company login is on. Off by default.
+app.use('/api/v1', require('./middleware/requireTenantContext'));
+
 app.use('/api/v1', apiRouter);
 app.use('/api/v1/companies', companyRoutes);
 app.use('/api/v1/update', updateRoutes);

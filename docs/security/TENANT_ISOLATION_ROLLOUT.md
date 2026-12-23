@@ -50,6 +50,13 @@ node scripts/assign-legacy-tenant.js --tenant <companyId> --stores sales,purchas
 
 **تحذير:** تفعيل `ENABLE_TENANT_HIDE_LEGACY` قبل الترحيل يجعل السجلات القديمة تختفي لكل الشركات. الإصلاح: أوقف الـ flag أو نفّذ الخطوة 3.
 
+## 5ب) رفض الطلبات بلا tenant (Issue #147)
+توكن موظف بلا شركة (دخول بدون اختيار شركة) كان يقرأ بيانات كل الشركات بلا فلترة. العلاج اختياري على مرحلتين، ويعمل فقط مع `ENABLE_MULTI_COMPANY_LOGIN=true`:
+1. `ENABLE_TENANT_REQUIRE_CONTEXT=report`: لا يمنع شيئا، ويكتب في اللوجز سطر `[tenant-context] WOULD REFUSE ...` لكل طلب كان سيُرفض. راقب اللوجز يوما أو يومين (أي موظف أو أداة تدخل بدون شركة ستظهر).
+2. بعد أن تخلو اللوجز مما يخصك: `ENABLE_TENANT_REQUIRE_CONTEXT=true` يرفض هذه الطلبات بـ 403 `TENANT_CONTEXT_REQUIRED`.
+- لا يشمل: الطلبات المجهولة، التوكنات المرتبطة بشركة، مشغلي المنصة (MASTER_OWNER/PLATFORM_ADMIN)، ومسارات `/auth /platform /platform-public /platform-integration /companies /market /customer /health /metrics /errors /update /internal`.
+- **تراجع فوري:** أزل المتغير وأعد التشغيل.
+
 ## 6) تحقق نهائي
 - أنشئ حسابين في شركتين، وتأكد أن كل منهما لا يرى بيانات الآخر في المبيعات والمشتريات والموردين والعملاء.
 - جرّب المتجر العام (`/market`) وتأكد أنه يعمل.

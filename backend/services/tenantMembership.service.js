@@ -121,4 +121,9 @@ function auditBreakGlass(user, tenantId, source, req) {
   }
 }
 
-module.exports = { normalize, idsFor, hasTenantId, isTenantDenied, isBreakGlassEntry, auditBreakGlass };
+// Public wrapper: active platform operator (MASTER_OWNER / PLATFORM_ADMIN).
+function isPlatformOperator(user) {
+  return _isBreakGlassOperator(user);
+}
+
+module.exports = { normalize, idsFor, hasTenantId, isTenantDenied, isBreakGlassEntry, auditBreakGlass, isPlatformOperator };
