@@ -1429,3 +1429,15 @@ html[data-omni-ui]::before {
   z-index: 2147483000;
   pointer-events: none;
 }
+
+/* Vitrine: marigold primary actions */
+html[data-omni-ui] .btn-primary {
+  background: #F2A900 !important;
+  border-color: #F2A900 !important;
+  color: #231005 !important;
+}
+html[data-omni-ui] .btn-primary * { color: inherit !important; }
+html[data-omni-ui] .btn-primary:hover:not(:disabled) {
+  background: #D99700 !important;
+  border-color: #D99700 !important;
+}
