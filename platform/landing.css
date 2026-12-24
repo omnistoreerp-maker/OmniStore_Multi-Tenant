@@ -4,20 +4,20 @@
 
 :root {
   /* Brand tokens (brand/design-system/tokens.json) */
-  --omni-primary: #2563eb;
-  --omni-primary-hover: #1d4ed8;
-  --omni-primary-light: #eef2ff;
-  --omni-secondary: #0f172a;
-  --omni-secondary-light: #f8fafc;
+  --omni-primary: #C62099;
+  --omni-primary-hover: #A81B82;
+  --omni-primary-light: #FCEEF9;
+  --omni-secondary: #280E22;
+  --omni-secondary-light: #FCF8FB;
   --omni-surface: #ffffff;
-  --omni-surface-alt: #f1f5f9;
-  --omni-text-primary: #0f172a;
+  --omni-surface-alt: #FAF2F8;
+  --omni-text-primary: #280E22;
   --omni-text-secondary: #475569;
-  --omni-text-muted: #94a3b8;
+  --omni-text-muted: #BA97B1;
   --omni-success: #16a34a;
   --omni-warning: #d97706;
   --omni-danger: #dc2626;
-  --omni-info: #2563eb;
+  --omni-info: #C62099;
 
   --omni-font: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   --omni-radius: 12px;
@@ -39,7 +39,7 @@ html[data-omni-section="landing"] .brand-name {
 }
 html[data-omni-section="main"] .brand-tag,
 html[data-omni-section="landing"] .brand-tag {
-  color: #A78BFA;
+  color: #E872C9;
 }
 
 /* Keep the official OmniStore vector mark at its intrinsic proportions. */
@@ -52,8 +52,8 @@ html[data-omni-section="landing"] .brand-tag {
 /* Hero visual remains a separate illustrative visual, not a brand-logo substitute. */
 .hero-core {
   background: var(--omni-primary-light);
-  border: 1px solid rgba(124, 92, 240, 0.25);
-  box-shadow: 0 18px 48px rgba(124, 92, 240, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(213, 35, 166, 0.25);
+  box-shadow: 0 18px 48px rgba(213, 35, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .hero-core img {
   width: 30px;
@@ -69,7 +69,7 @@ html[data-omni-section="landing"] .brand-tag {
   margin-top: 8px;
 }
 .stat-card {
-  background: rgba(13, 18, 30, 0.65);
+  background: rgba(29, 13, 24, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--omni-radius);
   padding: 18px 16px;
@@ -107,7 +107,7 @@ html[data-omni-section="landing"] .brand-tag {
   margin-top: 8px;
 }
 .feature-card {
-  background: rgba(13, 18, 30, 0.65);
+  background: rgba(29, 13, 24, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--omni-radius);
   padding: 20px;
@@ -115,7 +115,7 @@ html[data-omni-section="landing"] .brand-tag {
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
 .feature-card:hover {
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: rgba(198, 32, 153, 0.45);
   transform: translateY(-2px);
 }
 .feature-icon {
@@ -124,9 +124,9 @@ html[data-omni-section="landing"] .brand-tag {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.12);
-  border: 1px solid rgba(37, 99, 235, 0.25);
-  color: #a5b4fc;
+  background: rgba(198, 32, 153, 0.12);
+  border: 1px solid rgba(198, 32, 153, 0.25);
+  color: #EF9ED9;
   margin-bottom: 12px;
 }
 .feature-icon svg { width: 20px; height: 20px; }
@@ -151,7 +151,7 @@ html[data-omni-section="landing"] .brand-tag {
   margin-top: 8px;
 }
 .section-card {
-  background: linear-gradient(to bottom, rgba(19, 26, 44, 0.85), rgba(11, 16, 28, 0.9));
+  background: linear-gradient(to bottom, rgba(43, 18, 36, 0.85), rgba(27, 11, 22, 0.9));
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: var(--omni-radius);
   padding: 20px;
@@ -172,7 +172,7 @@ html[data-omni-section="landing"] .brand-tag {
   opacity: 0.9;
 }
 .section-card:hover {
-  border-color: rgba(37, 99, 235, 0.5);
+  border-color: rgba(198, 32, 153, 0.5);
   transform: translateY(-2px);
 }
 .section-card-locked {
@@ -190,9 +190,9 @@ html[data-omni-section="landing"] .brand-tag {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.12);
-  border: 1px solid rgba(37, 99, 235, 0.25);
-  color: #a5b4fc;
+  background: rgba(198, 32, 153, 0.12);
+  border: 1px solid rgba(198, 32, 153, 0.25);
+  color: #EF9ED9;
 }
 .section-icon svg { width: 20px; height: 20px; }
 .section-header {
@@ -258,7 +258,7 @@ html[data-omni-section="landing"] .brand-tag {
   margin-top: 6px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(148, 163, 184, 0.08);
+  background: rgba(186, 151, 177, 0.08);
   color: var(--omni-text-muted);
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-weight: 600;
@@ -272,7 +272,7 @@ html[data-omni-section="landing"] .brand-tag {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(2, 6, 16, 0.55);
+  background: rgba(15, 3, 12, 0.55);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -306,7 +306,7 @@ html[data-omni-section="landing"] .brand-tag {
   place-items: center;
   background: linear-gradient(to top right, var(--omni-primary), var(--omni-primary-hover));
   flex-shrink: 0;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 8px 20px rgba(198, 32, 153, 0.25);
 }
 .reg-mark img { width: 20px; height: 20px; }
 .reg-title {
@@ -408,7 +408,7 @@ html[data-omni-section="landing"] .brand-tag {
   gap: 2px;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(40, 14, 34, 0.6);
   padding: 2px;
   backdrop-filter: blur(8px);
 }
@@ -434,7 +434,7 @@ html[data-omni-section="landing"] .brand-tag {
 .lang-btn[aria-pressed="true"] {
   background: var(--omni-primary);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 4px 12px rgba(198, 32, 153, 0.28);
 }
 .lang-btn[aria-pressed="true"]:hover {
   background: var(--omni-primary-hover);
