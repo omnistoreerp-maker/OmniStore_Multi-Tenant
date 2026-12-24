@@ -10,23 +10,23 @@
   --omni-brand-name: "OmniStore";
   --omni-brand-product: "OmniStore ERP";
 
-  /* Official OmniStore palette — sourced from brand/logo/omnistore-logo-system-source.svg */
-  --omni-primary: #7C5CF0;
-  --omni-primary-hover: #4527B8;
-  --omni-primary-light: #F5F3FF;
-  --omni-primary-strong: #4527B8;
-  --omni-secondary: #0A0716;
-  --omni-secondary-light: #F5F3FF;
-  --omni-accent: #22D3EE;
-  --omni-accent-light: #F5F3FF;
+  /* "Vitrine" palette: plum, berry and marigold */
+  --omni-primary: #9C2A78;
+  --omni-primary-hover: #4A1942;
+  --omni-primary-light: #FFF0F7;
+  --omni-primary-strong: #4A1942;
+  --omni-secondary: #2A0F26;
+  --omni-secondary-light: #FFF0F7;
+  --omni-accent: #F2A900;
+  --omni-accent-light: #FFF6DC;
 
   --omni-surface: #FFFFFF;
-  --omni-surface-alt: #F5F3FF;
-  --omni-bg: #F5F3FF;
+  --omni-surface-alt: #FFF0F7;
+  --omni-bg: #FFF9FB;
 
-  --omni-text-primary: #0A0716;
-  --omni-text-secondary: #475569;
-  --omni-text-muted: #64748B;
+  --omni-text-primary: #2A0F26;
+  --omni-text-secondary: #5C3F55;
+  --omni-text-muted: #7A5E73;
   --omni-text-inverse: #FFFFFF;
 
   --omni-success: #16a34a;
@@ -35,8 +35,8 @@
   --omni-warning-light: #fefbeb;
   --omni-danger: #dc2626;
   --omni-danger-light: #fef2f2;
-  --omni-info: #4527B8;
-  --omni-info-light: #F5F3FF;
+  --omni-info: #6D2A62;
+  --omni-info-light: #FFF0F7;
 
   /* Typography */
   --omni-font: "IBM Plex Sans Arabic", "Cairo", system-ui, -apple-system,
@@ -484,13 +484,13 @@
 
 /* ── Dark theme ── */
 [data-omni-ui][data-theme="dark"] {
-  --omni-surface: #0f172a;
-  --omni-surface-alt: #1e293b;
-  --omni-bg: #020617;
-  --omni-text-primary: #f8fafc;
-  --omni-text-secondary: #cbd5e1;
+  --omni-surface: #280E22;
+  --omni-surface-alt: #3C1E34;
+  --omni-bg: #11030D;
+  --omni-text-primary: #FCF8FB;
+  --omni-text-secondary: #E3CEDE;
   --omni-text-muted: #64748b;
-  --omni-border: #334155;
+  --omni-border: #57344E;
   --omni-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.5);
   --omni-shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.5),
     0 4px 6px -4px rgb(0 0 0 / 0.4);
@@ -558,7 +558,7 @@ html[data-omni-section="landing"] .brand-name {
 }
 html[data-omni-section="main"] .brand-tag,
 html[data-omni-section="landing"] .brand-tag {
-  color: #A78BFA;
+  color: #E872C9;
 }
 [data-omni-ui] .brand-badge {
   font-size: 0.75rem;
@@ -1126,8 +1126,8 @@ html[data-omni-section="landing"] .brand-tag {
   color: #fff;
 }
 [data-omni-ui] .social-btn.whatsapp { background: #25d366; }
-[data-omni-ui] .social-btn.facebook { background: #1877f2; }
-[data-omni-ui] .social-btn.google { background: #4285f4; }
+[data-omni-ui] .social-btn.facebook { background: #DC29AC; }
+[data-omni-ui] .social-btn.google { background: #E14AB9; }
 
 /* ── Error Messages ── */
 [data-omni-ui] #loginError {
@@ -1183,7 +1183,7 @@ html[data-omni-ui][data-omni-page="index"] {
   --bg: var(--omni-bg);
   --surface: var(--omni-surface);
   --surface2: var(--omni-surface-alt);
-  --border: #e2e8f0;
+  --border: #F1E4ED;
   --text: var(--omni-text-primary);
   --text2: var(--omni-text-secondary);
   --muted: var(--omni-text-muted);
@@ -1215,7 +1215,7 @@ html[data-omni-ui][data-omni-page="index"] .btn.btn-primary:hover {
 html[data-omni-ui][data-omni-page="index"] .card,
 html[data-omni-ui][data-omni-page="index"] .d6-kpi-card {
   background: var(--omni-surface);
-  border: 1px solid #e2e8f0;
+  border: 1px solid #F1E4ED;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0,0,0,.08);
 }
@@ -1223,7 +1223,7 @@ html[data-omni-ui][data-omni-page="index"] .d6-kpi-card {
 html[data-omni-ui][data-omni-page="index"] input,
 html[data-omni-ui][data-omni-page="index"] select,
 html[data-omni-ui][data-omni-page="index"] textarea {
-  border: 1px solid #cbd5e1;
+  border: 1px solid #E3CEDE;
   border-radius: 6px;
   font-family: var(--omni-font);
   color: var(--omni-text-primary);
@@ -1236,7 +1236,7 @@ html[data-omni-ui][data-omni-page="index"] .login-social {
   gap: 12px;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid var(--border, #e2e8f0);
+  border-top: 1px solid var(--border, #F1E4ED);
 }
 
 html[data-omni-ui][data-omni-page="index"] .social-btn.google {
@@ -1417,4 +1417,15 @@ html[data-omni-ui][data-omni-page="index"] textarea:focus {
 [data-omni-ui] .nav-soon,
 [data-omni-ui] .soon-badge {
   color: var(--omni-warning);
+}
+
+/* Vitrine signature: shop-awning stripe */
+html[data-omni-ui]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #F2A900 0 36px, #4A1942 36px 72px);
+  z-index: 2147483000;
+  pointer-events: none;
 }
