@@ -3,21 +3,21 @@
    Static HTML/JS/CSS only. No framework. RTL-first (ar). ================= */
 
 :root {
-  --omni-primary: #2563eb;
-  --omni-primary-hover: #1d4ed8;
-  --omni-primary-light: #eef2ff;
-  --omni-secondary: #0f172a;
-  --omni-secondary-light: #f8fafc;
+  --omni-primary: #C62099;
+  --omni-primary-hover: #A81B82;
+  --omni-primary-light: #FCEEF9;
+  --omni-secondary: #280E22;
+  --omni-secondary-light: #FCF8FB;
   --omni-surface: #ffffff;
-  --omni-surface-alt: #f1f5f9;
-  --omni-text-primary: #0f172a;
+  --omni-surface-alt: #FAF2F8;
+  --omni-text-primary: #280E22;
   --omni-text-secondary: #475569;
-  --omni-text-muted: #94a3b8;
+  --omni-text-muted: #BA97B1;
   --omni-success: #16a34a;
   --omni-warning: #d97706;
   --omni-danger: #dc2626;
-  --omni-info: #2563eb;
-  --omni-border: #e2e8f0;
+  --omni-info: #C62099;
+  --omni-border: #F1E4ED;
   --omni-bg: #f3f4f6;
 
   --omni-font: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
@@ -126,7 +126,7 @@ body {
 }
 .page-status.hidden { display: none; }
 .page-status.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
-.page-status.loading { background: var(--omni-primary-light); border: 1px solid #bfdbfe; color: #1e40af; }
+.page-status.loading { background: var(--omni-primary-light); border: 1px solid #F7CBEB; color: #8A186B; }
 .page-status.empty { background: var(--omni-surface-alt); border: 1px solid var(--omni-border); color: var(--omni-text-muted); }
 
 /* Context bar */
