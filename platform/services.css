@@ -310,7 +310,7 @@ body {
   color: var(--svc-primary);
   width: fit-content;
 }
-.osc-scope-label.master { background: color-mix(in srgb, #5b21b6 15%, transparent); color: #7c3aed; }
+.osc-scope-label.master { background: color-mix(in srgb, #851868 15%, transparent); color: #BA1E91; }
 .osc-scope-label.internal { background: color-mix(in srgb, var(--svc-danger) 12%, transparent); color: var(--svc-danger); }
 .osc-card-name {
   margin: 0;
@@ -393,7 +393,7 @@ body {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 7, 22, 0.6);
+  background: rgba(17, 5, 14, 0.6);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
