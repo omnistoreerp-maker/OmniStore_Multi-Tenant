@@ -1126,8 +1126,8 @@ html[data-omni-section="landing"] .brand-tag {
   color: #fff;
 }
 [data-omni-ui] .social-btn.whatsapp { background: #25d366; }
-[data-omni-ui] .social-btn.facebook { background: #DC29AC; }
-[data-omni-ui] .social-btn.google { background: #E14AB9; }
+[data-omni-ui] .social-btn.facebook { background: #1877f2; }
+[data-omni-ui] .social-btn.google { background: #4285f4; }
 
 /* ── Error Messages ── */
 [data-omni-ui] #loginError {
