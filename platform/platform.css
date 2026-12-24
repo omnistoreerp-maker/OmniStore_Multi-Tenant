@@ -1318,3 +1318,6 @@ body {
 .auth-google-hint{font-size:.8rem;color:var(--text2);margin:0 0 8px}
 .auth-tenant-list{display:flex;flex-direction:column;gap:6px}
 .auth-tenant-option{width:100%;text-align:center}
+
+/* Hero title sits on a dark surface on the platform page only */
+html[data-omni-section="main"] main.page .hero h1.hero-title { color: #FFF9FB; }
