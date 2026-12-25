@@ -21,7 +21,7 @@
     "test:edu": "node platform/education/education.test.cjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.1",
     "supertest": "^7.3.2"
   }
 }
