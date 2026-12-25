@@ -10354,7 +10354,7 @@ function showUuidLinkMigrationReport(report) {
       </tbody></table></div>
     </div>
     ${missing.length ? `<div class="alert alert-warning"><strong>منتجات غير مطابقة (${missing.length}):</strong><br>${missing.map(escapeHtml).join('<br>')}</div>` : ''}
-    ${errors.length ? `<div class="alert alert-danger"><strong>الأخطاء:</strong><br>${errors.map(e => escapeHtml(`${e.table || e.type || 'error'}: ${e.message || e.error || String(e)}`)).join('<br>')}</div>` : ''}
+    ${errors.length ? `<div class="alert alert-danger"><strong>الأخطاء:</strong><br>${errors.map(e => escapeHtml(`${e.table || e.type || 'error'}: ${escapeHtml(e.message) || e.error || String(e)}`)).join('<br>')}</div>` : ''}
     <div class="alert alert-info">لم يتم إنشاء منتجات، ولم يتم حذف legacy_product_id، ولم تتم إعادة بناء المخزون، ولم تُمس الخزنة أو الداشبورد.</div>`;
   openModal('uuidLinkMigrationReportModal');
 }
@@ -10582,7 +10582,7 @@ function showSupabaseProductRestoreReport(report) {
         ${report.sample.map(item => `<tr><td>${escapeHtml(item.legacy_id)}</td><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.sku || '-')}</td><td>${formatMoney(item.buy_price)}</td><td>${formatMoney(item.sell_price)}</td><td>${item.has_serial ? 'نعم' : 'لا'}</td></tr>`).join('')}
       </tbody></table></div>
     </div>` : ''}
-    ${errors.length ? `<div class="alert alert-danger">${errors.map(error => escapeHtml(`${error.type || 'error'}: ${error.message || error.error || String(error)}`)).join('<br>')}</div>` : ''}
+    ${errors.length ? `<div class="alert alert-danger">${errors.map(error => escapeHtml(`${error.type || 'error'}: ${escapeHtml(error.message) || error.error || String(error)}`)).join('<br>')}</div>` : ''}
     <div class="alert alert-info">هذه الخطوة لا تربط UUID ولا تعدّل purchase_items أو sale_items أو stock_transactions. الربط له أزرار مستقلة بعد مراجعة نجاح إنشاء المنتجات.</div>`;
   openModal('productRestoreReportModal');
 }
@@ -24227,7 +24227,7 @@ function renderApprovalsPage() {
     const statusBadge = workflowStatusBadge(req.status);
     const dec = req.decidedBy ? `${req.decidedBy} ${req.decidedAt ? '• ' + new Date(req.decidedAt).toLocaleString('ar-EG') : ''}` : '-';
     const canDecide = canApproveWorkflow(req);
-    const comments = (req.workflowComments || []).slice(-2).map(c => `${c.user}: ${c.note}`).join(' | ') || '-';
+    const comments = (req.workflowComments || []).slice(-2).map(c => `${escapeHtml(c.user)}: ${escapeHtml(c.note)}`).join(' | ') || '-';
     return `<tr>
       <td>${new Date(req.date).toLocaleString('ar-EG')}</td>
       <td>${req.type || '-'}</td>
@@ -26045,7 +26045,7 @@ async function renderProductsTable(filter = '') {
     <td>${log.action}</td>
     <td>${escapeHtml(log.productName)}</td>
     <td>${log.changes}</td>
-    <td>${log.user}</td>
+    <td>${escapeHtml(log.user)}</td>
     <td>${new Date(log.date).toLocaleString('ar-EG')}</td>
   </tr>`).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد سجلات</td></tr>';
 }
@@ -26446,7 +26446,7 @@ async function renderStockMovement() {
       <td>${m.qty}</td>
       <td>${m.stockAfter}</td>
       <td>${escapeHtml(m.reason)}</td>
-      <td>${m.user}</td>
+      <td>${escapeHtml(m.user)}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="7" style="text-align:center">لا توجد حركات</td></tr>';
 }
@@ -27101,12 +27101,12 @@ async function renderPurchases(filter = '') {
       <td style="font-family:monospace;font-size:0.75rem">${p.id}</td>
       <td>${new Date(p.date).toLocaleDateString('ar-EG')}</td>
       <td>${escapeHtml(p.supplier || '-')}</td>
-      <td>${p.supplierPhone || '-'}</td>
+      <td>${escapeHtml(p.supplierPhone || '-')}</td>
       <td><div style="font-size:0.72rem;color:var(--text2);margin-bottom:2px">${itemCount} صنف</div>${itemsList}</td>
       <td style="font-weight:700">${formatMoney(p.total)}</td>
       <td>${getInvoiceTypeLabel(p.invoiceType)}</td>
       <td>${getPaymentLabel(p.paymentMethod)}</td>
-      <td>${p.user || '-'}</td>
+      <td>${escapeHtml(p.user || '-')}</td>
       <td>
         <button class="btn btn-sm btn-accent" onclick="viewPurchaseInvoice('${p.id}')">👁️</button>
         <button class="btn btn-sm btn-yellow" onclick="exportPurchaseImg('${p.id}')">📤</button>
@@ -27487,7 +27487,7 @@ async function renderSuppliers() {
       <td>${formatMoney(p.amount)}</td>
       <td>${p.type === 'payment' ? '💰 تسديد' : '📦 توريد'}</td>
       <td>${escapeHtml(p.desc || '-')}</td>
-      <td>${p.user || '-'}</td>
+      <td>${escapeHtml(p.user || '-')}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="6" style="text-align:center">لا توجد دفعات</td></tr>';
 }
@@ -27871,7 +27871,7 @@ function refreshEditSaleCustomerList() {
   if (!list) return;
   DB.customers = Array.isArray(DB.customers) ? DB.customers : [];
   list.innerHTML = DB.customers.map(c => {
-    const label = `${c.name || ''}${c.phone ? ' — ' + c.phone : ''}${c.phone2 ? ' / ' + c.phone2 : ''}`;
+    const label = `${escapeHtml(c.name || '')}${c.phone ? ' — ' + escapeHtml(c.phone) : ''}${c.phone2 ? ' / ' + escapeHtml(c.phone2) : ''}`;
     return `<option value="${escapeHtml(c.name || '')}" label="${escapeHtml(label)}"></option>`;
   }).join('');
 }
@@ -28720,7 +28720,7 @@ function loadReturnInvoice() {
       <div style="background:rgba(205,33,160,0.08);border-radius:8px;padding:10px;display:flex;gap:16px;flex-wrap:wrap">
         <div><strong>فاتورة شراء:</strong> #${inv.id}</div>
         <div><strong>المورد:</strong> ${escapeHtml(inv.supplier || '-')}</div>
-        <div><strong>التليفون:</strong> ${inv.supplierPhone || '-'}</div>
+        <div><strong>التليفون:</strong> ${escapeHtml(inv.supplierPhone || '-')}</div>
         <div><strong>التاريخ:</strong> ${new Date(inv.date).toLocaleDateString('ar-EG')}</div>
         <div><strong>الإجمالي:</strong> ${formatMoney(getNetInvoiceTotal(inv))}</div>
       </div>`;
@@ -29081,13 +29081,13 @@ function renderReturns() {
       <td style="font-family:monospace;font-size:0.75rem">${r.id}</td>
       <td>${new Date(r.date).toLocaleDateString('ar-EG')}</td>
       <td>${r.invoiceId} ${r.invoiceType === 'purchase' ? '<span class="badge badge-blue" style="font-size:0.6rem">شراء</span>' : ''}</td>
-      <td>${r.invoiceType === 'purchase' ? (r.supplier || '-') : (r.customer || '-')}</td>
+      <td>${r.invoiceType === 'purchase' ? (escapeHtml(r.supplier || '-')) : (escapeHtml(r.customer || '-'))}</td>
       <td style="font-size:0.75rem">${itemsText}</td>
-      <td>${serialsCount > 0 ? serialsCount + ' سيريال' : '-'}</td>
+      <td>${serialsCount > 0 ? escapeHtml(serialsCount) + ' سيريال' : '-'}</td>
       <td>${escapeHtml(r.reason)}</td>
       <td>${r.action === 'refund' ? '💰 رد للعميل' : r.action === 'supplier_refund' ? '💸 استرداد من المورد' : r.action === 'replace' ? '🔄 استبدال' : '🔧 إصلاح'}</td>
       <td style="color:var(--green);font-weight:700">${formatMoney(r.refund)}</td>
-      <td>${r.user || '-'}</td>
+      <td>${escapeHtml(r.user || '-')}</td>
       <td>
         <button class="btn btn-sm btn-outline" onclick="editReturn('${r.id}')">✏️</button>
         ${can('deleteData') ? `<button class="btn btn-sm btn-danger" onclick="deleteReturn('${r.id}')">🗑️</button>` : ''}
@@ -30104,7 +30104,7 @@ async function renderTreasury() {
      <td style="color:var(--green)">${row.type === 'in' ? formatMoney(row.amount) : '-'}</td>
      <td style="color:var(--red)">${row.type === 'out' ? formatMoney(row.amount) : '-'}</td>
      <td style="color:${toSafeFloat(displayBalance, 0) < 0 ? 'var(--red)' : 'inherit'};font-weight:${toSafeFloat(displayBalance, 0) < 0 ? '800' : '400'}">${formatMoney(displayBalance)}</td>
-     <td>${c.user || '-'}</td>
+     <td>${escapeHtml(c.user || '-')}</td>
      <td>${renderTreasuryReverseAction(c)}</td>
    </tr>`;
    }).join('') || '<tr><td colspan="10" style="text-align:center">لا توجد حركات</td></tr>';
@@ -30831,7 +30831,7 @@ function renderExpenses() {
     <td>${escapeHtml(e.category)}</td>
     <td>${formatMoney(e.amount)}</td>
     <td>${getPaymentLabel(e.from)}</td>
-    <td>${e.user || '-'}</td>
+    <td>${escapeHtml(e.user || '-')}</td>
     <td><button class="btn btn-sm btn-danger" onclick="deleteExpense('${escapeForSingleQuoteJs(e.id)}')">🗑️</button></td>
   </tr>`).join('') || '<tr><td colspan="7" style="text-align:center">لا توجد مصروفات</td></tr>';
 }
@@ -32013,8 +32013,8 @@ async function renderExecDashboard() {
     <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">📈 Avg Profit</div><div class="stat-value" style="font-size:.95rem">${formatMoney(avgProfit)}</div></div>
     <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">🔄 Stock Turnover</div><div class="stat-value" style="font-size:.95rem">${stockTurnover}x</div></div>
     <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">📅 Inventory Days</div><div class="stat-value" style="font-size:.95rem">${inventoryDays}d</div></div>
-    <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">👤 Collection Period</div><div class="stat-value" style="font-size:.95rem">${customerCollectionPeriod}d</div></div>
-    <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">🤝 Payment Period</div><div class="stat-value" style="font-size:.95rem">${supplierPaymentPeriod}d</div></div>
+    <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">👤 Collection Period</div><div class="stat-value" style="font-size:.95rem">${escapeHtml(customerCollectionPeriod)}d</div></div>
+    <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">🤝 Payment Period</div><div class="stat-value" style="font-size:.95rem">${escapeHtml(supplierPaymentPeriod)}d</div></div>
     <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">👔 Payroll %</div><div class="stat-value" style="font-size:.95rem">${payrollPercent}%</div></div>
     <div class="stat-card" style="padding:8px;text-align:center"><div class="stat-label" style="font-size:.7rem">💸 Expense Ratio</div><div class="stat-value" style="font-size:.95rem">${expenseRatio}%</div></div>`;
 
@@ -32508,7 +32508,7 @@ function renderAiHealthScore(snap) {
   if (!host) return;
   host.innerHTML = Object.entries(snap.health.categories).map(([name, score]) => {
     const color = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--yellow)' : score >= 40 ? '#f97316' : 'var(--red)';
-    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><strong>${name}</strong><span style="color:${color};font-weight:900">${score}%</span></div><div class="progress-bar" style="margin-top:6px"><div style="width:${score}%;background:${color}"></div></div><div class="smart-muted">${score >= 80 ? 'مستقر وقوي' : score >= 60 ? 'جيد مع متابعة' : score >= 40 ? 'يحتاج متابعة' : 'خطر ويحتاج تدخل'}</div></div>`;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><strong>${escapeHtml(name)}</strong><span style="color:${color};font-weight:900">${score}%</span></div><div class="progress-bar" style="margin-top:6px"><div style="width:${score}%;background:${color}"></div></div><div class="smart-muted">${score >= 80 ? 'مستقر وقوي' : score >= 60 ? 'جيد مع متابعة' : score >= 40 ? 'يحتاج متابعة' : 'خطر ويحتاج تدخل'}</div></div>`;
   }).join('');
 }
 
@@ -33717,7 +33717,7 @@ async function searchDevices() {
     <td>${r.warrantyStart ? new Date(r.warrantyStart).toLocaleDateString('ar-EG') : '-'}</td>
     <td>${r.warrantyEnd ? new Date(r.warrantyEnd).toLocaleDateString('ar-EG') : '-'}</td>
     <td>${escapeHtml(r.customerName || '-')}</td>
-    <td>${r.customerPhone || '-'}</td>
+    <td>${escapeHtml(r.customerPhone || '-')}</td>
     <td>${r.purchaseRef || '-'}</td>
     <td>${r.saleRef || '-'}</td>
     <td>${r.saleDate ? new Date(r.saleDate).toLocaleDateString('ar-EG') : '-'}</td>
@@ -34640,7 +34640,7 @@ async function renderEmployees() {
      <td>${formatMoney(log.advance || 0)}</td>
      <td>${formatMoney(log.vacationDeduction || 0)}</td>
      <td>${formatMoney(log.finalSalary ?? ((log.salary || 0) + (log.commission || 0) + (log.bonus || 0) + (log.overtimeValue || 0) - (log.advance || 0) - (log.vacationDeduction || 0)))}</td>
-     <td>${log.user || '-'}</td>
+     <td>${escapeHtml(log.user || '-')}</td>
    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center">لا توجد سجلات</td></tr>';
  }
 
@@ -35660,7 +35660,7 @@ function renderPartnerTransactions() {
       <td>${getPaymentLabel(t.method || 'cash')}</td>
       <td>${formatMoney(t.partnerCapitalAfter || 0)}</td>
       <td>${escapeHtml(t.note || '-')}</td>
-      <td>${t.user || '-'}</td>
+      <td>${escapeHtml(t.user || '-')}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="9" style="text-align:center">لا توجد حركات رأس مال</td></tr>';
 
@@ -35785,7 +35785,7 @@ function renderTransfers() {
     <td>${getPaymentLabel(t.to)}</td>
     <td>${formatMoney(t.amount)}</td>
     <td>${escapeHtml(t.desc || '-')}</td>
-    <td>${t.user || '-'}</td>
+    <td>${escapeHtml(t.user || '-')}</td>
   </tr>`).join('') || '<tr><td colspan="6" style="text-align:center">لا توجد تحويلات</td></tr>';
 }
 
@@ -38225,7 +38225,7 @@ function renderAutoDistStep1() {
     + '<div class="form-group"><label>صافي الربح للفترة</label><input type="number" id="adNetProfit" class="search-input" min="0" step="0.01" value="' + _autoDistState.netProfit + '" placeholder="أدخل صافي الربح"></div>'
     + (retainedBalance > 0 ? '<div class="form-group" style="background:var(--surface2);border-radius:8px;padding:12px;margin-bottom:10px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="adIncludeRetained" ' + (_autoDistState.includeRetained ? 'checked' : '') + ' onchange="onAutoDistIncludeRetained()"> ➕ إضافة الأرباح المحتجزة السابقة (' + formatMoney(retainedBalance) + ')</label><div style="font-size:0.78rem;color:var(--text2);margin-top:4px">سيتم إضافة ' + formatMoney(retainedBalance) + ' إلى صافي الربح للتوزيع</div></div>' : '')
     + '<div class="form-group"><label>الأرباح المحتجزة (المبلغ الذي لن يتم توزيعه)</label><input type="number" id="adRetainedAmount" class="search-input" min="0" step="0.01" value="' + _autoDistState.retainedAmount + '" placeholder="0 = توزيع الكل" onchange="onAutoDistRetainedChange()"><div style="font-size:0.78rem;color:var(--text2);margin-top:4px">المبلغ الذي تريد الاحتفاظ به للتوزيعات المستقبلية</div></div>'
-    + '<div class="form-group"><label>ملاحظات</label><input type="text" id="adNotes" class="search-input" value="' + _autoDistState.notes + '" placeholder="اختياري"></div>'
+    + '<div class="form-group"><label>ملاحظات</label><input type="text" id="adNotes" class="search-input" value="' + escapeHtml(_autoDistState.notes) + '" placeholder="اختياري"></div>'
     + '<div style="background:var(--surface2);border-radius:8px;padding:12px;margin-top:10px">'
     + '<div style="display:flex;justify-content:space-between;font-size:0.9rem"><span>صافي الربح:</span><strong id="adPreviewNetProfit">' + formatMoney(_autoDistState.netProfit) + '</strong></div>'
     + '<div style="display:flex;justify-content:space-between;font-size:0.9rem"><span>الأرباح المحتجزة:</span><strong id="adPreviewRetained">' + formatMoney(_autoDistState.retainedAmount) + '</strong></div>'
@@ -38371,7 +38371,7 @@ function renderAutoDistStep3() {
     + (_autoDistState.retainedAmount > 0 ? '<div><span style="color:var(--text2)">الأرباح المحتجزة:</span> <strong style="color:var(--orange)">' + formatMoney(_autoDistState.retainedAmount) + '</strong></div>' : '')
     + (_autoDistState.includeRetained ? '<div><span style="color:var(--text2)">تم تضمين الأرباح المحتجزة السابقة:</span> <strong>' + formatMoney(getRetainedEarningsBalance()) + '</strong></div>' : '')
     + '<div><span style="color:var(--text2)">عدد الشركاء:</span> <strong>' + act.length + '</strong></div>'
-    + '<div><span style="color:var(--text2)">ملاحظات:</span> <strong>' + (_autoDistState.notes || '-') + '</strong></div>'
+    + '<div><span style="color:var(--text2)">ملاحظات:</span> <strong>' + (escapeHtml(_autoDistState.notes || '-')) + '</strong></div>'
     + '</div></div>'
     + '<div class="overflow-x" style="margin-bottom:12px"><table class="data-table" style="font-size:0.85rem"><thead><tr><th>الشريك</th><th>النسبة</th><th>النصيب</th><th>التسوية</th><th>المبلغ النهائي</th></tr></thead><tbody>'
     + act.map(function(p) { var pct = p.tempPercentage != null ? p.tempPercentage : p.percentage; return '<tr><td><strong>' + escapeHtml(p.name) + '</strong></td><td>' + pct.toFixed(2) + '%</td><td style="text-align:right">' + formatMoney(p.calculatedShare) + '</td><td style="text-align:right;color:var(--text2)">' + (p.adjustment !== 0 ? (p.adjustment > 0 ? '+' : '') + formatMoney(p.adjustment) : '-') + '</td><td style="text-align:right;font-weight:900;color:var(--green)">' + formatMoney(p.finalAmount) + '</td></tr>'; }).join('')
@@ -38757,7 +38757,7 @@ function renderActivityLog() {
   const tbody = document.getElementById('activityLogTbody');
   tbody.innerHTML = DB.activityLog.slice(0, 100).map(log => `<tr>
     <td>${new Date(log.date).toLocaleString('ar-EG')}</td>
-    <td>${log.user}</td>
+    <td>${escapeHtml(log.user)}</td>
     <td>${log.role}</td>
     <td>${log.action}</td>
     <td>${escapeHtml(log.details || '-')}</td>
@@ -40215,7 +40215,7 @@ function renderCart() {
         <button class="btn btn-yellow btn-sm" onclick="setPosReplaceTarget(${idx})">🎯</button>
         <button class="cart-remove" onclick="removeFromCart(${idx})">🗑️</button>
       </div>
-      ${serialsSection}
+      ${escapeHtml(serialsSection)}
     </div>`;
   }).join('');
   
@@ -41037,7 +41037,7 @@ async function renderInvoices(filter = '') {
       <td>${formatMoney(getNetInvoiceTotal(inv))}</td>
       <td>${getInvoiceTypeLabel(inv.invoiceType)}</td>
       <td>${getPaymentLabel(inv.payment)}</td>
-      <td>${inv.user || '-'}</td>
+      <td>${escapeHtml(inv.user || '-')}</td>
       <td>
         <button class="btn btn-sm btn-accent" onclick="viewInvoice('${inv.id}')">👁️</button>
         <button class="btn btn-sm btn-outline" onclick="reprintInvoice('${inv.id}')">🖨️</button>
@@ -41395,7 +41395,7 @@ function renderEditSaleItems() {
             <button onclick="removeEditSaleItem(${idx})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem">🗑️</button>
           </div>
         </div>
-        ${serialsDisplay}
+        ${escapeHtml(serialsDisplay)}
         <div class="grid-2" style="gap:6px;margin-top:6px">
           <div>
             <label style="font-size:0.72rem;color:var(--text2)">الكمية</label>
@@ -43057,7 +43057,7 @@ async function renderVouchers() {
        <td style="font-size:0.78rem">${escapeHtml(v.desc)}</td>
        <td>${getPaymentLabel(v.method)}</td>
        <td style="font-weight:700;color:${isReceipt ? 'var(--green)' : 'var(--red)'}">${formatMoney(v.amount)}</td>
-       <td>${v.user || '-'}</td>
+       <td>${escapeHtml(v.user || '-')}</td>
        <td>
          <button class="btn btn-sm btn-accent" onclick="printVoucher(DB.vouchers.find(x=>x.id==='${v.id}'))">🖨️</button>
          <button class="btn btn-sm btn-green" onclick="shareVoucherWhatsApp(DB.vouchers.find(x=>x.id==='${v.id}'))">📱</button>
@@ -44144,7 +44144,7 @@ function renderStockTransfers() {
     <td>${t.from}</td>
     <td>${t.to}</td>
     <td style="font-weight:700">${t.qty}</td>
-    <td>${t.user || '-'}</td>
+    <td>${escapeHtml(t.user || '-')}</td>
   </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px">لا توجد تحويلات</td></tr>';
 }
 
@@ -44592,7 +44592,7 @@ function exportPDF(title, htmlContent, filename) {
   const printWin = window.open('', '_blank', 'width=800,height=900');
   if (!printWin) { showToast('السماح بالنوافذ المنبثقة لاستخدام PDF', 'error'); return; }
   const dateStr = new Date().toLocaleString('ar-EG');
-  printWin.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>' + title + '</title>'
+  printWin.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>' + escapeHtml(title) + '</title>'
     + '<style>@import url(\'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap\');'
     + '*{margin:0;padding:0;box-sizing:border-box;}'
     + 'body{font-family:Cairo,Arial,sans-serif;color:#000;background:#fff;direction:rtl;padding:20px;}'
@@ -44611,7 +44611,7 @@ function exportPDF(title, htmlContent, filename) {
     + '@media print{@page{size:A4;margin:1.5cm;}.no-print{display:none!important;}}'
     + '</style></head><body>'
     + '<div class="ph"><div class="pl">DigiTronics</div><div class="pa">مول البستان الدور العاشر | 01020841414 - 01020928927 | DigiTronicsPlus@Gmail.Com</div>'
-    + '<div class="pt">' + title + '</div></div>'
+    + '<div class="pt">' + escapeHtml(title) + '</div></div>'
     + htmlContent
     + '<div class="fn">تم الإنشاء: ' + dateStr + ' • DigiTronics</div>'
     + '<script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>'
@@ -44728,7 +44728,7 @@ function buildPrintableDiv(title, htmlContent) {
   div.innerHTML = '<div style="text-align:center;border-bottom:3px solid #CD21A0;padding-bottom:14px;margin-bottom:18px;">'
     + '<div style="font-size:1.6rem;font-weight:900;color:#CD21A0">DigiTronics</div>'
     + '<div style="font-size:0.75rem;color:#666;margin-top:4px">مول البستان الدور العاشر | 01020841414 - 01020928927 | DigiTronicsPlus@Gmail.Com</div>'
-    + '<div style="font-size:1rem;font-weight:700;margin-top:10px;background:#CD21A0;color:#fff;display:inline-block;padding:6px 24px;border-radius:20px;">' + title + '</div>'
+    + '<div style="font-size:1rem;font-weight:700;margin-top:10px;background:#CD21A0;color:#fff;display:inline-block;padding:6px 24px;border-radius:20px;">' + escapeHtml(title) + '</div>'
     + '</div>'
     + htmlContent
     + '<div style="text-align:center;font-size:0.7rem;color:#999;margin-top:20px;padding-top:10px;border-top:1px dashed #ddd;">تم الإنشاء: ' + new Date().toLocaleString('ar-EG') + ' • DigiTronics</div>';
@@ -44766,7 +44766,7 @@ function showExportMenu(title, htmlContent, filename) {
   popup.id = 'exportMenuPopup';
   popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;z-index:9999;box-shadow:0 20px 60px rgba(0,0,0,0.4);text-align:center;font-family:Cairo,sans-serif;min-width:260px;direction:rtl;';
   popup.innerHTML = '<div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:16px">📤 تصدير</div>'
-    + '<div style="font-size:0.85rem;color:var(--text2);margin-bottom:14px">' + title + '</div>'
+    + '<div style="font-size:0.85rem;color:var(--text2);margin-bottom:14px">' + escapeHtml(title) + '</div>'
     + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
     + '<button id="expPdfBtn" style="background:#CD21A0;color:#fff;border:none;border-radius:8px;padding:12px 20px;font-family:Cairo,sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer">📄 PDF<br><small>للطباعة</small></button>'
     + '<button id="expJpgBtn" style="background:#e65100;color:#fff;border:none;border-radius:8px;padding:12px 20px;font-family:Cairo,sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer">🖼️ JPG<br><small>صورة</small></button>'
