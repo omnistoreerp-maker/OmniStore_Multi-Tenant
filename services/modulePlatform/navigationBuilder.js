@@ -265,7 +265,7 @@
       const catalogItems = catalog.filter(item => item.group === groupId && canShow(item.route) && scopeVisible(item));
       const combined = [...moduleRoutes, ...pluginItems, ...catalogItems];
       const routes = combined.filter((row, index, rows) => rows.findIndex(r => r.route === row.route) === index);
-      dropdown.innerHTML = `<div class="nav-dropdown-header">${meta.title}</div>` + routes.map(renderItem).join('');
+      dropdown.innerHTML = `<div class="nav-dropdown-header">${escapeHtml(meta.title)}</div>` + routes.map(renderItem).join('');
       if (dropdown.dataset) dropdown.dataset.navScope = meta.scope;
       const button = root.document.querySelector(`.nav-icon-btn[onclick*="'${groupId}'"]`);
       if (button) button.style.display = routes.length ? '' : 'none';
