@@ -15668,7 +15668,7 @@ async function loadPlatformCompanies() {
       const statusBadge = suspended ? '<span class="badge badge-red">موقوفة</span>' : (c.active === false ? '<span class="badge badge-yellow">غير نشطة</span>' : '<span class="badge badge-green">نشطة</span>');
       const actions = [];
       if (suspended) actions.push(`<button class="btn btn-green btn-sm" onclick="platformActivateCompany('${escapeHtml(c.id)}')">تفعيل</button>`);
-      else actions.push(`<button class="btn btn-danger btn-sm" onclick="platformSuspendCompany('${escapeHtml(c.id)}', '${escapeHtml(c.name)}', ${c.userCount || 0})">تعطيل</button>`);
+      else actions.push(`<button class="btn btn-danger btn-sm" onclick="platformSuspendCompany('${escapeHtml(c.id)}', '${escapeForSingleQuoteJs(c.name)}', ${c.userCount || 0})">تعطيل</button>`);
       actions.push(`<button class="btn btn-outline btn-sm" onclick="platformCompanyDetails('${escapeHtml(c.id)}')">عرض</button>`);
       return `<tr>
         <td>${escapeHtml(c.name)}</td>
@@ -15775,10 +15775,10 @@ async function loadPlatformUsers() {
       const disabled = String(u.status || 'active').toLowerCase() === 'disabled';
       const companies = (u.companies || []).map(c => escapeHtml(c.name)).join('، ');
       const actions = [];
-      if (!disabled) actions.push(`<button class="btn btn-danger btn-sm" onclick="platformDisableUser('${escapeHtml(u.id)}', '${escapeHtml(u.username)}')">تعطيل</button>`);
+      if (!disabled) actions.push(`<button class="btn btn-danger btn-sm" onclick="platformDisableUser('${escapeHtml(u.id)}', '${escapeForSingleQuoteJs(u.username)}')">تعطيل</button>`);
       else actions.push(`<button class="btn btn-green btn-sm" onclick="platformEnableUser('${escapeHtml(u.id)}')">تفعيل</button>`);
-      actions.push(`<button class="btn btn-yellow btn-sm" onclick="platformForceLogout('${escapeHtml(u.id)}', '${escapeHtml(u.username)}')">خروج إجباري</button>`);
-      actions.push(`<button class="btn btn-outline btn-sm" onclick="platformResetPassword('${escapeHtml(u.id)}', '${escapeHtml(u.username)}')">كلمة مرور</button>`);
+      actions.push(`<button class="btn btn-yellow btn-sm" onclick="platformForceLogout('${escapeHtml(u.id)}', '${escapeForSingleQuoteJs(u.username)}')">خروج إجباري</button>`);
+      actions.push(`<button class="btn btn-outline btn-sm" onclick="platformResetPassword('${escapeHtml(u.id)}', '${escapeForSingleQuoteJs(u.username)}')">كلمة مرور</button>`);
       return `<tr>
         <td>${escapeHtml(u.fullName || u.username || '')}</td>
         <td style="direction:ltr">${escapeHtml(u.username || '')}</td>
@@ -15994,7 +15994,7 @@ async function loadPlatformLicenses() {
         <td>${l.licenseEnd ? new Date(l.licenseEnd).toLocaleDateString('ar-EG') : '—'}</td>
         <td>${l.maxUsers != null ? l.maxUsers : '—'}</td>
         <td>${l.maxBranches != null ? l.maxBranches : '—'}</td>
-        <td><button class="btn btn-outline btn-sm" onclick="platformAssignLicense('${escapeHtml(l.tenantId)}', '${escapeHtml(l.companyName)}')">تعديل</button></td>
+        <td><button class="btn btn-outline btn-sm" onclick="platformAssignLicense('${escapeHtml(l.tenantId)}', '${escapeForSingleQuoteJs(l.companyName)}')">تعديل</button></td>
       </tr>`;
     }).join('');
     platformBody(`<div class="table-container"><div class="table-header"><div class="table-title">🎫 التراخيص</div></div>
@@ -16508,9 +16508,9 @@ async function loadPlatformAdmins() {
       let actions = '<span style="color:var(--muted);font-size:0.78rem">—</span>';
       if (canManage && !isSelf && !isOwner) {
         actions =
-          `<button class="btn btn-outline btn-sm" onclick="platformChangeMemberRole('${escapeHtml(a.username)}','${escapeHtml(role)}')">تغيير الدور</button>` +
-          `<button class="btn btn-outline btn-sm" onclick="platformToggleMemberStatus('${escapeHtml(a.username)}','${disabled ? 'active' : 'disabled'}')">${disabled ? 'تفعيل' : 'تعطيل'}</button>` +
-          `<button class="btn btn-danger btn-sm" onclick="platformRevokeAdmin('${escapeHtml(a.username)}')">إزالة</button>`;
+          `<button class="btn btn-outline btn-sm" onclick="platformChangeMemberRole('${escapeForSingleQuoteJs(a.username)}','${escapeHtml(role)}')">تغيير الدور</button>` +
+          `<button class="btn btn-outline btn-sm" onclick="platformToggleMemberStatus('${escapeForSingleQuoteJs(a.username)}','${disabled ? 'active' : 'disabled'}')">${disabled ? 'تفعيل' : 'تعطيل'}</button>` +
+          `<button class="btn btn-danger btn-sm" onclick="platformRevokeAdmin('${escapeForSingleQuoteJs(a.username)}')">إزالة</button>`;
       } else if (isSelf) {
         actions = '<span style="color:var(--muted);font-size:0.78rem">— أنت</span>';
       }
@@ -23591,7 +23591,7 @@ function escapeForSingleQuoteJs(value) {
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
     .replace(/\r/g, '\\r')
-    .replace(/\n/g, '\\n');
+    .replace(/\n/g, '\\n').replace(/"/g, '\\x22').replace(/&/g, '\\x26').replace(/</g, '\\x3C').replace(/>/g, '\\x3E');
 }
 
 function findMatchingSupplierForCustomer(customer) {
@@ -39081,7 +39081,7 @@ async function renderUsers() {
       <td>${u.pinVerified ? '<span class="badge badge-green">✅ مؤكد</span>' : '<span class="badge badge-yellow">⏳ بانتظار PIN</span>'}</td>
       <td>
         ${isOwnerUser() && u.username !== currentUser.username
-          ? `<button class="btn btn-sm btn-danger" onclick="deleteUser('${escapeHtml(u.username)}')">🗑️</button>`
+          ? `<button class="btn btn-sm btn-danger" onclick="deleteUser('${escapeForSingleQuoteJs(u.username)}')">🗑️</button>`
           : ''}
       </td>
     </tr>`).join('') || '<tr><td colspan="6" style="text-align:center">لا يوجد مستخدمين</td></tr>';
@@ -42463,20 +42463,20 @@ function renderASCard(entity, type) {
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-outline btn-sm" onclick="printASCard('${entityRefId}','${type}','${entityName}')">
+        <button class="btn btn-outline btn-sm" onclick="printASCard('${escapeForSingleQuoteJs(entityRefId)}','${type}','${escapeForSingleQuoteJs(entityName)}')">
           🖨️ طباعة
         </button>
-        <button class="btn btn-green btn-sm" onclick="shareASWhatsApp('${entityName}','${entity.phone||''}','${formatMoney(Math.abs(balance))} ${balance>0?'مديون':'دائن'}',${transactions.length})">
+        <button class="btn btn-green btn-sm" onclick="shareASWhatsApp('${escapeForSingleQuoteJs(entityName)}','${escapeForSingleQuoteJs(entity.phone||'')}','${formatMoney(Math.abs(balance))} ${balance>0?'مديون':'دائن'}',${transactions.length})">
           📱 واتساب
         </button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-purple btn-sm" onclick="exportASImg('${entityRefId}','${type}','${entityName}')">📤 تصدير</button>
-        <button class="btn btn-yellow btn-sm" onclick="editASOpeningBalance('${entityRefId}','${type}','${entityName}',${type === 'partner' ? (entity.capital||0) : (entity.balance||0)})">
+        <button class="btn btn-purple btn-sm" onclick="exportASImg('${escapeForSingleQuoteJs(entityRefId)}','${type}','${escapeForSingleQuoteJs(entityName)}')">📤 تصدير</button>
+        <button class="btn btn-yellow btn-sm" onclick="editASOpeningBalance('${escapeForSingleQuoteJs(entityRefId)}','${type}','${escapeForSingleQuoteJs(entityName)}',${type === 'partner' ? (entity.capital||0) : (entity.balance||0)})">
           ✏️ تعديل الرصيد الافتتاحي
         </button>
         ${type === 'customer' || type === 'supplier' || type === 'employee'
-          ? `<button class="btn btn-green btn-sm" onclick="openASPaymentModal('${entityRefId}','${type}','${entityNameEsc}',${balance})">➕ إضافة دفعة</button>`
+          ? `<button class="btn btn-green btn-sm" onclick="openASPaymentModal('${escapeForSingleQuoteJs(entityRefId)}','${type}','${entityNameEsc}',${balance})">➕ إضافة دفعة</button>`
           : ''}
       </div>
     </div>
@@ -43961,7 +43961,7 @@ function renderMasterDataPage() {
         : (DB.products || []).filter(product => Array.isArray(product.tags) && product.tags.includes(row.name)).length;
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:9px 4px">
         <div><strong>${escapeHtml(row.name)}</strong><div style="font-size:.7rem;color:var(--text2)">${usage} منتج</div></div>
-        <button class="btn btn-outline btn-sm" onclick="archiveMasterRecord('${key}','${escapeHtml(String(row.id))}','${label}')" ${usage ? 'disabled title="مرتبطة بمنتجات"' : ''}>أرشفة</button>
+        <button class="btn btn-outline btn-sm" onclick="archiveMasterRecord('${key}','${escapeHtml(String(row.id))}','${escapeForSingleQuoteJs(label)}')" ${usage ? 'disabled title="مرتبطة بمنتجات"' : ''}>أرشفة</button>
       </div>`;
     }).join('') || `<div style="text-align:center;color:var(--text2);padding:16px">لا توجد ${label} بعد</div>`;
   };
