@@ -365,7 +365,7 @@
   function renderEmpty(bodyId, columns, message) {
     const body = document.getElementById(bodyId);
     if (!body) return;
-    body.innerHTML = '<tr><td colspan="' + columns + '" class="empty-state"><span class="empty-icon">⚠️</span><p>' + message + '</p></td></tr>';
+    body.innerHTML = '<tr><td colspan="' + columns + '" class="empty-state"><span class="empty-icon">⚠️</span><p>' + escapeHtml(message) + '</p></td></tr>';
   }
 
   function escapeHtml(str) {
