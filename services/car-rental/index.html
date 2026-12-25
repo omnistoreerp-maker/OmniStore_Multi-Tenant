@@ -251,6 +251,7 @@
   </div>
 
   <script>
+    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     const API = '/api/v1/car-rental';
     let currentTab = 'vehicles';
 
@@ -349,8 +350,8 @@
         tb.innerHTML += '<tr>' +
           '<td>' + (v.vin || '') + '</td>' +
           '<td>' + (v.licensePlate || '') + '</td>' +
-          '<td>' + (v.year || '') + ' ' + (v.make || '') + ' ' + (v.model || '') + '</td>' +
-          '<td>' + (v.category || '') + '</td>' +
+          '<td>' + (v.year || '') + ' ' + (v.make || '') + ' ' + (escapeHtml(v.model || '')) + '</td>' +
+          '<td>' + (escapeHtml(v.category || '')) + '</td>' +
           '<td>' + (Number(v.dailyRate || 0)).toFixed(2) + '</td>' +
           '<td>' + (Number(v.depositAmount || 0)).toFixed(2) + '</td>' +
           '<td>' + statusBadge(v.status) + '</td>' +
@@ -365,7 +366,7 @@
       if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="cr-empty"><span class="cr-empty-icon">📅</span>لا توجد حجوزات</td></tr>'; return; }
       items.forEach(r => {
         tb.innerHTML += '<tr>' +
-          '<td>' + (r.customerId || '') + '</td>' +
+          '<td>' + (escapeHtml(r.customerId || '')) + '</td>' +
           '<td>' + (r.vehicleId || '') + '</td>' +
           '<td>' + (r.pickupDate || '') + '</td>' +
           '<td>' + (r.returnDate || '') + '</td>' +
@@ -387,7 +388,7 @@
       items.forEach(c => {
         tb.innerHTML += '<tr>' +
           '<td>' + c.id + '</td>' +
-          '<td>' + (c.customerId || '') + '</td>' +
+          '<td>' + (escapeHtml(c.customerId || '')) + '</td>' +
           '<td>' + (c.vehicleId || '') + '</td>' +
           '<td>' + (c.startDate || '') + '</td>' +
           '<td>' + (c.endDate || '') + '</td>' +
@@ -404,9 +405,9 @@
       if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="cr-empty"><span class="cr-empty-icon">👤</span>لا توجد عملاء</td></tr>'; return; }
       items.forEach(c => {
         tb.innerHTML += '<tr>' +
-          '<td>' + (c.name || '') + '</td>' +
-          '<td>' + (c.phone || '') + '</td>' +
-          '<td>' + (c.email || '') + '</td>' +
+          '<td>' + (escapeHtml(c.name || '')) + '</td>' +
+          '<td>' + (escapeHtml(c.phone || '')) + '</td>' +
+          '<td>' + (escapeHtml(c.email || '')) + '</td>' +
           '<td>' + (c.driverLicense || '') + '</td>' +
           '<td>' + (c.createdAt || '') + '</td>' +
           '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تعديل</button></td>' +
@@ -420,11 +421,11 @@
       if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="cr-empty"><span class="cr-empty-icon">💳</span>لا توجد مدفوعات</td></tr>'; return; }
       items.forEach(p => {
         tb.innerHTML += '<tr>' +
-          '<td>' + (p.customerId || 'مش-in') + '</td>' +
+          '<td>' + (escapeHtml(p.customerId || 'مش-in')) + '</td>' +
           '<td>' + (p.type || '') + '</td>' +
           '<td>' + (Number(p.amount || 0)).toFixed(2) + '</td>' +
           '<td>' + (p.method || '') + '</td>' +
-          '<td>' + (p.description || '') + '</td>' +
+          '<td>' + (escapeHtml(p.description || '')) + '</td>' +
           '<td>' + (p.createdAt || '') + '</td>' +
           '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تفاصيل</button></td>' +
           '</tr>';
@@ -454,7 +455,7 @@
         tb.innerHTML += '<tr>' +
           '<td>' + (m.vehicleId || '') + '</td>' +
           '<td>' + (m.type || '') + '</td>' +
-          '<td>' + (m.description || '') + '</td>' +
+          '<td>' + (escapeHtml(m.description || '')) + '</td>' +
           '<td>' + (Number(m.cost || 0)).toFixed(2) + '</td>' +
           '<td>' + (m.scheduledDate || '') + '</td>' +
           '<td>' + statusBadge(m.status) + '</td>' +
@@ -472,7 +473,7 @@
           '<td>' + (e.vehicleId || '') + '</td>' +
           '<td>' + (e.type || '') + '</td>' +
           '<td>' + (Number(e.amount || 0)).toFixed(2) + '</td>' +
-          '<td>' + (e.description || '') + '</td>' +
+          '<td>' + (escapeHtml(e.description || '')) + '</td>' +
           '<td>' + (e.date || '') + '</td>' +
           '<td><button class="cr-btn cr-btn-ghost cr-btn-sm">تعديل</button></td>' +
           '</tr>';
