@@ -18750,7 +18750,7 @@ function escapeForSingleQuoteJs(value) {
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
     .replace(/\r/g, '\\r')
-    .replace(/\n/g, '\\n');
+    .replace(/\n/g, '\\n').replace(/"/g, '\\x22').replace(/&/g, '\\x26').replace(/</g, '\\x3C').replace(/>/g, '\\x3E');
 }
 
 function findMatchingSupplierForCustomer(customer) {
@@ -34077,7 +34077,7 @@ async function renderUsers() {
     <td>${u.pinVerified ? '<span class="badge badge-green">✅ مؤكد</span>' : '<span class="badge badge-yellow">⏳ بانتظار PIN</span>'}</td>
     <td>
       ${isOwnerUser() && u.username !== currentUser.username
-        ? `<button class="btn btn-sm btn-danger" onclick="deleteUser('${u.username}')">🗑️</button>`
+        ? `<button class="btn btn-sm btn-danger" onclick="deleteUser('${escapeForSingleQuoteJs(u.username)}')">🗑️</button>`
         : ''}
     </td>
   </tr>`).join('') || '<tr><td colspan="6" style="text-align:center">لا يوجد مستخدمين</td></tr>';
@@ -37176,20 +37176,20 @@ function renderASCard(entity, type) {
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-outline btn-sm" onclick="printASCard('${entityRefId}','${type}','${entityName}')">
+        <button class="btn btn-outline btn-sm" onclick="printASCard('${escapeForSingleQuoteJs(entityRefId)}','${type}','${escapeForSingleQuoteJs(entityName)}')">
           🖨️ طباعة
         </button>
-        <button class="btn btn-green btn-sm" onclick="shareASWhatsApp('${entityName}','${entity.phone||''}','${formatMoney(Math.abs(balance))} ${balance>0?'مديون':'دائن'}',${transactions.length})">
+        <button class="btn btn-green btn-sm" onclick="shareASWhatsApp('${escapeForSingleQuoteJs(entityName)}','${escapeForSingleQuoteJs(entity.phone||'')}','${formatMoney(Math.abs(balance))} ${balance>0?'مديون':'دائن'}',${transactions.length})">
           📱 واتساب
         </button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-purple btn-sm" onclick="exportASImg('${entityRefId}','${type}','${entityName}')">📤 تصدير</button>
-        <button class="btn btn-yellow btn-sm" onclick="editASOpeningBalance('${entityRefId}','${type}','${entityName}',${type === 'partner' ? (entity.capital||0) : (entity.balance||0)})">
+        <button class="btn btn-purple btn-sm" onclick="exportASImg('${escapeForSingleQuoteJs(entityRefId)}','${type}','${escapeForSingleQuoteJs(entityName)}')">📤 تصدير</button>
+        <button class="btn btn-yellow btn-sm" onclick="editASOpeningBalance('${escapeForSingleQuoteJs(entityRefId)}','${type}','${escapeForSingleQuoteJs(entityName)}',${type === 'partner' ? (entity.capital||0) : (entity.balance||0)})">
           ✏️ تعديل الرصيد الافتتاحي
         </button>
         ${type === 'customer' || type === 'supplier' || type === 'employee'
-          ? `<button class="btn btn-green btn-sm" onclick="openASPaymentModal('${entityRefId}','${type}','${entityNameEsc}',${balance})">➕ إضافة دفعة</button>`
+          ? `<button class="btn btn-green btn-sm" onclick="openASPaymentModal('${escapeForSingleQuoteJs(entityRefId)}','${type}','${entityNameEsc}',${balance})">➕ إضافة دفعة</button>`
           : ''}
       </div>
     </div>
@@ -38621,7 +38621,7 @@ function renderMasterDataPage() {
         : (DB.products || []).filter(product => Array.isArray(product.tags) && product.tags.includes(row.name)).length;
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:9px 4px">
         <div><strong>${escapeHtml(row.name)}</strong><div style="font-size:.7rem;color:var(--text2)">${usage} منتج</div></div>
-        <button class="btn btn-outline btn-sm" onclick="archiveMasterRecord('${key}','${escapeHtml(String(row.id))}','${label}')" ${usage ? 'disabled title="مرتبطة بمنتجات"' : ''}>أرشفة</button>
+        <button class="btn btn-outline btn-sm" onclick="archiveMasterRecord('${key}','${escapeHtml(String(row.id))}','${escapeForSingleQuoteJs(label)}')" ${usage ? 'disabled title="مرتبطة بمنتجات"' : ''}>أرشفة</button>
       </div>`;
     }).join('') || `<div style="text-align:center;color:var(--text2);padding:16px">لا توجد ${label} بعد</div>`;
   };
