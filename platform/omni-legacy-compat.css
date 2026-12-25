@@ -134,13 +134,13 @@
 
 /* أ¢â€‌â‚¬أ¢â€‌â‚¬ Dark theme variant (media/entertainment pages) أ¢â€‌â‚¬أ¢â€‌â‚¬ */
 [data-omni-ui][data-omni-tone="dark"] {
-  --omni-surface: #1e1b2e;
-  --omni-surface-alt: #2a2640;
-  --omni-bg: #13111c;
-  --omni-text-primary: #f1f0f5;
+  --omni-surface: #291824;
+  --omni-surface-alt: #392233;
+  --omni-bg: #1A0F17;
+  --omni-text-primary: #F4EFF3;
   --omni-text-secondary: #a8a4b8;
   --omni-text-muted: #6b6680;
-  --omni-border: #3a3555;
+  --omni-border: #4C3045;
 }
 
 /* أ¢â€‌â‚¬أ¢â€‌â‚¬ Responsive base أ¢â€‌â‚¬أ¢â€‌â‚¬ */

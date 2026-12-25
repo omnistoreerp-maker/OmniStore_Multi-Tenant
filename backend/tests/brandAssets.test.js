@@ -50,7 +50,7 @@ describe('OmniStore brand asset integrity', () => {
       ...(manifest.shortcuts || []).flatMap((shortcut) => (shortcut.icons || []).map((icon) => icon.src))
     ];
 
-    expect(manifest.theme_color).toBe('#0A0716');
+    expect(manifest.theme_color).toBe('#11050E');
     expect(refs.length).toBeGreaterThanOrEqual(12);
     refs.forEach((relativePath) => {
       expect(fs.existsSync(path.join(ROOT, relativePath))).toBe(true);

@@ -1,142 +1,142 @@
 :root {
-  --omni-bg: #0a0716;
-  --omni-surface: rgba(23, 16, 45, 0.72);
-  --omni-surface-2: #15102b;
-  --omni-text: #ece9f7;
-  --omni-muted: #a79dc9;
-  --omni-border: rgba(167, 139, 250, 0.16);
-  --omni-primary: #7c5cf0;
-  --omni-primary-strong: #6d28d9;
-  --omni-secondary: #a78bfa;
-  --omni-accent: #c084fc;
+  --omni-bg: #11050E;
+  --omni-surface: rgba(35, 13, 29, 0.72);
+  --omni-surface-2: #220C1C;
+  --omni-text: #F6E6F2;
+  --omni-muted: #C494B8;
+  --omni-border: rgba(232, 114, 201, 0.16);
+  --omni-primary: #D523A6;
+  --omni-primary-strong: #A01C7D;
+  --omni-secondary: #E872C9;
+  --omni-accent: #E976CA;
   --omni-success: #34d399;
   --omni-warning: #f59e0b;
   --omni-danger: #f87171;
-  --omni-glow: rgba(124, 92, 240, 0.32);
+  --omni-glow: rgba(213, 35, 166, 0.32);
   --omni-radius: 14px;
   --omni-radius-sm: 10px;
   --omni-radius-lg: 18px;
   --omni-gap: 16px;
   --omni-pad: 20px;
-  --omni-shadow-1: 0 1px 2px rgba(10, 7, 22, 0.16);
-  --omni-shadow-2: 0 10px 30px rgba(10, 7, 22, 0.18);
-  --omni-shadow-3: 0 18px 48px rgba(10, 7, 22, 0.24);
+  --omni-shadow-1: 0 1px 2px rgba(17, 5, 14, 0.16);
+  --omni-shadow-2: 0 10px 30px rgba(17, 5, 14, 0.18);
+  --omni-shadow-3: 0 18px 48px rgba(17, 5, 14, 0.24);
   --omni-font: "IBM Plex Sans Arabic", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --omni-dur: 160ms;
   --omni-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 html[data-omni-section="main"] {
-  --omni-bg: #0a0716;
-  --omni-surface: rgba(23, 16, 45, 0.72);
-  --omni-surface-2: #15102b;
-  --omni-text: #ece9f7;
-  --omni-muted: #a79dc9;
-  --omni-border: rgba(167, 139, 250, 0.16);
-  --omni-primary: #7c5cf0;
-  --omni-primary-strong: #6d28d9;
-  --omni-secondary: #a78bfa;
-  --omni-accent: #c084fc;
-  --omni-glow: rgba(124, 92, 240, 0.32);
+  --omni-bg: #11050E;
+  --omni-surface: rgba(35, 13, 29, 0.72);
+  --omni-surface-2: #220C1C;
+  --omni-text: #F6E6F2;
+  --omni-muted: #C494B8;
+  --omni-border: rgba(232, 114, 201, 0.16);
+  --omni-primary: #D523A6;
+  --omni-primary-strong: #A01C7D;
+  --omni-secondary: #E872C9;
+  --omni-accent: #E976CA;
+  --omni-glow: rgba(213, 35, 166, 0.32);
 }
 
 html[data-omni-section="marketplace"] {
-  --omni-bg: #f7faff;
+  --omni-bg: #FEF9FC;
   --omni-surface: rgba(255, 255, 255, 0.92);
-  --omni-surface-2: #eef4ff;
-  --omni-text: #0f172a;
+  --omni-surface-2: #FDF1F9;
+  --omni-text: #280E22;
   --omni-muted: #5b6b84;
-  --omni-border: rgba(37, 99, 235, 0.16);
-  --omni-primary: #1d4ed8;
-  --omni-primary-strong: #1e40af;
-  --omni-secondary: #0ea5e9;
-  --omni-accent: #22d3ee;
+  --omni-border: rgba(198, 32, 153, 0.16);
+  --omni-primary: #A81B82;
+  --omni-primary-strong: #8A186B;
+  --omni-secondary: #CA910C;
+  --omni-accent: #F0B838;
   --omni-success: #059669;
   --omni-warning: #d97706;
   --omni-danger: #dc2626;
-  --omni-glow: rgba(29, 78, 216, 0.28);
+  --omni-glow: rgba(168, 27, 130, 0.28);
 }
 
 html[data-omni-section="students"] {
-  --omni-bg: #f4fbfa;
+  --omni-bg: #FDFAF0;
   --omni-surface: rgba(255, 255, 255, 0.92);
   --omni-surface-2: #eafaf6;
-  --omni-text: #06231f;
+  --omni-text: #281D04;
   --omni-muted: #4b6b65;
-  --omni-border: rgba(13, 148, 136, 0.18);
-  --omni-primary: #0d9488;
-  --omni-primary-strong: #0f766e;
+  --omni-border: rgba(170, 124, 15, 0.18);
+  --omni-primary: #AA7C0F;
+  --omni-primary-strong: #88630F;
   --omni-secondary: #10b981;
-  --omni-accent: #2dd4bf;
+  --omni-accent: #EAB63F;
   --omni-success: #059669;
   --omni-warning: #d97706;
   --omni-danger: #dc2626;
-  --omni-glow: rgba(13, 148, 136, 0.3);
+  --omni-glow: rgba(170, 124, 15, 0.3);
 }
 
 html[data-omni-section="business"] {
-  --omni-bg: #f7faff;
+  --omni-bg: #FEF9FC;
   --omni-surface: rgba(255, 255, 255, 0.92);
-  --omni-surface-2: #eef2ff;
-  --omni-text: #0f172a;
+  --omni-surface-2: #FCEEF9;
+  --omni-text: #280E22;
   --omni-muted: #5a6480;
-  --omni-border: rgba(79, 70, 229, 0.18);
-  --omni-primary: #4f46e5;
-  --omni-primary-strong: #4338ca;
-  --omni-secondary: #6366f1;
-  --omni-accent: #818cf8;
+  --omni-border: rgba(174, 28, 136, 0.18);
+  --omni-primary: #AE1C88;
+  --omni-primary-strong: #8E2672;
+  --omni-secondary: #D823A7;
+  --omni-accent: #E665C4;
   --omni-success: #059669;
   --omni-warning: #d97706;
   --omni-danger: #dc2626;
-  --omni-glow: rgba(79, 70, 229, 0.28);
+  --omni-glow: rgba(174, 28, 136, 0.28);
 }
 
 html[data-omni-section="support"] {
-  --omni-bg: #f5fbff;
+  --omni-bg: #FEF9FC;
   --omni-surface: rgba(255, 255, 255, 0.92);
-  --omni-surface-2: #eaf6ff;
-  --omni-text: #062536;
-  --omni-muted: #4a6b80;
-  --omni-border: rgba(8, 145, 178, 0.18);
-  --omni-primary: #0891b2;
-  --omni-primary-strong: #0e7490;
-  --omni-secondary: #0284c7;
-  --omni-accent: #38bdf8;
+  --omni-surface-2: #FDF1F9;
+  --omni-text: #420B33;
+  --omni-muted: #8F527F;
+  --omni-border: rgba(174, 124, 8, 0.18);
+  --omni-primary: #AE7C08;
+  --omni-primary-strong: #8A640D;
+  --omni-secondary: #DD30AF;
+  --omni-accent: #E8A508;
   --omni-success: #059669;
   --omni-warning: #d97706;
   --omni-danger: #dc2626;
-  --omni-glow: rgba(8, 145, 178, 0.3);
+  --omni-glow: rgba(174, 124, 8, 0.3);
 }
 
 html[data-omni-section="media"] {
-  --omni-bg: #0b0714;
-  --omni-surface: rgba(30, 12, 34, 0.78);
-  --omni-surface-2: #1c1030;
+  --omni-bg: #11060E;
+  --omni-surface: rgba(33, 11, 27, 0.78);
+  --omni-surface-2: #270D20;
   --omni-text: #fbeef7;
   --omni-muted: #c3a6c3;
-  --omni-border: rgba(232, 121, 249, 0.18);
+  --omni-border: rgba(234, 129, 206, 0.18);
   --omni-primary: #ec4899;
   --omni-primary-strong: #be185d;
-  --omni-secondary: #d946ef;
-  --omni-accent: #f0abfc;
-  --omni-glow: rgba(217, 70, 239, 0.32);
+  --omni-secondary: #E24FBB;
+  --omni-accent: #F2AFE0;
+  --omni-glow: rgba(226, 79, 187, 0.32);
 }
 
 html[data-omni-tone="light"] {
-  --omni-bg: #f8fbff;
+  --omni-bg: #FEFAFD;
   --omni-surface: rgba(255, 255, 255, 0.92);
-  --omni-surface-2: #eef4fb;
-  --omni-text: #0f172a;
+  --omni-surface-2: #FCF0F8;
+  --omni-text: #280E22;
   --omni-muted: #5b6b84;
-  --omni-border: rgba(15, 23, 42, 0.12);
+  --omni-border: rgba(40, 14, 34, 0.12);
 }
 
 html[data-omni-section="main"][data-omni-tone="light"] {
-  --omni-primary: #7c3aed;
-  --omni-primary-strong: #6d28d9;
-  --omni-secondary: #a78bfa;
-  --omni-accent: #c084fc;
-  --omni-glow: rgba(124, 58, 237, 0.26);
+  --omni-primary: #BA1E91;
+  --omni-primary-strong: #A01C7D;
+  --omni-secondary: #E872C9;
+  --omni-accent: #E976CA;
+  --omni-glow: rgba(186, 30, 145, 0.26);
 }
 
 html[data-omni-section] {
@@ -180,15 +180,15 @@ html[data-omni-section="main"] .brand-mark {
 }
 
 html[data-omni-section="main"] .ambient-orb-1 {
-  background: radial-gradient(circle, var(--omni-primary) 0%, #2e1065 70%);
+  background: radial-gradient(circle, var(--omni-primary) 0%, #470C38 70%);
 }
 
 html[data-omni-section="main"] .ambient-orb-2 {
-  background: radial-gradient(circle, var(--omni-secondary) 0%, #1e1b4b 70%);
+  background: radial-gradient(circle, var(--omni-secondary) 0%, #39142F 70%);
 }
 
 html[data-omni-section="main"] .ambient-orb-3 {
-  background: radial-gradient(circle, var(--omni-accent) 0%, #1e1b4b 70%);
+  background: radial-gradient(circle, var(--omni-accent) 0%, #39142F 70%);
 }
 
 html[data-omni-section] .glass-header {
@@ -227,7 +227,7 @@ html[data-omni-section="business"] .pricing-card {
 html[data-omni-section="students"] .card:hover,
 html[data-omni-section="support"] .card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 34px rgba(6, 35, 31, 0.12);
+  box-shadow: 0 14px 34px rgba(40, 29, 4, 0.12);
 }
 
 html[data-omni-section="business"] .pricing-card:hover {

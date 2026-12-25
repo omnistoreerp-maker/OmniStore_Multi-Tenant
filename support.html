@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Support Requests — OmniStore ERP</title>
-  <meta name="theme-color" content="#f8fbff">
+  <meta name="theme-color" content="#FEFAFD">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/digitronics-icon-192.svg" type="image/svg+xml">
   <link rel="stylesheet" href="platform/platform.css">
@@ -16,8 +16,8 @@
     * { box-sizing: border-box; }
     body {
       font-family: 'Cairo', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-      background: linear-gradient(135deg, #f8fbff 0%, #edf5ff 45%, #eef2ff 100%);
-      color: #0f172a;
+      background: linear-gradient(135deg, #FEFAFD 0%, #FDF1F9 45%, #FCEEF9 100%);
+      color: #280E22;
       min-height: 100vh;
       padding: calc(16px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     }
@@ -28,56 +28,56 @@
     .page-header h1 { margin: 0; font-size: 1.25rem; }
     .back-link {
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px;
-      background: rgba(15,23,42,0.06); color: #0f172a; text-decoration: none; font-weight: 700; font-size: 13px;
+      background: rgba(40,14,34,0.06); color: #280E22; text-decoration: none; font-weight: 700; font-size: 13px;
     }
     .card {
-      background: rgba(255,255,255,0.78); border: 1px solid rgba(15,23,42,0.08); border-radius: var(--radius);
-      box-shadow: 0 10px 28px rgba(15,23,42,0.08); padding: 16px; margin-bottom: 14px;
+      background: rgba(255,255,255,0.78); border: 1px solid rgba(40,14,34,0.08); border-radius: var(--radius);
+      box-shadow: 0 10px 28px rgba(40,14,34,0.08); padding: 16px; margin-bottom: 14px;
       backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
     }
     .card h2 { margin: 0 0 10px; font-size: 1.05rem; }
     .card .sub { margin: 0 0 12px; color: #64748b; font-size: 13px; }
     .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #57344E; }
     .form-group input, .form-group select, .form-group textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid rgba(15,23,42,0.10); border-radius: 10px; font-size: 14px; background: #fff; font-family: inherit; outline: none;
+      width: 100%; padding: 10px 12px; border: 1px solid rgba(40,14,34,0.10); border-radius: 10px; font-size: 14px; background: #fff; font-family: inherit; outline: none;
     }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #6366f1; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #D823A7; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 10px; border: 0; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
     }
-    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; box-shadow: 0 6px 20px rgba(99,102,241,0.25); }
+    .btn-primary { background: linear-gradient(135deg, #D823A7, #DC29AC); color: #fff; box-shadow: 0 6px 20px rgba(216,35,167,0.25); }
     .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 6px 20px rgba(16,185,129,0.25); }
     .btn-warn { background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.3); }
-    .btn-outline { background: rgba(15,23,42,0.05); color: #0f172a; border: 1px solid rgba(15,23,42,0.10); }
+    .btn-outline { background: rgba(40,14,34,0.05); color: #280E22; border: 1px solid rgba(40,14,34,0.10); }
     .btn-sm { padding: 7px 10px; font-size: 12px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .status-badge {
       display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap;
     }
-    .st-open { background: rgba(59,130,246,0.12); color: #1d4ed8; border: 1px solid rgba(59,130,246,0.25); }
-    .st-progress { background: rgba(139,92,246,0.12); color: #6d28d9; border: 1px solid rgba(139,92,246,0.25); }
+    .st-open { background: rgba(224,68,183,0.12); color: #A81B82; border: 1px solid rgba(224,68,183,0.25); }
+    .st-progress { background: rgba(220,41,172,0.12); color: #A01C7D; border: 1px solid rgba(220,41,172,0.25); }
     .st-released { background: rgba(16,185,129,0.14); color: #047857; border: 1px solid rgba(16,185,129,0.3); }
     .st-resolved { background: rgba(16,185,129,0.12); color: #047857; border: 1px solid rgba(16,185,129,0.25); }
     .st-blocked { background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.25); }
-    .st-closed { background: rgba(100,116,139,0.12); color: #334155; border: 1px solid rgba(100,116,139,0.25); }
+    .st-closed { background: rgba(100,116,139,0.12); color: #57344E; border: 1px solid rgba(100,116,139,0.25); }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid rgba(15,23,42,0.06); }
+    th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid rgba(40,14,34,0.06); }
     th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercase; }
     tbody tr { cursor: pointer; }
-    tbody tr:hover { background: rgba(99,102,241,0.05); }
-    tr.selected { background: rgba(99,102,241,0.08); }
+    tbody tr:hover { background: rgba(216,35,167,0.05); }
+    tr.selected { background: rgba(216,35,167,0.08); }
     .empty { text-align: center; color: #64748b; padding: 18px; font-size: 13px; }
     .detail-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 10px 0; }
-    .detail-meta .kv { background: rgba(15,23,42,0.03); border: 1px solid rgba(15,23,42,0.06); border-radius: 10px; padding: 8px 10px; }
+    .detail-meta .kv { background: rgba(40,14,34,0.03); border: 1px solid rgba(40,14,34,0.06); border-radius: 10px; padding: 8px 10px; }
     .detail-meta .kv b { display: block; font-size: 11px; color: #64748b; font-weight: 700; margin-bottom: 2px; }
     .detail-meta .kv span { font-size: 13px; font-weight: 700; word-break: break-word; }
     .timeline-note { font-size: 12px; color: #64748b; margin-top: 8px; }
     .toast {
-      position: fixed; bottom: 18px; left: 18px; right: 18px; padding: 12px 14px; border-radius: 12px; background: #0f172a; color: #f8fafc; font-family: inherit; font-size: 14px; font-weight: 600; z-index: 9999; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      position: fixed; bottom: 18px; left: 18px; right: 18px; padding: 12px 14px; border-radius: 12px; background: #280E22; color: #FCF8FB; font-family: inherit; font-size: 14px; font-weight: 600; z-index: 9999; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.25);
     }
     .toast.error { background: #7f1d1d; }
     .login-hint {
@@ -162,7 +162,7 @@
       <div class="page-header" style="padding:0;margin-bottom:10px">
         <h2 id="list-h" style="margin:0">📋 طلباتي</h2>
         <div class="actions" style="margin:0">
-          <input id="reqSearch" type="search" placeholder="بحث..." oninput="renderRequests()" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(15,23,42,0.10);background:#fff;font-size:13px;width:170px">
+          <input id="reqSearch" type="search" placeholder="بحث..." oninput="renderRequests()" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(40,14,34,0.10);background:#fff;font-size:13px;width:170px">
         </div>
       </div>
       <div id="requestsTable" class="table-wrap"></div>

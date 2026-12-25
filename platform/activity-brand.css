@@ -22,20 +22,20 @@
   --ab-gap: 20px;
 
   /* Brand palette, from brand/design-system/tokens.json */
-  --omni-primary: #7c5cf0;
-  --omni-primary-hover: #4527b8;
-  --omni-primary-strong: #4527b8;
-  --omni-primary-light: #f5f3ff;
+  --omni-primary: #D523A6;
+  --omni-primary-hover: #7F1B64;
+  --omni-primary-strong: #7F1B64;
+  --omni-primary-light: #FDF2FA;
   --omni-primary-rgb: 124, 92, 240;
-  --omni-accent: #22d3ee;
+  --omni-accent: #F0B838;
 
-  --omni-bg: #f5f3ff;
+  --omni-bg: #FDF2FA;
   --omni-surface: #ffffff;
-  --omni-surface-2: #f5f3ff;
+  --omni-surface-2: #FDF2FA;
   --omni-border: #e5e7eb;
 
-  --omni-text: #0a0716;
-  --omni-text-primary: #0a0716;
+  --omni-text: #11050E;
+  --omni-text-primary: #11050E;
   --omni-muted: #64748b;
   --omni-text-secondary: #475569;
 
@@ -49,10 +49,10 @@
   --omni-radius: 12px;
   --omni-radius-sm: 8px;
   --omni-radius-lg: 16px;
-  --omni-shadow-sm: 0 1px 2px 0 rgb(10 7 22 / 0.05);
-  --omni-shadow-md: 0 4px 6px -1px rgb(10 7 22 / 0.08), 0 2px 4px -2px rgb(10 7 22 / 0.06);
+  --omni-shadow-sm: 0 1px 2px 0 rgb(17 5 14 / 0.05);
+  --omni-shadow-md: 0 4px 6px -1px rgb(17 5 14 / 0.08), 0 2px 4px -2px rgb(17 5 14 / 0.06);
 
-  --ab-focus: 0 0 0 3px rgb(124 92 240 / 0.32);
+  --ab-focus: 0 0 0 3px rgb(213 35 166 / 0.32);
 
   background: var(--omni-bg);
   color: var(--omni-text);
@@ -61,15 +61,15 @@
 
 /* Optional dark surface, for workspaces rendered on the dark tone. */
 html[data-omni-tone="dark"] [data-activity-shell] {
-  --omni-bg: #0a0716;
-  --omni-surface: #150f2b;
-  --omni-surface-2: #1b1436;
-  --omni-border: #2c2350;
-  --omni-text: #ece9f7;
-  --omni-text-primary: #ece9f7;
-  --omni-muted: #a79dc9;
-  --omni-text-secondary: #c9c1e4;
-  --omni-primary-light: #241a4d;
+  --omni-bg: #11050E;
+  --omni-surface: #210C1C;
+  --omni-surface-2: #2B1023;
+  --omni-border: #411D38;
+  --omni-text: #F6E6F2;
+  --omni-text-primary: #F6E6F2;
+  --omni-muted: #C494B8;
+  --omni-text-secondary: #E1BBD7;
+  --omni-primary-light: #3B1431;
 }
 
 /* ── Skip link ────────────────────────────────────────────── */
@@ -730,7 +730,7 @@ html[data-omni-section] [data-activity-shell] .ab-btn-primary:hover {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgb(10 7 22 / 0.52);
+  background: rgb(17 5 14 / 0.52);
   z-index: 200;
   box-sizing: border-box;
 }
