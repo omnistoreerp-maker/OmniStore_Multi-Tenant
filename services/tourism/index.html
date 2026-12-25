@@ -237,6 +237,7 @@
 </div>
 
   <script>
+    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     const API = '/api/v1/tourism';
     let currentTab = 'crm';
 
@@ -316,9 +317,9 @@
       if (!items.length) { tb.innerHTML = '<tr><td colspan="6" class="ts-empty"><span class="ts-empty-icon">👤</span>لا توجد عملاء</td></tr>'; return; }
       items.forEach(c => {
         tb.innerHTML += '<tr>' +
-          '<td>' + (c.name || '') + '</td>' +
-          '<td>' + (c.email || '') + '</td>' +
-          '<td>' + (c.phone || '') + '</td>' +
+          '<td>' + (escapeHtml(c.name || '')) + '</td>' +
+          '<td>' + (escapeHtml(c.email || '')) + '</td>' +
+          '<td>' + (escapeHtml(c.phone || '')) + '</td>' +
           '<td>' + (c.nationality || '') + '</td>' +
           '<td>' + statusBadge(c.status) + '</td>' +
           '<td><button class="ts-btn ts-btn-ghost ts-btn-sm">تعديل</button></td>' +
@@ -333,7 +334,7 @@
       items.forEach(q => {
         tb.innerHTML += '<tr>' +
           '<td>' + q.id + '</td>' +
-          '<td>' + (q.customerId || '') + '</td>' +
+          '<td>' + (escapeHtml(q.customerId || '')) + '</td>' +
           '<td>' + (q.destination || '') + '</td>' +
           '<td>' + (q.startDate || '') + '</td>' +
           '<td>' + (q.endDate || '') + '</td>' +
@@ -353,7 +354,7 @@
       if (!items.length) { tb.innerHTML = '<tr><td colspan="8" class="ts-empty"><span class="ts-empty-icon">🏨</span>لا توجد حجوزات</td></tr>'; return; }
       items.forEach(r => {
         tb.innerHTML += '<tr>' +
-          '<td>' + (r.customerId || '') + '</td>' +
+          '<td>' + (escapeHtml(r.customerId || '')) + '</td>' +
           '<td>' + (r.destination || '') + '</td>' +
           '<td>' + (r.arrivalDate || '') + '</td>' +
           '<td>' + (r.departureDate || '') + '</td>' +
@@ -372,7 +373,7 @@
       items.forEach(b => {
         tb.innerHTML += '<tr>' +
           '<td>' + b.id + '</td>' +
-          '<td>' + (b.customerId || '') + '</td>' +
+          '<td>' + (escapeHtml(b.customerId || '')) + '</td>' +
           '<td>' + (b.destination || '') + '</td>' +
           '<td>' + (b.arrivalDate || '') + '</td>' +
           '<td>' + (b.departureDate || '') + '</td>' +
@@ -389,7 +390,7 @@
       if (!items.length) { tb.innerHTML = '<tr><td colspan="7" class="ts-empty"><span class="ts-empty-icon">💳</span>لا توجد مدفوعات</td></tr>'; return; }
       items.forEach(p => {
         tb.innerHTML += '<tr>' +
-          '<td>' + (p.customerId || '') + '</td>' +
+          '<td>' + (escapeHtml(p.customerId || '')) + '</td>' +
           '<td>' + (p.type || '') + '</td>' +
           '<td>' + (Number(p.amount || 0)).toFixed(2) + '</td>' +
           '<td>' + (p.method || '') + '</td>' +
