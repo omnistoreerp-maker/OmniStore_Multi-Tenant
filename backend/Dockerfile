@@ -25,6 +25,12 @@ COPY middleware ./middleware
 COPY routes ./routes
 COPY services ./services
 COPY utils ./utils
+COPY repositories ./repositories
+COPY tenant ./tenant
+COPY permissions ./permissions
+COPY core ./core
+COPY context ./context
+COPY scripts ./scripts
 
 # JSON persistence lives here; mount a volume at /app/data in production.
 RUN mkdir -p /app/data && chown -R digitronics:digitronics /app/data
