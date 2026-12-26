@@ -67,8 +67,13 @@ const server = http.createServer((req, res) => {
   check('Page loads with zero JS errors', errors.length === 0, errors.join(';'));
 
   await page.evaluate(() => { if (typeof frSkip === 'function') frSkip(); });
+  // The app ships without built-in accounts: create a local test user here.
+  await page.evaluate(() => {
+    DB.users = (DB.users || []).filter(u => u.username !== 'admin');
+    DB.users.push({ username: 'admin', password: 'e2e-only-Pass1', role: 'Admin', fullName: 'Admin', pinVerified: true });
+  });
   await page.fill('#loginUser', 'admin');
-  await page.fill('#loginPass', 'admin123');
+  await page.fill('#loginPass', 'e2e-only-Pass1');
   await page.click('#loginBtn');
   await page.waitForTimeout(1500);
   check('Login works', await page.evaluate(() => document.getElementById('app').style.display === 'block' && !!currentUser));
