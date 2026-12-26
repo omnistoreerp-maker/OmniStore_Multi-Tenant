@@ -12837,14 +12837,14 @@ let DB = {
   fixedAssetDisposals: [],
   transfers: [],
   users: [
-    { username: 'Owner',  password: 'RTX3080', role: 'Owner',          fullName: 'Owner',           pinVerified: true, hidden: true },
-    { username: 'admin',  password: 'admin123', role: 'Admin',          fullName: 'Admin',           pinVerified: true },
-    { username: 'Eso',    password: '8927',    role: 'Manager',         fullName: 'Eso',             pinVerified: true },
-    { username: 'Gazar',  password: '3660',    role: 'Manager',         fullName: 'Gazar',           pinVerified: true },
-    { username: 'cashier', password: '1234',   role: 'Cashier',         fullName: 'Cashier',         pinVerified: true },
-    { username: 'tech',   password: '1234',    role: 'Technician',      fullName: 'Technician',      pinVerified: true },
-    { username: 'user',   password: '1234c',   role: 'WarehouseSales',  fullName: 'بائع / مخزن',    pinVerified: true },
-    { username: 'user2',  password: '1235c',   role: 'WarehouseSales',  fullName: 'بائع / مخزن 2',  pinVerified: true }
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
   ],
   activityLog: [],
   auditLog: [],
@@ -13791,18 +13791,18 @@ async function ghPull(silent=false) {
         return false;
       }
       // Merge all data except users
-      const systemUsernames = ['Owner','admin','Eso','Gazar','cashier','tech','user','user2'];
+      const systemUsernames = [];
       Object.keys(parsed).forEach(k=>{ if(k!=='users') DB[k]=parsed[k]; });
       // Merge users: system defaults + any extra users from GitHub
       const systemUsers = [
-        { username:'Owner',  password:'RTX3080', role:'Owner',         fullName:'Owner',          pinVerified:true, hidden:true },
-        { username:'admin',  password:'admin123', role:'Admin',         fullName:'Admin',          pinVerified:true },
-        { username:'Eso',    password:'8927',    role:'Manager',        fullName:'Eso',             pinVerified:true },
-        { username:'Gazar',  password:'3660',    role:'Manager',        fullName:'Gazar',           pinVerified:true },
-        { username:'cashier', password:'1234',   role:'Cashier',        fullName:'Cashier',        pinVerified:true },
-        { username:'tech',   password:'1234',    role:'Technician',     fullName:'Technician',     pinVerified:true },
-        { username:'user',   password:'1234c',   role:'WarehouseSales', fullName:'بائع / مخزن',   pinVerified:true },
-        { username:'user2',  password:'1235c',   role:'WarehouseSales', fullName:'بائع / مخزن 2', pinVerified:true }
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
+      // SECURITY: no built-in accounts or passwords.
       ];
       if (parsed.users && Array.isArray(parsed.users)) {
         const legacyBlockedUsernames = ['7rby'];
@@ -13812,7 +13812,7 @@ async function ghPull(silent=false) {
           }
         });
       }
-      DB.users = systemUsers;
+      DB.users = stripShippedPasswords(systemUsers);
       ensureDBIntegrity();
       applyBusinessBranding();
       localStorage.setItem(DB_KEY, JSON.stringify(DB));
@@ -13959,7 +13959,7 @@ setInterval(async () => {
 }, 3000);
 
 // ================= DB =================
-function loadDB() {
+function stripShippedPasswords(list) { const bad = [164194459,1186756938,1434235292,2300332245,2462536735,2495871585,2533713956,3707310423]; const h = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 0x01000193) >>> 0; return x; }; return (list || []).map(u => { if (!u || !u.password || !bad.includes(h(u.username + '\n' + u.password))) return u; const c = Object.assign({}, u); delete c.password; return c; }); } function loadDB() {
   try {
     const saved = localStorage.getItem(DB_KEY);
     if (saved) {
@@ -13969,7 +13969,7 @@ function loadDB() {
         if (k !== 'users') DB[k] = data[k];
       });
       // Merge users: start from our system defaults, add any extra users from saved
-      const systemUsernames = ['Owner', 'admin', 'Eso', 'Gazar', 'cashier', 'tech', 'user', 'user2'];
+      const systemUsernames = [];
       const systemUsers = DB.users.slice(); // our defaults
       if (data.users && Array.isArray(data.users)) {
         const legacyBlockedUsernames = ['7rby'];
@@ -13982,7 +13982,7 @@ function loadDB() {
           }
         });
       }
-      DB.users = systemUsers;
+      DB.users = stripShippedPasswords(systemUsers);
     }
   } catch(e) { console.error('DB load error', e); }
   ensureDBIntegrity();
