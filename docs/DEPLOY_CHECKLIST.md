@@ -9,13 +9,12 @@ pm2 ls                   # PM2
 ```
 
 ## 1) نسخة احتياطية (قبل أي شيء)
-Docker:
+Docker (مجلد `scripts` غير موجود داخل الصورة عن قصد، فانسخ البيانات والخدمة متوقفة):
 ```
-docker compose exec backend sh -c 'mkdir -p /tmp/bk && node scripts/backup.js --dir data --out /tmp/bk'
-docker compose cp backend:/tmp/bk ./omni-backups
+docker compose stop backend
+docker compose cp backend:/app/data ./omni-data-copy-$(date +%F)
+docker compose start backend
 ```
-> إن لم توجد `scripts/` داخل الحاوية القديمة، انسخ الـ volume: `docker compose cp backend:/app/data ./omni-data-copy`
-
 PM2 (من داخل `backend`):
 ```
 node scripts/backup.js --dir data --out /srv/omni-backups
@@ -48,7 +47,7 @@ docker compose logs --tail=80 backend      # أو: pm2 logs digitronics-backend 
 git checkout <الإصدار المحفوظ>
 # ثم أعد خطوة 3 دون git pull
 ```
-استرجاع البيانات (الخدمة متوقفة): `node scripts/restore.js --from <backup> --dir data --force`
+استرجاع البيانات والخدمة متوقفة. PM2: `node scripts/restore.js --from <backup> --dir data --force`. Docker: `docker compose cp ./omni-data-copy-<date>/. backend:/app/data`
 
 ## 6) بعد أيام من استقرار النشر
 فعّل العزل حسب `docs/security/TENANT_ISOLATION_ROLLOUT.md` و`MEMBERSHIP_REQUIRED_ROLLOUT.md`، متغيرا واحدا كل مرة.
