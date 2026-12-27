@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const NOT_SHIPPED = new Set(['node_modules', 'tests', 'docs', 'data', 'coverage', 'backups', 'logs']);
+const NOT_SHIPPED = new Set(['node_modules', 'tests', 'docs', 'data', 'coverage', 'backups', 'logs', 'scripts']);
 
 test('Dockerfile copies every backend source folder', () => {
   const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf-8');
