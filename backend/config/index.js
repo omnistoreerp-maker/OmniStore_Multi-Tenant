@@ -66,6 +66,10 @@ const dataDir = process.env.DIGITRONICS_DATA_DIR
 module.exports = {
   env,
   isProduction: env === 'production',
+  // Public self-service company signup (POST /platform-public/onboarding/provision).
+  // Default ON (unchanged). Set ENABLE_PUBLIC_PROVISIONING=false to close it;
+  // create companies with scripts/provision-company.js instead.
+  publicProvisioningEnabled: String(process.env.ENABLE_PUBLIC_PROVISIONING || '').trim().toLowerCase() !== 'false',
   trustProxy: trustProxyParsed.value,
   trustProxyWarning: trustProxyParsed.warning,
   // Fail-closed environment classification. Only 'development' and 'test' are
