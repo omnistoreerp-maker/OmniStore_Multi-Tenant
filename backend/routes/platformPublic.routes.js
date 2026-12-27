@@ -102,6 +102,10 @@ router.delete('/payments/intent', ctrl.notFound);
 
 router.post('/activity/heartbeat', heartbeatLimiter, ctrl.activityHeartbeat);
 
-router.post('/onboarding/provision', provisionLimiter, ctrl.provisionCompany);
+const provisioningGate = (req, res, next) => (config.publicProvisioningEnabled
+  ? next()
+  : errorResponse(res, 'Public company signup is closed. Contact the platform owner.', 403, { code: 'PROVISIONING_CLOSED' }));
+
+router.post('/onboarding/provision', provisionLimiter, provisioningGate, ctrl.provisionCompany);
 
 module.exports = router;

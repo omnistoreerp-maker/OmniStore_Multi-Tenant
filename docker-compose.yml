@@ -36,6 +36,7 @@ services:
       ENABLE_TENANT_HIDE_LEGACY: ${ENABLE_TENANT_HIDE_LEGACY:-false}
       # Behind another container / external proxy set TRUST_PROXY=1 (hop count) so rate limits see real client IPs.
       TRUST_PROXY: ${TRUST_PROXY:-loopback}
+      ENABLE_PUBLIC_PROVISIONING: ${ENABLE_PUBLIC_PROVISIONING:-true}
     volumes:
       - backend-data:/app/data
     healthcheck:

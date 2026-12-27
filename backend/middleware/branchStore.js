@@ -97,8 +97,12 @@ const branchStore = {
 
     if (BRANCHED_PATHS.test(req.path)) {
       if (req.method === 'GET') {
-        if (!req.query) req.query = {};
-        req.query.branch = scope;
+        // Replace the property instead of mutating it: in Express 5 `req.query`
+        // is a getter that re-parses on every read, so a mutation is silently lost.
+        Object.defineProperty(req, 'query', {
+          value: Object.assign({}, req.query, { branch: scope }),
+          writable: true, configurable: true, enumerable: true
+        });
       } else if (req.method === 'POST' && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
         req.body.branchId = scope;
       }
