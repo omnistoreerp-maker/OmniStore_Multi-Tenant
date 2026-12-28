@@ -1,6 +1,7 @@
 const salesService = require('../services/sales.service');
 const { success, error } = require('../utils/apiResponse');
 const logger = require('../utils/logger');
+const { trustedTenantId } = require('../middleware/authorize');
 
 async function list(req, res) {
   try {
@@ -14,7 +15,14 @@ async function list(req, res) {
 
 async function getStats(req, res) {
   try {
-    const result = await salesService.stats(req.tenantContext);
+    // Phase 4: fail closed — tenant-scoped KPI requests require a trusted
+    // tenant context. Multi-tenant users without a selected/resolved tenant
+    // must not receive unscoped aggregates.
+    const tenantId = trustedTenantId(req);
+    if (!tenantId) return error(res, 'Tenant context required', 403);
+    const tenantContext = req.tenantContext || { tenantId };
+    const role = req.user.effectiveRole || req.user.role;
+    const result = await salesService.stats(tenantContext, role);
     success(res, result, 'Sales stats retrieved');
   } catch (err) {
     logger.error('sales.stats error:', err.message);

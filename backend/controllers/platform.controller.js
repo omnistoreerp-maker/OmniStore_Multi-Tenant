@@ -6,6 +6,7 @@ const platform = require('../services/platform.service');
 const presence = require('../services/presence.service');
 const config = require('../config');
 const platformAdminService = require('../services/platformAdmin.service');
+const platformOverview = require('../services/platformOverview.service');
 
 function _actor(req) {
   return req.user ? { id: req.user.id, username: req.user.username } : null;
@@ -97,6 +98,19 @@ function activateCompany(req, res) {
   }
 }
 
+function createCompanyOwner(req, res) {
+  try {
+    const result = platform.createCompanyOwner(_actor(req), req.params.id, req.body || {});
+    if (result.error) {
+      return error(res, result.error, result.status || 500, result.code ? { code: result.code } : null);
+    }
+    success(res, result.user, 'Company owner created', 201);
+  } catch (err) {
+    logger.error('platform.createCompanyOwner error:', err.message);
+    error(res, 'Failed to create company owner', 500);
+  }
+}
+
 function listUsers(req, res) {
   try {
     success(res, { users: platform.listUsers() }, 'Users retrieved');
@@ -120,7 +134,7 @@ function disableUser(req, res) {
 function enableUser(req, res) {
   try {
     const result = platform.enableUser(_actor(req), req.params.id);
-    if (result.error) return error(res, result.error, result.status || 500);
+    if (result.error) return error(res, result.error, result.status || 500, result.code ? { code: result.code } : null);
     success(res, result, 'User enabled');
   } catch (err) {
     logger.error('platform.enableUser error:', err.message);
@@ -131,7 +145,7 @@ function enableUser(req, res) {
 function forceLogout(req, res) {
   try {
     const result = platform.forceLogout(_actor(req), req.params.id);
-    if (result.error) return error(res, result.error, result.status || 500);
+    if (result.error) return error(res, result.error, result.status || 500, result.code ? { code: result.code } : null);
     success(res, result, 'User signed out');
   } catch (err) {
     logger.error('platform.forceLogout error:', err.message);
@@ -143,7 +157,7 @@ function resetPassword(req, res) {
   try {
     const { newPassword } = req.body || {};
     const result = platform.resetUserPassword(_actor(req), req.params.id, newPassword);
-    if (result.error) return error(res, result.error, result.status || 500);
+    if (result.error) return error(res, result.error, result.status || 500, result.code ? { code: result.code } : null);
     success(res, result, 'Password reset successfully');
   } catch (err) {
     logger.error('platform.resetPassword error:', err.message);
@@ -240,9 +254,20 @@ function revokeAdmin(req, res) {
   }
 }
 
+// GET /platform/overview — Master Control Center dashboard aggregate.
+// Platform-scope, read-only, gated by requirePlatformAdmin() in the router.
+function overview(req, res) {
+  try {
+    success(res, platformOverview.getOverview(), 'Platform overview retrieved');
+  } catch (err) {
+    logger.error('platform.overview error:', err.message);
+    error(res, 'Failed to retrieve platform overview', 500);
+  }
+}
+
 module.exports = {
-  heartbeat, me, summary,
-  listCompanies, getCompanyDetails, suspendCompany, activateCompany,
+  heartbeat, me, summary, overview,
+  listCompanies, getCompanyDetails, suspendCompany, activateCompany, createCompanyOwner,
   listUsers, disableUser, enableUser, forceLogout, resetPassword,
   listPresence, listLicenses, setLicense,
   listIntegrations, setIntegration,

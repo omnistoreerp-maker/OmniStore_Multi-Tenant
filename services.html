@@ -1,0 +1,144 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="services" data-omni-ui>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>خدمات OmniStore — كل خدماتك في مكان واحد</title>
+<link rel="stylesheet" href="platform/services.css">
+<link rel="stylesheet" href="platform/omni-unified.css">
+  <link rel="stylesheet" href="platform/omni-legacy-compat.css">
+</head>
+<body>
+  <!-- Skip link for keyboard navigation -->
+  <a href="#main-content" class="skip-link">انتقال إلى المحتوى الرئيسي</a>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="brand/logo/omnistore-logo-connected-o.svg" alt="OmniStore" class="mark" style="width:32px;height:32px;object-fit:contain;border-radius:8px;">
+      <span class="name">OmniStore خدماتي</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="header-actions">
+      <div class="omni-lang" id="langSwitch" role="group" aria-label="تحديد اللغة">
+        <button class="omni-lang-btn is-active" data-lang="ar" data-i18n="lang_ar">العربية</button>
+        <button class="omni-lang-btn" data-lang="en" data-i18n="lang_en">English</button>
+      </div>
+      <a href="services-public.html" class="btn-ghost" style="margin-right:12px;">استكشف الخدمات العامة</a>
+      <a href="/index.html" class="btn-primary" id="authLoginLink" style="display:none;margin-inline-start:12px;">تسجيل الدخول</a>
+      <button class="btn-logout" id="logoutBtn" style="display:none;">تسجيل خروج</button>
+    </div>
+  </header>
+
+  <!-- Page header -->
+  <section class="page-header">
+    <h1 class="page-title" id="pageTitle">خدماتي — خدمات شركتك</h1>
+    <p class="page-subtitle" id="pageSubtitle">الخدمات التي يحق لك الوصول إليها في شركتك الحالية وفق الدور والصلاحية والاشتراك. يتطلب تسجيل الدخول.</p>
+  </section>
+
+  <!-- User context (server-authoritative) -->
+  <div class="context-bar" id="contextBar" style="display:none">
+    <span class="ctx-item"><strong id="ctxRoleLabel">الدور:</strong> <span id="ctxRole">—</span></span>
+    <span class="ctx-item"><strong id="ctxTenantLabel">الشركة:</strong> <span id="ctxTenant">—</span></span>
+    <span class="ctx-item"><strong id="ctxBranchLabel">الفرع:</strong> <span id="ctxBranch">—</span></span>
+  </div>
+
+  <!-- Page status -->
+  <div id="pageStatus" class="page-status hidden"></div>
+
+  <!-- Filters section -->
+  <section class="filters-section" aria-label="فلاتر الخدمات">
+    <div class="filter-group">
+      <label for="searchInput" class="filter-label">بحث:</label>
+      <input type="text" id="searchInput" class="filter-input" placeholder="ابحث عن خدمة..." />
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">الفئة:</span>
+      <div id="categoryChips" class="chip-group"></div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">النطاق:</span>
+      <div id="scopeChips" class="chip-group"></div>
+    </div>
+    <div class="filter-actions">
+      <button id="clearFilters" class="btn-clear">مسح الفلاتر</button>
+      <span id="serviceCount" class="service-count"></span>
+    </div>
+  </section>
+
+  <!-- Main content: grouped service sections -->
+  <main id="main-content" role="main">
+
+    <!-- Commercial Activities Section -->
+    <section id="commercial-section" class="service-category-section" aria-label="إدارة الأنشطة التجارية">
+      <div class="category-header">
+        <h2 class="category-title">
+          <span class="category-icon">🏪</span>
+          <span>إدارة الأنشطة التجارية</span>
+        </h2>
+        <p class="category-subtitle">إدارة المتاجر، التأجير، السياحة، المقاولات، والبلايستيشن.</p>
+      </div>
+      <div id="commercial-grid" class="service-grid" role="grid" aria-label="بطاقات الأنشطة التجارية"></div>
+    </section>
+
+    <!-- Education Section -->
+    <section id="education-section" class="service-category-section" aria-label="التعليم">
+      <div class="category-header">
+        <h2 class="category-title">
+          <span class="category-icon">🎓</span>
+          <span>التعليم</span>
+        </h2>
+        <p class="category-subtitle">بيانات الطالب والمعلم والمركز التعليمي.</p>
+      </div>
+      <div id="education-grid" class="service-grid" role="grid" aria-label="بطاقات التعليم"></div>
+    </section>
+
+  </main>
+
+  <!-- Empty state (shown when no services match filters) -->
+  <div id="emptyState" class="empty-state hidden" role="status" aria-live="polite">
+    <div class="empty-icon">🔍</div>
+    <h2 id="emptyTitle">لا توجد نتائج</h2>
+    <p id="emptyDesc">جرب تعديل كلمات البحث أو الفلاتر.</p>
+  </div>
+
+  <!-- Service details modal -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">تفاصيل الخدمة</h2>
+        <button class="modal-close" id="modalClose" aria-label="إغلاق التفاصيل">إغلاق</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-icon" id="modalIcon">📦</div>
+        <div class="modal-content">
+          <h3 id="modalName">اسم الخدمة</h3>
+          <p id="modalDesc">وصف الخدمة</p>
+          <div class="modal-meta">
+            <div class="meta-item">
+              <span class="meta-label">التصنيف</span>
+              <span class="meta-value" id="metaCategory">—</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">النطاق</span>
+              <span class="meta-value" id="metaScope">—</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">الحالة</span>
+              <span class="meta-value status-badge" id="metaState">—</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">الوجهة</span>
+              <span class="meta-value" id="metaDestination">—</span>
+            </div>
+          </div>
+          <div class="modal-launch" id="modalLaunch"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="platform/services.js"></script>
+</body>
+</html>
+

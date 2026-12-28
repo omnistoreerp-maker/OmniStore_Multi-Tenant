@@ -250,15 +250,36 @@
     }),
     playstation: module({
       id: 'playstation', name: 'PlayStation', icon: '🎮', route: 'playstation',
-      permissions: ['manageSettings'],
+      permissions: ['playstation.manage'],
       navigation: [nav('playstation', 'PlayStation', '🎮', 'entertainment')],
-      defaultSettings: { engineEnabled: false }
+      defaultSettings: { engineEnabled: true }
     }),
     car_rental: module({
       id: 'car_rental', name: 'Car Rental', icon: '🚗', route: 'car-rental',
       permissions: ['manageSettings'],
       navigation: [nav('car-rental', 'تأجير السيارات', '🚗', 'entertainment')],
       defaultSettings: { engineEnabled: false }
+    }),
+    education: module({
+      id: 'education', name: 'Education', icon: '🎓', route: 'education',
+      permissions: ['education.centers.view', 'education.teachers.view', 'education.students.view', 'education.enrollments.view'],
+      navigation: [
+        nav('education', 'لوحة التعليم', '🎓', 'education'),
+        nav('education-centers', 'المراكز التعليمية', '🏫', 'education'),
+        nav('education-teachers', 'المعلمون', '👨‍🏫', 'education'),
+        nav('education-students', 'الطلاب', '🎓', 'education'),
+        nav('education-enrollments', 'التسجيلات', '📝', 'education')
+      ],
+      widgets: [
+        { id: 'education-dashboard', label: 'لوحة التعليم', icon: '🎓', route: 'education' }
+      ],
+      defaultSettings: { showDashboard: true }
+    }),
+    student_services: module({
+      id: 'student_services', name: 'Student Services', icon: '🎓', route: 'student-services',
+      permissions: ['settings.view', 'settings.edit'],
+      navigation: [nav('student-services', 'خدمات الطلاب والطباعة', '🎓', 'education')],
+      defaultSettings: {}
     }),
     settings: module({
       id: 'settings', name: 'Settings', icon: '⚙️', route: 'settings',

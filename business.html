@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-omni-section="business" data-omni-ui>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Business Management — OmniStore Platform</title>
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#280E22">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/digitronics-icon-192.svg" type="image/svg+xml">
   <link rel="stylesheet" href="platform/platform.css">
-  <style>
+    <style>
     .biz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .biz-card {
       background: var(--surface); border: 1px solid var(--border);
@@ -27,7 +27,7 @@
     .biz-msg.err { color: #b91c1c; }
     .biz-msg.ok { color: #047857; }
     .biz-details { margin-top: 12px; font-size: 13px; color: var(--text); background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 14px; display: none; }
-    .biz-details code { background: #fff; padding: 1px 6px; border-radius: 6px; border: 1px solid #e2e8f0; }
+    .biz-details code { background: #fff; padding: 1px 6px; border-radius: 6px; border: 1px solid #F1E4ED; }
     fieldset { border: 0; padding: 0; margin: 0 0 8px; }
     .choice { display: flex; gap: 16px; font-size: 14px; }
     .choice label { display: flex; gap: 6px; align-items: center; font-weight: 600; margin: 0; }
@@ -45,22 +45,30 @@
     .save-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.15); color: #10b981; font-size: 11px; border: 1px solid rgba(16,185,129,0.25); }
     .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
     .pricing-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; transition: transform .15s ease, box-shadow .15s ease; }
-    .pricing-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(15,23,42,0.10); }
-    .pricing-card.popular { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 10px 30px rgba(37,99,235,0.12); }
+    .pricing-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(40,14,34,0.10); }
+    .pricing-card.popular { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 10px 30px rgba(198,32,153,0.12); }
     .pricing-card h3 { margin: 0 0 4px; font-size: 18px; }
     .pricing-card .plan-tagline { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
     .pricing-card .price { margin: 6px 0 12px; font-size: 26px; font-weight: 900; }
     .pricing-card .price span { font-size: 13px; font-weight: 600; color: var(--muted); }
-    .popular-badge { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(37,99,235,0.12); color: var(--accent); font-size: 12px; font-weight: 800; border: 1px solid rgba(37,99,235,0.25); }
+    .popular-badge { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(198,32,153,0.12); color: var(--accent); font-size: 12px; font-weight: 800; border: 1px solid rgba(198,32,153,0.25); }
     .plan-features { list-style: none; padding: 0; margin: 0 0 14px; }
     .plan-features li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text); padding: 5px 0; }
     .plan-features li .status { width: 16px; text-align: center; flex: 0 0 16px; }
     .plan-features li.included .status { color: #10b981; }
-    .plan-features li.locked .status { color: #cbd5e1; }
+    .plan-features li.locked .status { color: #E3CEDE; }
     .plan-features li.locked { color: var(--muted); }
     .pricing-card .plan-action { margin-top: auto; }
     .pricing-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; }
     @media (max-width: 880px) { .biz-grid { grid-template-columns: 1fr; } .pricing-grid { grid-template-columns: 1fr; } }
+
+    /* Section lockdown styles — kept for any section still held as an honest
+       Coming Soon. Student Services & Printing is now an active section: the
+       student cards below are real links into student.html. */
+    .pricing-card--soon { opacity: 0.85; }
+    .pricing-card--soon:hover { transform: none; box-shadow: var(--shadow); }
+    .soon-badge { display: inline-block; align-self: flex-start; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(249, 115, 22, 0.15); color: #c2410c; font-size: 12px; font-weight: 800; border: 1px solid rgba(249, 115, 22, 0.3); }
+    .pricing-card--soon button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* TikTok Reels / Shorts Feed */
     .tiktok-feed { display: flex; gap: 14px; overflow-x: auto; padding: 10px 4px 14px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
@@ -73,7 +81,7 @@
     .tiktok-feed__card iframe { width: 100%; height: 100%; border: 0; }
     .tiktok-feed__fallback {
       flex: 0 0 auto; width: min(280px, 75vw); aspect-ratio: 9 / 16;
-      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(139,92,246,0.12));
+      background: linear-gradient(135deg, rgba(216,35,167,0.12), rgba(220,41,172,0.12));
       border: 1px solid var(--border); border-radius: var(--radius);
       box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
     }
@@ -81,10 +89,14 @@
     .tiktok-feed__cta {
       display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px;
       background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; text-decoration: none;
-      font-weight: 800; font-size: 13px; box-shadow: 0 6px 20px rgba(0,100,255,0.25);
+      font-weight: 800; font-size: 13px; box-shadow: 0 6px 20px rgba(203,33,158,0.25);
     }
-    .tiktok-feed__cta:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(0,100,255,0.35); }
+    .tiktok-feed__cta:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(203,33,158,0.35); }
   </style>
+  <link rel="stylesheet" href="platform/omni-unified.css">
+  <link rel="stylesheet" href="platform/omni-legacy-compat.css">
+  <script src="platform/omni-i18n.js"></script>
+  <script src="platform/i18n/business.dict.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -94,6 +106,7 @@
       <nav class="platform-nav" aria-label="Breadcrumb">
         <a href="platform.html">← Platform Home</a>
       </nav>
+      <div class="site-lang" data-omni-lang-slot></div>
     </div>
   </header>
 
@@ -192,20 +205,20 @@
           <h3>Print Shop</h3>
           <p class="plan-tagline">Calculate multi-page printing costs and submit orders online.</p>
           <div class="plan-action" style="margin-top:auto">
-            <button class="btn-primary" style="width:100%" type="button">Open Print Shop →</button>
+            <button class="btn-primary" style="width:100%" type="button" onclick="window.location.href='student.html'">Open Print Shop →</button>
           </div>
         </article>
         <article class="pricing-card" style="cursor:pointer" onclick="window.location.href='student.html'">
           <h3>Student Passes</h3>
           <p class="plan-tagline">Track monthly and weekly student passes with amounts and status.</p>
           <div class="plan-action" style="margin-top:auto">
-            <button class="btn-primary" style="width:100%" type="button">Manage Passes →</button>
+            <button class="btn-primary" style="width:100%" type="button" onclick="window.location.href='student.html'">Manage Passes →</button>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- TIKTOK REELS / SHORTS -->
+<!-- TIKTOK REELS / SHORTS -->
     <section class="pricing-section" aria-labelledby="tiktok-h">
       <div class="pricing-header">
         <h2 id="tiktok-h">Reels &amp; Shorts</h2>
@@ -213,6 +226,23 @@
       </div>
       <div id="tiktok-feed-host" class="tiktok-feed">
         <div class="tiktok-feed__empty">Loading TikTok feed…</div>
+      </div>
+    </section>
+
+    <!-- EDUCATION CENTER -->
+    <section class="pricing-section" aria-labelledby="edu-h">
+      <div class="pricing-header">
+        <h2 id="edu-h">Education Center</h2>
+        <p class="pricing-sub">Manage centers, teachers, students, programs, courses, classes, enrollments, attendance, schedule and grading.</p>
+      </div>
+      <div class="pricing-grid">
+        <article class="pricing-card" style="cursor:pointer" onclick="window.location.href='/education/index.html'">
+          <h3>Education Center</h3>
+          <p class="plan-tagline">Tenant-scoped backoffice: centers, teachers, students, enrollments, attendance and grading.</p>
+          <div class="plan-action" style="margin-top:auto">
+            <button class="btn-primary" style="width:100%" type="button">Open Education Center →</button>
+          </div>
+        </article>
       </div>
     </section>
   </main>
@@ -427,7 +457,7 @@
       function showToast(message, type) {
         var toast = document.createElement('div');
         toast.textContent = message;
-        toast.style.cssText = 'position:fixed;bottom:18px;left:18px;right:18px;padding:12px 14px;border-radius:12px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,0.25);z-index:9999;border:1px solid rgba(255,255,255,0.12);';
+        toast.style.cssText = 'position:fixed;bottom:18px;left:18px;right:18px;padding:12px 14px;border-radius:12px;background:#280E22;color:#FCF8FB;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,0.25);z-index:9999;border:1px solid rgba(255,255,255,0.12);';
         if (type === 'error') toast.style.background = '#7f1d1d';
         document.body.appendChild(toast);
         setTimeout(function () { toast.remove(); }, 4000);
@@ -449,20 +479,9 @@
       loadPricing();
 
       // ---------- TikTok Reels / Shorts ----------
-      var tiktokLoaded = false;
-
-      function ensureTikTokScript() {
-        if (tiktokLoaded) return Promise.resolve();
-        return new Promise(function (resolve) {
-          var s = document.createElement('script');
-          s.src = 'https://www.tiktok.com/embed.js';
-          s.async = true;
-          s.defer = true;
-          s.onload = function () { tiktokLoaded = true; resolve(); };
-          s.onerror = function () { resolve(); };
-          document.head.appendChild(s);
-        });
-      }
+      // No third-party TikTok embed.js loader here any more: each card embeds
+      // TikTok's own Embed Player iframe directly (see renderEmbedCard), so no
+      // remote script is fetched, injected, or awaited.
 
       async function loadTikTokFeed() {
         var host = document.getElementById('tiktok-feed-host');
@@ -480,29 +499,63 @@
             host.innerHTML = renderFallback();
             return;
           }
-          await ensureTikTokScript();
-          host.innerHTML = embeds.map(function (item) {
-            if (item.fallback || !item.embed_html) {
-              return '<a class="tiktok-feed__fallback" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">' +
-                '<div style="font-size:28px">🎵</div>' +
-                '<div style="font-weight:800;font-size:14px">' + escapeHtml(item.title || 'Check out our TikTok') + '</div>' +
-                '<div style="font-size:12px;color:var(--muted)">@' + escapeHtml(item.author_name || '') + '</div>' +
-                '<span class="tiktok-feed__cta">Open TikTok →</span>' +
-              '</a>';
-            }
-            return '<div class="tiktok-feed__card">' + item.embed_html + '</div>';
-          }).join('');
+          // SECURITY: the upstream oEmbed `embed_html` is third-party markup
+          // and is deliberately NOT injected here. It is ignored, and each
+          // card instead embeds TikTok's documented Embed Player iframe
+          // (https://www.tiktok.com/player/v1/{post_id}) built from the
+          // video id, so no remote HTML is ever written into the DOM.
+          host.textContent = '';
+          embeds.forEach(function (item) {
+            host.appendChild(renderEmbedCard(item));
+          });
         } catch (e) {
           host.innerHTML = renderFallback();
         }
       }
 
+      // Builds one card. The iframe src is derived from a numeric post id
+      // only, so the attribute can never carry attacker-controlled markup.
+      function renderEmbedCard(item) {
+        var card = document.createElement('div');
+        card.className = 'tiktok-feed__card';
+        var postId = extractPostId(item.url);
+        if (!postId) {
+          card.className = 'tiktok-feed__fallback';
+          var link = document.createElement('a');
+          link.href = item.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Open on TikTok';
+          card.appendChild(link);
+          return card;
+        }
+        var frame = document.createElement('iframe');
+        frame.src = 'https://www.tiktok.com/player/v1/' + postId + '?controls=1&progress_bar=1';
+        frame.title = item.title || 'TikTok video';
+        frame.loading = 'lazy';
+        frame.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
+        frame.setAttribute('allowfullscreen', '');
+        frame.setAttribute('referrerpolicy', 'no-referrer');
+        card.appendChild(frame);
+        return card;
+      }
+
+      // Accepts only a bare numeric post id out of a tiktok.com video URL.
+      function extractPostId(url) {
+        var m = /\/video\/(\d+)/.exec(String(url || ''));
+        return m ? m[1] : null;
+      }
+
+      // The account identity now comes from the backend. A hardcoded handle
+      // here would be a second source of truth that drifts from the
+      // OAuth-authorized account, so the fallback points at the Reels surface
+      // instead of guessing a username.
       function renderFallback() {
-        return '<a class="tiktok-feed__fallback" href="https://www.tiktok.com/@' + escapeHtml('YOUR_TIKTOK_USERNAME_HERE') + '" target="_blank" rel="noopener">' +
+        return '<a class="tiktok-feed__fallback" href="reels.html" >' +
           '<div style="font-size:28px">🎵</div>' +
-          '<div style="font-weight:800;font-size:14px">Check out our TikTok</div>' +
-          '<div style="font-size:12px;color:var(--muted)">@YOUR_TIKTOK_USERNAME_HERE</div>' +
-          '<span class="tiktok-feed__cta">Open TikTok →</span>' +
+          '<div style="font-weight:800;font-size:14px">TikTok Reels</div>' +
+          '<div style="font-size:12px;color:var(--muted)">Open the OmniStore Reels feed</div>' +
+          '<span class="tiktok-feed__cta">Open Reels →</span>' +
         '</a>';
       }
 

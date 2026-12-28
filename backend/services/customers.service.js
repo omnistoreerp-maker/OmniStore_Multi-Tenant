@@ -120,9 +120,22 @@ class CustomersService {
     return (db.customers || []).find(c => this._matchesId(c, normalized)) || null;
   }
 
-  async stats() {
+  async stats(tenantId) {
     const db = await this._load();
-    const customers = db.customers || [];
+    let customers = db.customers || [];
+    // Objective 2: explicit tenantId required. Fail closed — when no tenantId
+    // is supplied, return zeroed stats rather than unscoped aggregates. When
+    // supplied, filter unconditionally to the tenant. Legacy records (no
+    // tenantId) stay excluded per Phase 3.
+    if (tenantId == null) {
+      return { count: 0, withPhone: 0, withBalance: 0 };
+    }
+    const tid = String(tenantId);
+    customers = customers.filter(c => {
+      const ctid = c.tenantId;
+      if (ctid === undefined || ctid === null || ctid === '') return false; // legacy — excluded
+      return String(ctid) === tid;
+    });
     let withPhone = 0, withBalance = 0;
     customers.forEach(c => {
       if (String(c.phone || '').trim() !== '') withPhone++;

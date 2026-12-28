@@ -94,6 +94,34 @@ class PurchaseService {
     return String(bid) !== String(scope);
   }
 
+  // Write-authorization guard for branch-scoped users.
+  // Legacy records (no branchId) remain READABLE to scoped users but are
+  // NOT updatable or deletable by them. Users without a branch scope are
+  // never blocked beyond existing policy.
+  _branchWriteBlocked(record) {
+    if (!config.branchIsolationEnabled) return false;
+    if (!record || typeof record !== 'object') return true;
+    const scope = branchStore.get();
+    if (!scope) return false; // unscoped user -> not enforced
+    const bid = record.branchId;
+    if (bid === undefined || bid === null || bid === '') return true; // legacy -> read-only for scoped users
+    return String(bid) !== String(scope);
+  }
+
+  // Reject client-supplied tenantId claims that would forge ownership.
+  // Returns null when no claim or claim matches trusted context.
+  // When isolation is active, the tenantId is taken exclusively from tenantContext;
+  // a body claim that differs is rejected before persistence.
+  _rejectForeignTenantClaim(data, tenantContext) {
+    if (!this._isIsolationActive(tenantContext)) return null;
+    if (!data || typeof data !== 'object') return null;
+    const claim = data.tenantId;
+    if (claim === undefined || claim === null || claim === '') return null;
+    const trusted = String(tenantContext && tenantContext.tenantId);
+    if (String(claim) !== trusted) return 'Foreign tenantId claim rejected';
+    return null;
+  }
+
   _branchVisibleInvoices(invoices) {
     if (!this._branchActive()) return invoices;
     const scope = branchStore.get();
@@ -138,7 +166,7 @@ class PurchaseService {
     const strId = String(supplierId).trim();
     if (!strId) return null;
     if (!this._isIsolationActive(tenantContext)) return null;
-    const supplier = await suppliersService.getById(strId);
+    const supplier = await suppliersService.getById(strId, tenantContext);
     if (!supplier) return 'Supplier not found';
     if (suppliersService._ownershipBlocked(supplier)) return 'Supplier not found';
     return null;
@@ -255,6 +283,8 @@ class PurchaseService {
         createdAt: data.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
+      const tenantClaimError = this._rejectForeignTenantClaim(data, tenantContext);
+      if (tenantClaimError) return { error: tenantClaimError };
       const created = await repo.createAsync('invoices', invoice);
       if (!created) return { error: 'Failed to persist invoice' };
       try { eventBus.publish('purchase.created', created); } catch (_) {}
@@ -293,9 +323,20 @@ class PurchaseService {
       const repo = this._repoFor(tenantContext);
       const existing = await repo.findAsync('invoices', this._normalizeId(id));
       if (!existing) return { error: 'Invoice not found' };
-      if (this._branchBlocked(existing)) return { error: 'Invoice not found' };
-      const merged = await repo.updateAsync('invoices', this._normalizeId(id), data);
-      if (!merged) return { error: 'Invoice not found' };
+      if (this._branchWriteBlocked(existing)) return { error: 'Invoice not found' };
+      // Legacy invoices without tenant ownership stay read-only under isolation
+      const existingTenantId = existing.tenantId;
+      if (existingTenantId === undefined || existingTenantId === null || existingTenantId === '') {
+        return { error: 'Invoice not found' };
+      }
+      const tenantClaimError = this._rejectForeignTenantClaim(data, tenantContext);
+      if (tenantClaimError) return { error: tenantClaimError };
+      const errors = this._validateRequired(data, false);
+      if (errors.length) return { error: errors.join('; ') };
+      const patch = { ...data, id: existing.id, tenantId: existing.tenantId, updatedAt: new Date().toISOString() };
+      if (branchStore.get()) patch.branchId = existing.branchId;
+      const merged = await repo.updateAsync('invoices', this._normalizeId(id), patch);
+      if (!merged) return { error: 'Failed to persist update' };
       return { invoice: merged };
     }
 
@@ -303,9 +344,11 @@ class PurchaseService {
     const normalized = this._normalizeId(id);
     const idx = (db.invoices || []).findIndex(inv => this._normalizeId(inv.id) === normalized);
     if (idx === -1) return { error: 'Invoice not found' };
-    if (this._ownershipBlocked(db.invoices[idx]) || this._branchBlocked(db.invoices[idx])) return { error: 'Invoice not found' };
+    if (this._ownershipBlocked(db.invoices[idx]) || this._branchWriteBlocked(db.invoices[idx])) return { error: 'Invoice not found' };
 
-    db.invoices[idx] = { ...db.invoices[idx], ...data, id: db.invoices[idx].id, updatedAt: new Date().toISOString() };
+    const merged = { ...db.invoices[idx], ...data, id: db.invoices[idx].id, updatedAt: new Date().toISOString() };
+    if (branchStore.get()) merged.branchId = db.invoices[idx].branchId;
+    db.invoices[idx] = merged;
     if (await this._save(db)) return { invoice: db.invoices[idx] };
     return { error: 'Failed to persist update' };
   }
@@ -315,9 +358,14 @@ class PurchaseService {
       const repo = this._repoFor(tenantContext);
       const existing = await repo.findAsync('invoices', this._normalizeId(id));
       if (!existing) return { error: 'Invoice not found' };
-      if (this._branchBlocked(existing)) return { error: 'Invoice not found' };
+      if (this._branchWriteBlocked(existing)) return { error: 'Invoice not found' };
+      // Legacy invoices without tenant ownership stay read-only under isolation
+      const existingTenantId = existing.tenantId;
+      if (existingTenantId === undefined || existingTenantId === null || existingTenantId === '') {
+        return { error: 'Invoice not found' };
+      }
       const ok = await repo.deleteAsync('invoices', this._normalizeId(id));
-      if (!ok) return { error: 'Invoice not found' };
+      if (!ok) return { error: 'Failed to persist deletion' };
       return { success: true };
     }
 
@@ -325,7 +373,7 @@ class PurchaseService {
     const normalized = this._normalizeId(id);
     const idx = (db.invoices || []).findIndex(inv => this._normalizeId(inv.id) === normalized);
     if (idx === -1) return { error: 'Invoice not found' };
-    if (this._ownershipBlocked(db.invoices[idx]) || this._branchBlocked(db.invoices[idx])) return { error: 'Invoice not found' };
+    if (this._ownershipBlocked(db.invoices[idx]) || this._branchWriteBlocked(db.invoices[idx])) return { error: 'Invoice not found' };
     db.invoices.splice(idx, 1);
     if (await this._save(db)) return { success: true };
     return { error: 'Failed to persist deletion' };

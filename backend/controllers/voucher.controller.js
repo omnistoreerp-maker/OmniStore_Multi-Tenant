@@ -37,6 +37,7 @@ function create(req, res) {
   try {
     const result = voucherService.create(req.body);
     if (result.error) return error(res, result.error, 400);
+    if (result.idempotent) return success(res, result.voucher, 'Voucher already posted (idempotent)', 200);
     success(res, result.voucher, 'Voucher created', 201);
   } catch (err) {
     logger.error('vouchers.create error:', err.message);
@@ -67,4 +68,15 @@ function remove(req, res) {
   }
 }
 
-module.exports = { list, getById, getStats, create, update, remove };
+function reverse(req, res) {
+  try {
+    const result = voucherService.reverse(req.params.id, req.body.reason, req.user ? req.user.id : 'system');
+    if (result.error) return error(res, result.error, 400);
+    success(res, result, 'Voucher reversed', 200);
+  } catch (err) {
+    logger.error('vouchers.reverse error:', err.message);
+    error(res, 'Failed to reverse voucher', 500);
+  }
+}
+
+module.exports = { list, getById, getStats, create, update, remove, reverse };

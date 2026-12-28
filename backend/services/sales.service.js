@@ -218,10 +218,33 @@ class SalesService {
     return { invoices: paginated, total, page, limit, totalPages };
   }
 
-  async stats(tenantContext) {
+  async stats(tenantContext, role) {
     const db = await this._load(tenantContext);
     let invoices = this._visibleInvoices(db.invoices || [], tenantContext);
-    invoices = this._branchVisibleInvoices(invoices);
+    // Always scope KPI stats to the trusted tenant context when one is carried,
+    // independent of ENABLE_TENANT_SALES_ISOLATION. The tenant context is
+    // reconstructed from the signed JWT (tenantCarry) — never from client
+    // query/body/headers — so a BranchManager (or any role) never sees another
+    // tenant's invoices in its KPI totals.
+    if (tenantContext && tenantContext.tenantId) {
+      const tid = String(tenantContext.tenantId);
+      invoices = invoices.filter(inv => {
+        if (!inv || typeof inv !== 'object') return true;
+        const itid = inv.tenantId;
+        // Phase 3: exclude unowned legacy records (no tenantId) from
+        // tenant-specific KPI aggregation when a trusted tenant context exists.
+        if (itid === undefined || itid === null || itid === '') return false; // legacy — excluded
+        return String(itid) === tid;
+      });
+    }
+    // Phase 2: BranchManager KPI aggregates ALL branches in the tenant —
+    // stored branchId must not narrow tenant-wide KPI reads. Branch-scoped
+    // roles (Cashier, etc.) respect branch isolation when active and skip
+    // _branchVisibleInvoices() only for BranchManager with tenant context.
+    const isBranchManager = role === 'BranchManager';
+    if (!(tenantContext && tenantContext.tenantId) || !isBranchManager) {
+      invoices = this._branchVisibleInvoices(invoices);
+    }
     const count = invoices.length;
     let totalSales = 0, cashSales = 0, creditSales = 0, totalProfit = 0;
     invoices.forEach(inv => {

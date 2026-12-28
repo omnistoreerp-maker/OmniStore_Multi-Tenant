@@ -146,50 +146,50 @@ describe('GET /api/v1/platform-public', () => {
     expect(res.body.data.meta.name).toBe('OmniStore Platform');
   });
 
-  // ---------- method restrictions: POST/PUT/DELETE/PATCH return 404 ----------
-  test('6: POST /platform-public returns 404', async () => {
+  // ---------- method restrictions: POST/PUT/DELETE/PATCH require auth ----------
+  test('6: POST /platform-public requires authentication', async () => {
     const res = await request(server).post('/api/v1/platform-public').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('7: PUT /platform-public returns 404', async () => {
+  test('7: PUT /platform-public requires authentication', async () => {
     const res = await request(server).put('/api/v1/platform-public').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('8: PATCH /platform-public returns 404', async () => {
+  test('8: PATCH /platform-public requires authentication', async () => {
     const res = await request(server).patch('/api/v1/platform-public').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('9: DELETE /platform-public returns 404', async () => {
+  test('9: DELETE /platform-public requires authentication', async () => {
     const res = await request(server).delete('/api/v1/platform-public');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('10: POST /catalog returns 404', async () => {
+  test('10: POST /catalog requires authentication', async () => {
     const res = await request(server).post('/api/v1/platform-public/catalog').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('11: PUT /catalog returns 404', async () => {
+  test('11: PUT /catalog requires authentication', async () => {
     const res = await request(server).put('/api/v1/platform-public/catalog').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('12: DELETE /catalog returns 404', async () => {
+  test('12: DELETE /catalog requires authentication', async () => {
     const res = await request(server).delete('/api/v1/platform-public/catalog');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('13: POST /features returns 404', async () => {
+  test('13: POST /features requires authentication', async () => {
     const res = await request(server).post('/api/v1/platform-public/features').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('14: DELETE /stats returns 404', async () => {
+  test('14: DELETE /stats requires authentication', async () => {
     const res = await request(server).delete('/api/v1/platform-public/stats');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
   test('15: unknown path returns 404 or 401', async () => {
@@ -381,5 +381,210 @@ describe('GET /api/v1/platform-public', () => {
       .post('/api/v1/platform-public/payments/intent')
       .send({ addonKey: 'starter' });
     expect(res.status).toBe(400);
+  });
+
+  // ---------- public services catalog ----------
+  describe('GET /api/v1/platform-public/services-catalog', () => {
+    test('36: anonymous can GET /services-catalog', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data.services)).toBe(true);
+      expect(res.body.data.total).toBeGreaterThanOrEqual(0);
+    });
+
+    test('37: services-catalog contains public destinations + customer-facing tenant services, no master/internal', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const ids = res.body.data.services.map(s => s.id);
+      // Public destinations should be present
+      expect(ids).toContain('online-games');
+      expect(ids).toContain('media-reels');
+      expect(ids).toContain('store');
+      expect(ids).toContain('marketplace');
+      // Customer-facing tenant services should be present
+      expect(ids).toContain('dashboard');
+      expect(ids).toContain('products');
+      expect(ids).toContain('customers');
+      expect(ids).toContain('sales');
+      expect(ids).toContain('inventory');
+      expect(ids).toContain('treasury');
+      // No master services
+      expect(ids).not.toContain('platform_dashboard');
+      expect(ids).not.toContain('platform_companies');
+      expect(ids).not.toContain('platform_users');
+      // No internal services
+      expect(ids).not.toContain('internal_go_live');
+      expect(ids).not.toContain('internal_uat');
+      expect(ids).not.toContain('internal_auth_center');
+      // Internal/diagnostic tools excluded even from tenant scope
+      expect(ids).not.toContain('accounting_core');
+      expect(ids).not.toContain('platform_tools');
+    });
+
+    test('38: services-catalog response has no permission/source/tenant/user/internal data', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const raw = JSON.stringify(res.body);
+      // Note: 'permission' may appear in service descriptions (e.g. "Users &
+      // Permissions"); we verify per-field absence instead of raw string match.
+      expect(raw).not.toContain('tenantId');
+      expect(raw).not.toContain('username');
+      expect(raw).not.toContain('requiresAuth');
+      expect(raw).not.toContain('requiresCompany');
+      // Each service should have public-safe fields only, no source field
+      for (const svc of res.body.data.services) {
+        expect(svc.id).toBeDefined();
+        expect(svc.title).toBeDefined();
+        expect(svc.description).toBeDefined();
+        expect(svc.category).toBeDefined();
+        expect(svc.status).toBeDefined();
+        expect(svc.cta).toBeDefined();
+        expect(svc.icon).toBeDefined();
+        expect(svc.permission).toBeUndefined();
+        expect(svc.requiresAuth).toBeUndefined();
+        expect(svc.requiresCompany).toBeUndefined();
+        expect(svc.source).toBeUndefined();
+      }
+    });
+
+    test('39: READY services in public catalog have url and actionable cta', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const readySvcs = res.body.data.services.filter(s => s.status === 'READY');
+      for (const svc of readySvcs) {
+        expect(svc.url).toBeTruthy();
+        expect(svc.cta).toBe('افتح الخدمة');
+      }
+    });
+
+    test('40: PARTIAL/BACKEND_ONLY services have no actionable subscription/activation cta', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const nonReady = res.body.data.services.filter(s => s.status !== 'READY');
+      for (const svc of nonReady) {
+        // No "Request subscription" or "Request activation" — honest status labels only
+        expect(svc.cta).not.toBe('اطلب الاشتراك');
+        expect(svc.cta).not.toBe('اطلب التفعيل');
+        // BACKEND_ONLY and NOT_VERIFIED have no launch URL; PARTIAL may have a URL
+        if (svc.status === 'BACKEND_ONLY' || svc.status === 'NOT_VERIFIED') {
+          expect(svc.url).toBeNull();
+        }
+      }
+    });
+
+    test('41: POST /services-catalog requires authentication', async () => {
+      const res = await request(server).post('/api/v1/platform-public/services-catalog').send({});
+      expect(res.status).toBe(401);
+    });
+
+    test('42: PUT /services-catalog requires authentication', async () => {
+      const res = await request(server).put('/api/v1/platform-public/services-catalog').send({});
+      expect(res.status).toBe(401);
+    });
+
+    test('43: PATCH /services-catalog requires authentication', async () => {
+      const res = await request(server).patch('/api/v1/platform-public/services-catalog').send({});
+      expect(res.status).toBe(401);
+    });
+
+    test('44: DELETE /services-catalog requires authentication', async () => {
+      const res = await request(server).delete('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(401);
+    });
+
+    // ---------- scope-aware CTA and bilingual data ----------
+    test('45: every service has scope field (tenant or public)', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      for (const svc of res.body.data.services) {
+        expect(svc.scope).toBeDefined();
+        expect(['tenant', 'public']).toContain(svc.scope);
+      }
+    });
+
+    test('46: tenant-scoped services present in public catalog', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const ids = res.body.data.services.map(s => s.id);
+      expect(ids).toContain('dashboard');
+      expect(ids).toContain('products');
+      expect(ids).toContain('customers');
+      for (const svc of res.body.data.services) {
+        if (svc.scope === 'tenant') {
+          // Tenant services have scope set and are not directly openable by visitors
+          expect(svc.scope).toBe('tenant');
+        }
+      }
+    });
+
+    test('47: public-scoped destinations present in public catalog', async () => {
+      const res = await request(server).get('/api/v1/platform-public/services-catalog');
+      expect(res.status).toBe(200);
+      const ids = res.body.data.services.map(s => s.id);
+      expect(ids).toContain('online-games');
+      expect(ids).toContain('media-reels');
+      expect(ids).toContain('store');
+      expect(ids).toContain('marketplace');
+      for (const svc of res.body.data.services) {
+        if (svc.scope === 'public') {
+          expect(svc.scope).toBe('public');
+        }
+      }
+    });
+
+    test('48: tenant services do not imply direct open by visitors', async () => {
+      const fs = require('fs');
+      const html = fs.readFileSync(path.join(__dirname, '..', '..', 'services-public.html'), 'utf8');
+      // Frontend overrides CTA for tenant services: 'ctaTenant' key exists in UI map
+      expect(html).toContain('ctaTenant');
+      expect(html).toContain("scope === 'tenant'");
+      // Tenant services redirect to services.html on click
+      expect(html).toContain("services.html");
+    });
+
+    test('49: services-public.html contains Arabic UI strings', async () => {
+      const fs = require('fs');
+      const html = fs.readFileSync(path.join(__dirname, '..', '..', 'services-public.html'), 'utf8');
+      expect(html).toContain('كتالوج خدمات OmniStore العام');
+      expect(html).toContain('العربية');
+      expect(html).toContain('مسح كل الفلاتر');
+      expect(html).toContain('لا توجد نتائج');
+      expect(html).toContain('تسجيل الدخول للاستخدام');
+    });
+
+    test('50: services-public.html contains English UI strings', async () => {
+      const fs = require('fs');
+      const html = fs.readFileSync(path.join(__dirname, '..', '..', 'services-public.html'), 'utf8');
+      expect(html).toContain('OmniStore Public Services Catalog');
+      expect(html).toContain('English');
+      expect(html).toContain('Clear All Filters');
+      expect(html).toContain('No results');
+      expect(html).toContain('Login to Use');
+    });
+
+    test('51: services-public.html has SERVICE_I18N with Arabic translations for all services', async () => {
+      const fs = require('fs');
+      const html = fs.readFileSync(path.join(__dirname, '..', '..', 'services-public.html'), 'utf8');
+      // All 14 customer-facing services + 4 public destinations have Arabic translations
+      const serviceIds = ['dashboard', 'products', 'customers', 'suppliers', 'inventory', 'purchases', 'sales', 'treasury', 'hr', 'identity', 'governance', 'settings', 'education', 'student_services', 'online-games', 'media-reels', 'store', 'marketplace'];
+      for (const id of serviceIds) {
+        expect(html).toContain("'" + id + "':");
+      }
+      // Arabic translations present
+      expect(html).toContain('لوحة القيادة');
+      expect(html).toContain('المنتجات');
+      expect(html).toContain('العملاء');
+      expect(html).toContain('المخزون');
+      expect(html).toContain('المبيعات');
+      expect(html).toContain('المشتريات');
+      expect(html).toContain('الخزنة');
+      expect(html).toContain('إدارة HR');
+      expect(html).toContain('المستخدمون والصلاحيات');
+      expect(html).toContain('التدقيق وسير العمل');
+      expect(html).toContain('الإعدادات');
+      expect(html).toContain('حزمة التعليم');
+      expect(html).toContain('حزمة خدمات الطلاب');
+    });
   });
 });

@@ -40,6 +40,7 @@ function record(entry) {
     action: entry.action || 'unknown',
     resource: entry.resource || null,
     resourceId: entry.resourceId || null,
+    tenantId: entry.tenantId || null,
     duration: entry.duration || null,
     changes: entry.changes || null
   };
@@ -67,6 +68,8 @@ const SENSITIVE_KEYS = new Set([
   'token',
   'accesstoken',
   'refreshtoken',
+  'access_token',
+  'refresh_token',
   'apikey',
   'apikeyhash',
   'keyhash',
@@ -75,11 +78,58 @@ const SENSITIVE_KEYS = new Set([
   'totp',
   'totpsecret',
   'verificationcode',
-  'clientsecret'
+  'clientsecret',
+  'authorization',
+  'auth',
+  'bearer',
+  'bearertoken',
+  'credential',
+  'credentials',
+  'session',
+  'sessionid',
+  'sessiontoken',
+  'sessionsecret',
+  'cookie',
+  'privatekey',
+  'signingkey',
+  'jwt',
+  'idtoken',
+  // P6.67 — intermediate Google Login challenges and TOTP codes: the generic
+  // request-body capture must never persist a reusable challenge credential
+  // or a live MFA code (P6.66 L-1).
+  'temptoken',
+  'mfatoken',
+  'mfacode'
+]);
+
+// Header-style aliases of secrets ALREADY listed in SENSITIVE_KEYS above
+// (X-API-Key, X-Auth-Token, X-Access-Token…), matched on their separator-
+// stripped lowercase form. No new secret classes are introduced here — only
+// spelling variants of the canonical keys the audit trail already promises
+// never to store.
+const SENSITIVE_KEY_ALIASES = new Set([
+  'xapikey',
+  'xauthtoken',
+  'xaccesstoken',
+  'xrefreshtoken',
+  'xsessiontoken',
+  'xcsrftoken',
+  'xjwt',
+  'xjsonwebtoken',
+  'xauthorization',
+  'proxyauthorization'
 ]);
 
 function _isSensitiveKey(key) {
-  return SENSITIVE_KEYS.has(String(key).toLowerCase());
+  const lower = String(key).toLowerCase();
+  // Fast path: exact canonical match keeps its historical behaviour.
+  if (SENSITIVE_KEYS.has(lower)) return true;
+  // Separator-insensitive match for header-style spellings (X-API-Key,
+  // access_token, session.secret…). Every SENSITIVE_KEYS entry normalizes to
+  // a lowercase-alphanumeric form that is itself in the set, so this can only
+  // ADD spelling variants of existing canonical keys — never new classes.
+  const normalized = lower.replace(/[^a-z0-9]/g, '');
+  return SENSITIVE_KEYS.has(normalized) || SENSITIVE_KEY_ALIASES.has(normalized);
 }
 
 // Recursive clone-and-redact: any sensitive property value becomes
@@ -101,7 +151,7 @@ function _sanitizeValue(value) {
 }
 
 // Query audit log with filtering and pagination.
-function query({ userId, apiKeyId, resource, method, startDate, endDate, page, limit } = {}) {
+function query({ userId, apiKeyId, resource, method, action, startDate, endDate, page, limit } = {}) {
   const store = _store();
   let entries = store.entries || [];
 
@@ -110,6 +160,7 @@ function query({ userId, apiKeyId, resource, method, startDate, endDate, page, l
   if (apiKeyId) entries = entries.filter(e => e.apiKeyId === apiKeyId);
   if (resource) entries = entries.filter(e => e.resource === resource);
   if (method) entries = entries.filter(e => e.method === method.toUpperCase());
+  if (action) entries = entries.filter(e => e.action === action);
   if (startDate) {
     const start = new Date(startDate);
     entries = entries.filter(e => new Date(e.timestamp) >= start);

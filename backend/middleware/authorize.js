@@ -1,6 +1,7 @@
 const { error: errorResponse } = require('../utils/apiResponse');
 const config = require('../config');
 const usersService = require('../services/users.service');
+const CompanyService = require('../services/company.service');
 const tenantRole = require('../services/tenantRole.service');
 const authorization = require('../services/authorization.service');
 
@@ -47,6 +48,9 @@ function resolveTenantRoleForRequest(req) {
 function requireRole(...roles) {
   return function (req, res, next) {
     if (!req.user) return errorResponse(res, 'Authentication required', 401);
+    if (_isBoundOutsideTenant(req)) {
+      return errorResponse(res, 'Insufficient role', 403);
+    }
     const effective = resolveTenantRoleForRequest(req);
     const role = effective !== undefined ? effective : req.user.role;
     if (!roles.includes(role)) {
@@ -67,6 +71,53 @@ function resolveActor(req) {
   return req.__resolvedActor;
 }
 
+// A real user record with tenantIds/tenantRoles is bound to those tenants. A
+// request carrying a trusted tenant outside that set is denied before any role
+// fallback can grant global Owner/Admin rights in a company the account was
+// never assigned to. Unbound (legacy) accounts keep the historical behavior.
+function _boundTenants(actor) {
+  const bound = new Set();
+  if (actor && Array.isArray(actor.tenantIds)) {
+    for (const t of actor.tenantIds) if (t != null) bound.add(String(t));
+  }
+  if (actor && actor.tenantRoles && typeof actor.tenantRoles === 'object') {
+    for (const t of Object.keys(actor.tenantRoles)) if (t) bound.add(String(t));
+  }
+  return bound;
+}
+
+function _isBoundOutsideTenant(req) {
+  if (!req.tenantContext || req.tenantContext.tenantId === undefined || req.tenantContext.tenantId === null) {
+    return false;
+  }
+  const tenantId = String(req.tenantContext.tenantId);
+  const company = CompanyService.getCompany(tenantId);
+  if (!company || company.active === false) return false;
+  const actor = resolveActor(req) || (req.user && typeof req.user === 'object' ? req.user : null);
+  const bound = _boundTenants(actor);
+  return bound.size > 0 && !bound.has(tenantId);
+}
+
+// Whether the persisted actor is bound to (a member of, or has a tenantRoles
+// key for) the given tenant. Legacy/unbound accounts return false. Used by the
+// catalog controller to deny the Owner/Admin tenant bypass across tenant
+// boundaries without modifying assertTenantAccess or any existing business
+// route behavior.
+function actorIsBoundToTenant(actor, tenantId) {
+  if (!actor || typeof actor !== 'object') return false;
+  if (tenantId === undefined || tenantId === null) return false;
+  const bound = _boundTenants(actor);
+  return bound.size > 0 && bound.has(String(tenantId));
+}
+
+// Whether the actor has any tenant binding at all (tenantIds or tenantRoles
+// keys). Used by the catalog controller to distinguish bound from legacy
+// (unbound) actors when there is no trusted tenant context.
+function actorHasTenantBinding(actor) {
+  if (!actor || typeof actor !== 'object') return false;
+  return _boundTenants(actor).size > 0;
+}
+
 // The trusted tenant for the request: the reconstructed tenant context when
 // present, else the tenant claim signed into the token. Never from query/body.
 function trustedTenantId(req) {
@@ -82,6 +133,9 @@ function trustedTenantId(req) {
 function requirePermission(permission) {
   return function (req, res, next) {
     if (!req.user) return errorResponse(res, 'Authentication required', 401);
+    if (_isBoundOutsideTenant(req)) {
+      return errorResponse(res, 'Insufficient permission', 403, { code: 'PERMISSION_DENIED' });
+    }
     const effective = resolveTenantRoleForRequest(req);
     const role = effective !== undefined ? effective : req.user.role;
     if (role === 'Owner' || role === 'Admin') return next();
@@ -134,12 +188,52 @@ const PERMISSION_GUARDED_WRITE_ROUTES = new Set([
 // Global write gate used by server.js under AUTH_REQUIRED. Applies the role
 // restriction ONLY to routes that do not have their own per-route permission
 // enforcement; the rest are governed by their per-route requirePermissionIfAuth.
+//
+// ONE identity-based exception: `req.teacherActor` — the Teacher record that
+// server-side attachTeacherActor (mounted for /api/v1/tenant/education BEFORE
+// this gate) resolves for a signed-in account that an Owner/Admin has
+// explicitly linked to a teacher row. Without that exception a linked teacher
+// with a normal (Viewer-level) account could never confirm or cancel their own
+// booking: this gate would answer 'Insufficient role' before the route
+// permission was ever consulted. With it:
+//   - the bypass exists ONLY on the eight TEACHER-OWNED education surfaces
+//     (bookings, ratings, classes, scheduling, enrollments, attendance,
+//     grading, assignments) and ONLY for a caller whose link was created by an
+//     Owner/Admin — an unlinked account, an anonymous request, any other
+//     education surface (students, programs, courses, centers,
+//     educationPack, teachers) and any other /api/v1 path keeps the full role
+//     restriction (all four 'fail closed' education suites pin that);
+//   - `students` is deliberately NOT on the list: enrolling and creating
+//     students is an operator action, not a teacher's. A teacher reaches their
+//     own students through the READ paths, which are force-scoped.
+//   - on those seven surfaces the controllers enforce ownership: a linked
+//     teacher may write ONLY rows owned by their own teacher record (and the
+//     ratings controller refuses teacher writes outright — entering feedback
+//     is an operator action). `attendance` and `grading` store no `teacherId`,
+//     so their controllers resolve ownership through
+//     Enrollment -> Class -> teacherId via middleware/teacherOwnership;
+//   - the route's strict requirePermission still decides access (fails closed
+//     with no grant, unknown permissions refused).
+const TEACHER_OWNED_EDUCATION_SURFACES = new Set([
+  'bookings', 'ratings', 'classes', 'scheduling', 'enrollments', 'attendance', 'grading', 'assignments'
+]);
 function scopedWriteRoleGuard(...roles) {
   return function (req, res, next) {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
     const segments = req.path ? req.path.split('/') : [];
     const seg = segments[1];
     if (seg && PERMISSION_GUARDED_WRITE_ROUTES.has('/' + seg)) return next();
+    if (
+      req.teacherActor &&
+      seg === 'tenant' && segments[2] === 'education' &&
+      TEACHER_OWNED_EDUCATION_SURFACES.has(segments[3])
+    ) return next();
+    if (
+      req.educationStudent && req.method === 'PUT' &&
+      seg === 'tenant' && segments[2] === 'education' &&
+      segments[3] === 'assignments' && segments.length === 6 &&
+      segments[5] === 'submission'
+    ) return next();
     return requireRole(...roles)(req, res, next);
   };
 }
@@ -153,4 +247,47 @@ function requirePermissionIfAuth(permission) {
   };
 }
 
-module.exports = { requireRole, requirePermission, requirePermissionIfAuth, writeRoleGuard, scopedWriteRoleGuard, resolveTenantRoleForRequest, trustedTenantId };
+// SELF-SCOPE permission gate — the smallest change that lets the permission
+// model express SELF for the learner portal WITHOUT inventing a second
+// authorization system and WITHOUT opening any education.* grant tenant-wide.
+//
+// THE PROBLEM IT SOLVES. The registry models flat, tenant-wide grants
+// (`education.students.view` etc.). A linked Student must read THEIR OWN
+// profile/enrollments/attendance/grades/schedule without holding an operator
+// grant — but granting them `education.students.view` would hand them the
+// whole tenant's student list, which is exactly what must never happen.
+//
+// THE DECISION. Authorization for SELF-scoped reads is the LINK itself — the
+// same precedent `/students/me` already established ("Authorization is the
+// LINK, not a permission grant"): an Owner/Admin created the
+// user<->student link inside one tenant (POST /students/:id/link-user), and
+// middleware/studentActor resolves it server-side from the signed token +
+// trusted tenant. This gate therefore:
+//   - passes ONLY when `req.educationStudent` was resolved server-side
+//     (never from query, body or header — studentActor reads none of them);
+//   - passes the request through to the controller, which force-NARROWS every
+//     result to that student's own rows (studentOwnership helpers). The gate
+//     opens SELF scope, never tenant scope: a linked student who ALSO holds
+//     the operator grant is still narrowed to their own rows by the controller;
+//   - falls through to the strict requirePermission for everyone else —
+//     anonymous (401), unlinked accounts (403 without the grant) and operators
+//     (permission decided by the authorization engine), exactly as before;
+//   - is attached to READ routes only. Every write route keeps the strict
+//     requirePermission plus the global scopedWriteRoleGuard, so a Student
+//     remains read-only regardless of this gate.
+function requirePermissionOrSelf(permission) {
+  return function (req, res, next) {
+    if (req.educationStudent) return next();
+    return requirePermission(permission)(req, res, next);
+  };
+}
+
+function requireLinkedStudent(req, res, next) {
+  if (!req.user) return errorResponse(res, 'Authentication required', 401);
+  if (!req.educationStudent) {
+    return errorResponse(res, 'Insufficient permission', 403, { code: 'PERMISSION_DENIED' });
+  }
+  next();
+}
+
+module.exports = { requireRole, requirePermission, requirePermissionIfAuth, requirePermissionOrSelf, requireLinkedStudent, writeRoleGuard, scopedWriteRoleGuard, resolveTenantRoleForRequest, trustedTenantId, actorIsBoundToTenant, actorHasTenantBinding };

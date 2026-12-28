@@ -40,25 +40,21 @@ function _sanitizeQuery(query) {
   return out;
 }
 
+// Safe public product projection — only fields approved for public exposure.
+// Internal inventory fields are deliberately excluded:
+//   buyPrice, stockQty, lowStockThreshold, barcode, sku, serialTracked,
+//   trackInventory, createdAt, updatedAt — supplier costs, internal identifiers,
+//   serial-tracking details, and inventory metadata must never be public.
 function _sanitizeProduct(p) {
   if (!p) return null;
   return {
     id: String(p.id || p._backendId || ''),
-    sku: String(p.sku || ''),
-    barcode: String(p.barcode || ''),
     name: String(p.name || ''),
     description: String(p.description || ''),
     category: String(p.category || ''),
-    buyPrice: typeof p.buyPrice === 'number' ? p.buyPrice : null,
     sellPrice: typeof p.sellPrice === 'number' ? p.sellPrice : null,
     currency: String(p.currency || 'USD'),
-    active: p.active !== false,
-    trackInventory: p.trackInventory !== false,
-    stockQty: typeof p.stockQty === 'number' ? p.stockQty : 0,
-    lowStockThreshold: typeof p.lowStockThreshold === 'number' ? p.lowStockThreshold : 0,
-    serialTracked: !!p.serialTracked,
-    createdAt: p.createdAt || null,
-    updatedAt: p.updatedAt || null
+    active: p.active !== false
   };
 }
 
@@ -66,6 +62,7 @@ async function getProductById(productId) {
   if (!productId) return null;
   try {
     const product = await inventoryService.getById(productId);
+    if (!product || product.active === false) return null;
     return _sanitizeProduct(product);
   } catch (err) {
     return null;
@@ -77,7 +74,7 @@ async function listProducts(query) {
     const sanitized = _sanitizeQuery(query || {});
     const result = await inventoryService.list(sanitized);
     const products = (result && result.products) || [];
-    return products.map(_sanitizeProduct);
+    return products.map(_sanitizeProduct).filter(p => p && p.active);
   } catch (err) {
     return [];
   }
