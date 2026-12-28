@@ -80,6 +80,9 @@ function validateResource(resource) {
     // entity create/update schema (which would demand username/password).
     const segments = String(req.path || '').replace(/^\/+/, '').split('/').filter(Boolean);
     if (segments.length > 1) return next();
+    // Orders sub-resource routes (depth 1) carry their own validation;
+    // skip the invoice schema for them without exempting other entity routes.
+    if (segments.length === 1 && segments[0] === 'orders') return next();
     const data = req.body;
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return errorResponse(res, 'Request body must be a JSON object', 400);
