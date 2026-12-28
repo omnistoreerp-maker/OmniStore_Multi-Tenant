@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [feature/my-services-ui-completion, main]
   # Every pull request, whatever its base. Restricting this to main meant a
   # stacked PR (one feature branch based on another) got no checks at all, so
   # a change could sit in review with no CI signal.
@@ -43,6 +43,11 @@ jobs:
       # break fails the build.
       - name: Education frontend contract (81 checks, test:edu)
         run: npm run test:edu
+
+      # Dedicated Car Rental persistence and API contract tests.
+      # Runs as part of the Jest suite; fails the build on any check failure.
+      - name: Car Rental dedicated tests (persistence, isolation, pricing, routes)
+        run: npm test -- tests/carRental.dedicated.test.js
 
       - name: Unit tests (fail on failure)
         run: npm test
@@ -132,6 +137,10 @@ jobs:
         working-directory: .
         run: node tests/e2e/landing-browser-verify.cjs
 
+      - name: Playwright — Public services catalog acceptance (fail on failure)
+        working-directory: .
+        run: node tests/e2e/verify-public-catalog.cjs
+
       # verify-education-assignments.js boots the real Express app from
       # backend/server.js, so the backend runtime dependencies must exist.
       # The suite seeds a throwaway temp directory and never reads or writes
@@ -140,9 +149,71 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      # PlayStation ERP E2E: boots the real Express app against an isolated temp
+      # data dir, serves index.html with USE_BACKEND=true, drives the full
+      # device/pricing/session lifecycle (create/start/pause/resume/extend/stop/
+      # finalize-payment/idempotency/conflict). Never touches backend/data or
+      # production data. Fails the job if any check fails.
+      - name: Playwright — PlayStation ERP E2E (real backend, fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-erp-e2e.js
+
+      # PlayStation ERP UI E2E: real browser clicks and form filling against the
+      # same real backend. Opens the PlayStation page, adds a device and pricing
+      # through modals, creates a session, runs start/pause/resume/extend/stop,
+      # finalizes payment, and uses the session filter. Verifies no fatal JS
+      # errors and no failed API requests. Fails the job if any check fails.
+      - name: Playwright — PlayStation ERP UI E2E (real clicks, fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-erp-ui-e2e.js
+
+      # PlayStation concurrency test: two concurrent start requests on the same
+      # device must serialize via AsyncLock so exactly one active session exists
+      # per device. Boots the real Express app against an isolated temp data dir;
+      # never touches backend/data or production data. Fails the job on failure.
+      - name: Playwright — PlayStation concurrency test (fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-concurrent-test.js
+
+      # PlayStation RTL/LTR responsive test: verifies computed direction,
+      # horizontal overflow, element visibility and button/table usability across
+      # RTL desktop, LTR desktop, tablet and mobile viewports. Uses an isolated
+      # Chromium context; reads index.html only; never touches backend/data or
+      # production data. Fails the job on failure.
+      - name: Playwright — PlayStation RTL/LTR responsive test (fail on failure)
+        working-directory: .
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-secret-do-not-use-in-prod' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-do-not-use-in-prod' }}
+        run: node tests/e2e/playstation-rtl-responsive-test.js
+
       - name: Playwright — OmniStore tenant home (fail on failure)
         working-directory: .
         run: node tests/e2e/tenant-home-browser.cjs
+
+      # Visual Identity smoke test: verifies unified design system across all
+      # 16 pages on Desktop 1440x900 and Mobile 390x844 with RTL/LTR matrix.
+      # Screenshots saved to tests/e2e/test-results/visual-identity/ and
+      # uploaded as CI artifact.
+      - name: Playwright — Visual identity smoke test (fail on failure)
+        working-directory: .
+        run: node tests/e2e/visual-smoke.cjs 18950
+
+      # Contrast regression: verifies WCAG AA contrast on services.html in
+      # both RTL and LTR, preventing split-theme variable references from
+      # producing light text on light backgrounds (P2).
+      - name: Playwright — Services contrast regression (fail on failure)
+        working-directory: .
+        run: node tests/e2e/contrast-services.cjs
 
       - name: Playwright — index.html (fail on failure)
         run: node verify.js index.html 18940
@@ -153,12 +224,29 @@ jobs:
       - name: Playwright — education student assignments (real backend, fail on failure)
         run: node verify-education-assignments.js
 
+      # Education membership-revocation E2E (E4 strict denial + Scenario H
+      # unlink/re-link cycle). Boots the real Express app from backend/server.js
+      # against an isolated mkdtemp temp directory; nothing is mocked, no
+      # production data is used, and backend/data is never touched.
+      - name: Playwright — Education membership revocation E2E (fail on failure)
+        working-directory: .
+        run: node tests/e2e/run-education-e2e.cjs
+
       - name: Upload Playwright results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results
           path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload visual identity screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-identity-screenshots
+          path: tests/e2e/test-results/visual-identity/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -289,3 +377,41 @@ jobs:
           echo "Image size: $(docker image inspect omnistore-node24-ci:${{ github.sha }} --format='{{.Size}}') bytes"
           echo "Image architecture: $(docker image inspect omnistore-node24-ci:${{ github.sha }} --format='{{.architecture}}')"
           echo "Image OS: $(docker image inspect omnistore-node24-ci:${{ github.sha }} --format='{{.Os}}')"
+
+  # Commercial ERP E2E: drives 7 commercial workspaces (car rental, tourism,
+  # contracting, computer shop, mobile shop, spare parts, electrical shop)
+  # across 2 viewports and 2 RTL/LTR directions. Uploads screenshots as CI
+  # artifact. Never touches production data.
+  commercial-erp-e2e:
+    name: Commercial ERP E2E (7 workspaces × 2 viewports × 2 directions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: cd backend && npm ci
+      - run: cd tests/e2e && npm ci
+      - name: Install Playwright browsers
+        run: cd tests/e2e && npx playwright install chromium
+      - name: Run Commercial ERP E2E
+        run: cd tests/e2e && node commercial-erp-e2e.js
+      - name: Playwright - Laptop responsive acceptance
+        run: cd tests/e2e && node laptop-responsive.spec.js
+      - name: Upload laptop responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laptop-responsive-screenshots
+          path: tests/e2e/test-results/laptop-responsive/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Upload screenshot artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commercial-erp-screenshots
+          path: tests/e2e/test-results/commercial-erp/
+          retention-days: 30

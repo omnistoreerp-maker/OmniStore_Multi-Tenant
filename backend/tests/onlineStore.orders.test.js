@@ -59,6 +59,14 @@ beforeAll(async () => {
       { id: 'ord_rival_1', orderRef: 'ORD-RIVAL-1', tenantId: 'rival', customerName: 'Rival Buyer', customerPhone: '01222222222', items: [{ itemCode: 'SKU-8', title: 'Rival Item', quantity: 1, price: 99 }], subtotal: 99, deliveryFee: 0, totalAmount: 99, status: 'pending', createdAt: now, updatedAt: now }
     ]
   });
+  seed(dataDir, 'products', {
+    products: [
+      { id: 'SKU-1', name: 'Burger', sellPrice: 50, category: 'food' },
+      { id: 'SKU-2', name: 'Fries', sellPrice: 25, category: 'food' },
+      { id: 'SKU-8', name: 'Rival Item', sellPrice: 99, category: 'general' },
+      { id: 'SKU-9', name: 'Old Item', sellPrice: 30, category: 'general' }
+    ]
+  });
 
   server = startServer(dataDir, { AUTH_REQUIRED: 'false' }).app;
   adminToken = (await login(server, 'storeadmin', 'Store#123', DEFAULT_TENANT)).accessToken;
@@ -135,13 +143,15 @@ describe('online store order creation (authenticated, tenant-carried)', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  test('non-numeric item price is rejected, not silently zeroed', async () => {
-    // Old behavior: parseFloat('12;drop') === 12 — a tampered/garbage price
-    // silently became a valid order line. Hardened validation rejects it.
+  test('client-supplied price is ignored; server sellPrice is authoritative', async () => {
+    // Client-supplied price ('12;drop') is garbage — the server uses its own
+    // sellPrice from product data. Order succeeds with server price (25 for SKU-2).
     const res = await api(adminToken)
       .post('/api/v1/tenant/online-store/store/orders')
       .send({ ...VALID_ORDER, items: [{ itemCode: 'SKU-2', title: 'X', quantity: 1, price: '12;drop' }] });
-    expect(res.statusCode).toBe(400);
+    expect(res.statusCode).toBe(201);
+    const order = res.body.data.order || res.body.data;
+    expect(order.items[0].price).toBe(25); // server's sellPrice for SKU-2
   });
 });
 

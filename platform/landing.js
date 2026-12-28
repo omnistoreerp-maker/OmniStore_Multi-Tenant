@@ -449,6 +449,21 @@
         checkSession().then(function () {
           hideDrawer();
           authSetLoading(drawerSubmit, false);
+          // Platform membership is checked via /api/v1/platform/me — never
+          // from a local role value. Platform Master goes directly to the
+          // standalone Master Control Center page, never the ERP.
+          fetch('/api/v1/platform/me', {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin'
+          })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (data) {
+              var platformRole = (data && data.data && data.data.platformRole) ? data.data.platformRole : null;
+              if (platformRole) {
+                window.location.href = '/master-control-center.html';
+                return;
+              }
               // Phase 3A — server-authoritative post-login routing based on role.
               // Uses the shared production helper (platform/js/route-by-role.js)
               // so both index.html and landing.html route identically.
@@ -467,6 +482,7 @@
                   if (redirectUrl) { window.location.href = redirectUrl; return; }
                   // Other roles stay on the landing page (existing behavior).
                 }).catch(function () { /* stay on landing page */ });
+            }).catch(function () { /* stay on landing page */ });
         });
       })
       .catch(function () {

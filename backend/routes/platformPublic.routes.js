@@ -48,6 +48,7 @@ router.get('/stats', ctrl.getStats);
 router.get('/highlights', ctrl.getHighlights);
 router.get('/sections', ctrl.getSections);
 router.get('/pricing', ctrl.getPricing);
+router.get('/services-catalog', ctrl.getServicesCatalog);
 router.get('/social-feed/tiktok', tiktokCtrl.getTikTokFeed);
 
 router.post('/', ctrl.notFound);
@@ -80,6 +81,11 @@ router.put('/sections', ctrl.notFound);
 router.patch('/sections', ctrl.notFound);
 router.delete('/sections', ctrl.notFound);
 
+router.post('/services-catalog', ctrl.notFound);
+router.put('/services-catalog', ctrl.notFound);
+router.patch('/services-catalog', ctrl.notFound);
+router.delete('/services-catalog', ctrl.notFound);
+
 // Public payment intents for unauthenticated checkout / pricing page.
 const paymentLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -96,6 +102,10 @@ router.delete('/payments/intent', ctrl.notFound);
 
 router.post('/activity/heartbeat', heartbeatLimiter, ctrl.activityHeartbeat);
 
-router.post('/onboarding/provision', provisionLimiter, ctrl.provisionCompany);
+const provisioningGate = (req, res, next) => (config.publicProvisioningEnabled
+  ? next()
+  : errorResponse(res, 'Public company signup is closed. Contact the platform owner.', 403, { code: 'PROVISIONING_CLOSED' }));
+
+router.post('/onboarding/provision', provisionLimiter, provisioningGate, ctrl.provisionCompany);
 
 module.exports = router;

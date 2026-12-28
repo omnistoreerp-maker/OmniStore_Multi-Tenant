@@ -40,7 +40,7 @@ const config = import("../js/config.js");
 test("all three pages are Arabic, RTL and flagged as this section", () => {
   for (const page of PAGES) {
     const html = read(page);
-    assert.match(html, /<html lang="ar" dir="rtl" data-omni-section="online-games">/, page);
+    assert.match(html, /<html lang="ar" dir="rtl" data-omni-section="online-games" data-omni-ui>/, page);
     assert.match(html, /<meta charset="UTF-8">/, page);
     assert.match(html, /name="viewport"[^>]*viewport-fit=cover/, page);
     assert.match(html, /assets\/online-games\.css/, page);

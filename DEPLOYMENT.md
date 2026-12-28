@@ -35,8 +35,9 @@ and the root `.env.example`). Nothing else is required:
 | `JWT_SECRET` | **Yes (prod)** | ≥32 random chars; server warns if default |
 | `JWT_REFRESH_SECRET` | No | Optional; defaults to `JWT_SECRET` + `:refresh` |
 | `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | No | Token lifetimes (`15m` / `7d`) |
-| `AUTH_REQUIRED` | No | `true` = protect all `/api/v1` routes (default `false`) |
-| `CORS_ORIGINS` | No | Comma-separated allowlist; empty = open (legacy) |
+| `AUTH_REQUIRED` | Yes (any env except development/test) | `true` = protect all `/api/v1` routes. The server refuses to start without it when `NODE_ENV` is not `development`/`test` |
+| `CORS_ORIGINS` | No | Comma-separated allowlist; empty = cross-origin requests are BLOCKED when `AUTH_REQUIRED=true` (same-origin only) |
+| `TRUST_PROXY` | No | Reverse-proxy trust for the real client IP (rate limits, audit). Unset = `loopback` (nginx on the same host). Use a hop count (`1`) behind an external load balancer / CDN / another container, `false` to trust nobody, or a list of proxy IPs/CIDRs. `true` is refused (spoofable). |
 | `RATE_LIMIT_MAX` | No | Requests per 15 min per IP (default `1000`) |
 | `BODY_LIMIT` | No | Max JSON body (default `10mb`) |
 | `DIGITRONICS_DATA_DIR` | No | JSON persistence dir (default `backend/data`) |
@@ -53,6 +54,8 @@ persistence is JSON files under the data dir (back them up; see
 DISASTER_RECOVERY.md).
 
 ### 0.1.1 `AUTH_REQUIRED` — bootstrap-only `false`
+
+> **Update:** the startup gate now refuses to boot with `AUTH_REQUIRED=false` for any `NODE_ENV` other than `development`/`test`. Create the first Owner with `npm run provision` (see `backend/scripts/provision-company.js`) instead of running the server in open mode.
 
 `AUTH_REQUIRED=false` is the legacy **open** mode: the global `requireAuth`
 and `scopedWriteRoleGuard('Owner','Admin','Manager')` are skipped, so every

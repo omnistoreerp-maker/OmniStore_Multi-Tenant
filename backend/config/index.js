@@ -4,6 +4,30 @@ dotenv.config();
 
 const env = process.env.NODE_ENV || 'development';
 
+// TRUST_PROXY -> Express 'trust proxy' value.
+//   unset            -> 'loopback' (legacy behaviour, unchanged)
+//   false|off|0|none -> false (trust nobody, use the socket address)
+//   N (integer >= 1) -> trust N proxy hops
+//   a,b,c            -> list of IPs / CIDRs / keywords (loopback, linklocal, uniquelocal)
+// 'true' is rejected on purpose: it trusts every X-Forwarded-For hop, which lets any
+// client spoof its IP and defeat the rate limiters. Invalid values fall back to the
+// default and are reported as a startup warning.
+function parseTrustProxy(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return { value: 'loopback', warning: null };
+  const v = String(raw).trim();
+  const lower = v.toLowerCase();
+  if (['false', 'off', 'no', 'none', '0'].includes(lower)) return { value: false, warning: null };
+  if (/^\d+$/.test(v)) return { value: parseInt(v, 10), warning: null };
+  if (lower === 'true') {
+    return { value: 'loopback', warning: 'TRUST_PROXY=true is not allowed (it trusts every X-Forwarded-For hop and lets clients spoof their IP); falling back to loopback. Use a hop count such as 1, or a list of proxy IPs/CIDRs.' };
+  }
+  const parts = v.split(',').map(x => x.trim()).filter(Boolean);
+  const ok = parts.length > 0 && parts.every(p => /^[0-9a-fA-F:.\/]+$/.test(p) || ['loopback', 'linklocal', 'uniquelocal'].includes(p.toLowerCase()));
+  if (!ok) return { value: 'loopback', warning: 'TRUST_PROXY has an invalid value; falling back to loopback.' };
+  return { value: parts.length === 1 ? parts[0] : parts, warning: null };
+}
+const trustProxyParsed = parseTrustProxy(process.env.TRUST_PROXY);
+
 // Universal Google Login challenge TTL — the ONE authoritative value for
 // both the signed JWT expiration and the SQLite row expiration, so the two
 // can never drift apart (P6.66 L-3). Accepts an ms-style duration string
@@ -42,6 +66,18 @@ const dataDir = process.env.DIGITRONICS_DATA_DIR
 module.exports = {
   env,
   isProduction: env === 'production',
+  // Public self-service company signup (POST /platform-public/onboarding/provision).
+  // Default ON (unchanged). Set ENABLE_PUBLIC_PROVISIONING=false to close it;
+  // create companies with scripts/provision-company.js instead.
+  publicProvisioningEnabled: String(process.env.ENABLE_PUBLIC_PROVISIONING || '').trim().toLowerCase() !== 'false',
+  trustProxy: trustProxyParsed.value,
+  trustProxyWarning: trustProxyParsed.warning,
+  // Fail-closed environment classification. Only 'development' and 'test' are
+  // treated as unprotected; every other NODE_ENV value (staging, prod typos,
+  // preview, ...) is treated as protected so a misspelled or non-standard value
+  // can never silently serve the legacy open mode. NODE_ENV unset resolves to
+  // 'development' above (unprotected) - set NODE_ENV explicitly on every deploy.
+  isProtectedEnv: !['development', 'test'].includes(env),
   port: parseInt(process.env.PORT, 10) || 3001,
   dataDir,
 
@@ -58,6 +94,7 @@ module.exports = {
   },
 
   // Authentication / JWT
+  // Production requires explicit configuration: no development fallbacks.
   jwtSecret: process.env.JWT_SECRET || 'dev-secret',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET || 'dev-secret') + ':refresh',
   jwtRefreshSecretExplicit: !!process.env.JWT_REFRESH_SECRET,
@@ -121,6 +158,21 @@ module.exports = {
   tenantFilteringEnabled: process.env.ENABLE_TENANT_FILTERING === 'true',
   multiCompanyLoginEnabled: process.env.ENABLE_MULTI_COMPANY_LOGIN === 'true',
   tenantUserMembershipEnabled: process.env.ENABLE_TENANT_USER_MEMBERSHIP === 'true',
+  // OPT-IN (default off). Only meaningful together with
+  // ENABLE_TENANT_USER_MEMBERSHIP. When on, an account with NO tenant membership
+  // is no longer allowed into any company by its global role: only active
+  // platform operators (MASTER_OWNER / PLATFORM_ADMIN) may enter without a
+  // membership ("break-glass"), and every such login is audited as
+  // TENANT_BREAK_GLASS_LOGIN. Run scripts/list-membershipless-users.js first.
+  tenantMembershipRequired: process.env.ENABLE_TENANT_MEMBERSHIP_REQUIRED === 'true',
+  // OPT-IN (default 'off'). 'report' logs staff requests that carry no tenant
+  // without blocking; 'true'/'enforce' refuses them (403). Requires
+  // ENABLE_MULTI_COMPANY_LOGIN. See middleware/requireTenantContext.js.
+  tenantRequireContext: (() => {
+    const v = String(process.env.ENABLE_TENANT_REQUIRE_CONTEXT || '').trim().toLowerCase();
+    if (v === 'report') return 'report';
+    return (v === 'true' || v === 'enforce') ? 'enforce' : 'off';
+  })(),
   tenantRolesEnabled: process.env.ENABLE_TENANT_ROLES === 'true',
   // P1 (Education completion) — a NORMAL login must establish the trusted
   // tenant claim that every tenant-scoped API (Education above all) requires,
@@ -130,6 +182,17 @@ module.exports = {
   // default; ENABLE_TENANT_CARRY=false restores the legacy no-tenant behavior
   // explicitly (opt-out, never implicit).
   tenantCarryEnabled: process.env.ENABLE_TENANT_CARRY !== 'false',
+  // Strict tenant mode (OPT-IN, default off = legacy behavior unchanged).
+  // When on: a token bound to an unknown/inactive company is rejected (403)
+  // instead of continuing without a tenant, and a login that selects an
+  // unknown/inactive company is rejected instead of silently falling back to
+  // the legacy default.
+  tenantStrictEnabled: process.env.ENABLE_TENANT_STRICT === 'true',
+  // OPT-IN (default off). Records WITHOUT a tenantId are legacy data that every
+  // tenant can read. When on, a tenant only sees records stamped with its own
+  // tenantId. Run scripts/assign-legacy-tenant.js FIRST, otherwise unstamped
+  // records disappear for every tenant.
+  tenantHideLegacyEnabled: process.env.ENABLE_TENANT_HIDE_LEGACY === 'true',
   customDomainResolutionEnabled: process.env.ENABLE_CUSTOM_DOMAIN_RESOLUTION === 'true',
   platformDomain: process.env.PLATFORM_DOMAIN || 'app.omnistoreerp.com',
   // Branch-level isolation (Phase F). OPT-IN via ENABLE_BRANCH_ISOLATION.
@@ -173,9 +236,11 @@ module.exports = {
 function validateProductionConfig(cfg = module.exports) {
   const fatal = [];
   const warnings = [];
-  if (!cfg.isProduction) return { fatal, warnings };
+  if (!cfg.isProduction && !cfg.isProtectedEnv) return { fatal, warnings };
   if (!cfg.jwtSecret || cfg.jwtSecret === 'dev-secret') {
     fatal.push('JWT_SECRET is not set to a strong value in production (the development default is unsafe). Set JWT_SECRET before boot.');
+  } else if (cfg.jwtSecret.length < 32) {
+    fatal.push('JWT_SECRET is shorter than 32 characters in production. Set a strong random value before boot.');
   }
   // F3 — the refresh secret must be independently configured. In production a
   // missing, default, or access-derived refresh secret lets an attacker who
@@ -194,10 +259,32 @@ function validateProductionConfig(cfg = module.exports) {
   } else if (cfg.jwtRefreshSecret === cfg.jwtSecret) {
     fatal.push('JWT_REFRESH_SECRET must differ from JWT_SECRET. Identical values let one compromised credential mint the other.');
   } else if (cfg.jwtRefreshSecret.length < 32) {
-    warnings.push('JWT_REFRESH_SECRET is shorter than 32 characters');
+    fatal.push('JWT_REFRESH_SECRET is shorter than 32 characters in production. Set a strong random value before boot.');
   }
+  // AUTH_REQUIRED must be explicitly enabled in production. The legacy open
+  // mode (AUTH_REQUIRED=false) leaves every /api/v1 business route unauthenticated
+  // and is only acceptable during the first Owner bootstrap — never in steady-state
+  // production. Refuse to boot rather than silently serve open routes.
   if (!cfg.authRequired) {
-    warnings.push('AUTH_REQUIRED is false in production: all /api/v1 business routes are open. Enable it after the first Owner bootstrap.');
+    fatal.push('AUTH_REQUIRED must be true in production. All /api/v1 business routes require authentication. Set AUTH_REQUIRED=true before boot.');
+  }
+  // Tenant data isolation is opt-in per flag. A multi-company deployment that
+  // enables company login but none of the data-isolation flags carries the
+  // tenant identity without filtering records by it. Non-fatal (some installs
+  // are single-tenant), but never silent.
+  if (cfg.multiCompanyLoginEnabled) {
+    const isolationOn = cfg.tenantFilteringEnabled || cfg.tenantEntityIsolationEnabled
+      || cfg.tenantSalesIsolationEnabled || cfg.tenantPurchasesIsolationEnabled
+      || cfg.tenantSuppliersIsolationEnabled;
+    if (!isolationOn) {
+      warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but no tenant data-isolation flag is enabled (ENABLE_TENANT_FILTERING / ENABLE_TENANT_ENTITY_ISOLATION / ENABLE_TENANT_SALES_ISOLATION / ENABLE_TENANT_PURCHASES_ISOLATION / ENABLE_TENANT_SUPPLIERS_ISOLATION): companies may see each other\'s records.');
+    }
+    if (!cfg.tenantHideLegacyEnabled) {
+      warnings.push('ENABLE_TENANT_HIDE_LEGACY is off: records without a tenantId are visible to every company (run scripts/assign-legacy-tenant.js, then enable it).');
+    }
+    if (!cfg.tenantStrictEnabled) {
+      warnings.push('ENABLE_TENANT_STRICT is off: tokens bound to an unknown or inactive company continue without a tenant (legacy fail-open).');
+    }
   }
   if (!cfg.corsOrigins) {
     warnings.push('CORS_ORIGINS is empty in production: CORS is open. Set a comma-separated allowlist unless the API is served same-origin.');
@@ -205,8 +292,25 @@ function validateProductionConfig(cfg = module.exports) {
   // F5 — token store path must be explicit in production-like environments.
   // If it falls back to the dev default, warn (not fatal) because the gate
   // in server.js will also validate directory existence and writability.
-  if (cfg.isProduction && cfg.tokenStoreExplicit === false) {
+  if (cfg.tokenStoreExplicit === false) {
     warnings.push('TOKEN_STORE_PATH not explicitly set in production; using default data/tokenStore.sqlite. Set TOKEN_STORE_PATH to a dedicated volume.');
+  }
+  if (cfg.trustProxyWarning) warnings.push(cfg.trustProxyWarning);
+  if (cfg.tenantRequireContext && cfg.tenantRequireContext !== 'off' && !cfg.multiCompanyLoginEnabled) {
+    warnings.push('ENABLE_TENANT_REQUIRE_CONTEXT has no effect without ENABLE_MULTI_COMPANY_LOGIN=true.');
+  }
+  if (cfg.multiCompanyLoginEnabled && cfg.tenantRequireContext === 'off') {
+    warnings.push('ENABLE_TENANT_REQUIRE_CONTEXT is off: a staff token without a tenant (login without selecting a company) reads UNFILTERED data (try report first, then true).');
+  }
+  // Tenant membership posture (non-fatal, never silent).
+  if (cfg.multiCompanyLoginEnabled && !cfg.tenantUserMembershipEnabled) {
+    warnings.push('ENABLE_MULTI_COMPANY_LOGIN is on but ENABLE_TENANT_USER_MEMBERSHIP is off: any account can log into any active company.');
+  }
+  if (cfg.tenantUserMembershipEnabled && !cfg.tenantMembershipRequired) {
+    warnings.push('ENABLE_TENANT_MEMBERSHIP_REQUIRED is off: accounts WITHOUT a tenant membership can enter any company with their global role (run scripts/list-membershipless-users.js, then enable it).');
+  }
+  if (cfg.tenantMembershipRequired && !cfg.tenantUserMembershipEnabled) {
+    warnings.push('ENABLE_TENANT_MEMBERSHIP_REQUIRED has no effect without ENABLE_TENANT_USER_MEMBERSHIP=true.');
   }
   return { fatal, warnings };
 }
@@ -232,3 +336,4 @@ module.exports.validateProductionConfig = validateProductionConfig;
 module.exports.runProductionStartupGate = runProductionStartupGate;
 module.exports.durationToMs = durationToMs;
 
+module.exports.parseTrustProxy = parseTrustProxy;

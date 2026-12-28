@@ -144,6 +144,7 @@ function login(req, res) {
       if (tenantMembership.isTenantDenied(user, req.tenantContext.tenantId)) {
         return error(res, 'User is not a member of the selected company', 403);
       }
+      tenantMembership.auditBreakGlass(user, req.tenantContext.tenantId, 'auth.login', req);
     }
 
     if (user.mfaEnabled) {
@@ -742,6 +743,7 @@ async function googleLogin(req, res) {
       if (config.tenantUserMembershipEnabled && tenantMembership.isTenantDenied(user, tenantId)) {
         return error(res, 'User is not a member of the selected company', 403);
       }
+      tenantMembership.auditBreakGlass(user, tenantId, 'auth.select-tenant', req);
     }
 
     if (user.mfaEnabled) {
@@ -870,6 +872,7 @@ async function googleLoginMfaVerify(req, res) {
       if (config.tenantUserMembershipEnabled && tenantMembership.isTenantDenied(user, tenantId)) {
         return error(res, 'User is not a member of the selected company', 403);
       }
+      tenantMembership.auditBreakGlass(user, tenantId, 'auth.select-tenant', req);
     }
 
     const tokenIdentity = tenantId ? { ...user, tenantId } : user;

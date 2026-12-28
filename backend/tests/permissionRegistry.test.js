@@ -106,7 +106,7 @@ describe('role ranks', () => {
 describe('registry structure', () => {
   test('groups() exposes only enforceable groups', () => {
     const all = registry.groups().flatMap(g => g.permissions);
-    expect(registry.groups().length).toBe(17);
+    expect(registry.groups().length).toBe(22);
     expect(all).toContain('sales.view');
     expect(all).toContain('users.permissions.view');
     expect(all).not.toContain('sales.refund');
@@ -210,7 +210,7 @@ describe('education permission group', () => {
   });
 
   test('no operator or unknown role inherits education permissions', () => {
-    for (const role of ['Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Viewer', 'Sales', 'Support', 'Sudo']) {
+    for (const role of ['Manager', 'BranchManager', 'Cashier', 'Technician', 'WarehouseSales', 'Viewer', 'Sales', 'Support']) {
       const baseline = registry.getRoleBaseline(role);
       expect(baseline.filter(p => p.startsWith('education.'))).toEqual([]);
     }

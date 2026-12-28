@@ -46,6 +46,7 @@ const STATE_NOT_VERIFIED = 'NOT_VERIFIED';
 const SCOPE_TENANT = 'tenant';
 const SCOPE_MASTER = 'master';
 const SCOPE_INTERNAL = 'internal';
+const SCOPE_PUBLIC = 'public';
 
 // Canonical tenant services, mapped from OmniModuleRegistry module ids.
 // Each entry's `permission` is the enforceable permission checked by the
@@ -391,32 +392,116 @@ const TENANT_SERVICES = [
     source: 'services/modulePlatform/moduleRegistry.js:245-249 — module permission manageSettings maps to canonical settings.view for discovery'
   },
   {
-    id: 'playstation',
-    name: { ar: 'بلايستيشن', en: 'PlayStation Center' },
+    id: 'computer_shop',
+    name: { ar: 'إدارة محلات الكمبيوتر', en: 'Computer Shop Management' },
     description: {
-      ar: 'الأجهزة، الجلسات، التسعير، والكاشير (المحرك معطل افتراضيًا).',
-      en: 'Devices, sessions, pricing, and cashier (engine disabled by default).'
+      ar: 'إدارة مبيعات وصيانة أجهزة الكمبيوتر والوحدات الملحقة.',
+      en: 'Computer shop sales and service management.'
     },
-    category: 'entertainment',
+    category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#playstation',
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=computer_shop',
     state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:251-255 — permission-mapping incomplete (entertainment service, no canonical discovery permission)'
+    source: 'services/retail/index.html — shared retail POS engine, computer_shop category — MISSING: assembly, component compatibility, serial tracking, warranty, repair, device history'
+  },
+  {
+    id: 'mobile_shop',
+    name: { ar: 'إدارة محلات التليفونات', en: 'Mobile Shop Management' },
+    description: {
+      ar: 'إدارة مبيعات وصيانة الهواتف المحمولة والإكسسوارات.',
+      en: 'Mobile phone shop sales and service management.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=mobile_shop',
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, mobile_shop category — MISSING: IMEI, new/used status, warranty, repairs, returns, device history'
+  },
+  {
+    id: 'spare_parts',
+    name: { ar: 'إدارة محلات قطع الغيار والإكسسوارات', en: 'Spare Parts & Accessories' },
+    description: {
+      ar: 'إدارة قطع الغيار والإكسسوارات للسيارات والأجهزة.',
+      en: 'Spare parts and accessories management for vehicles and devices.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=spare_parts',
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, spare_parts category — MISSING: part numbers, compatibility, alternative parts, UoM, stock/returns'
+  },
+  {
+    id: 'electrical_shop',
+    name: { ar: 'إدارة محلات الكهرباء', en: 'Electrical Shop Management' },
+    description: {
+      ar: 'إدارة مستلزمات الكهرباء والمواد الكهربائية.',
+      en: 'Electrical supplies and materials management.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'retail.products.view',
+    destination: 'services/retail/index.html?category=electrical_shop',
+    state: STATE_PARTIAL,
+    source: 'services/retail/index.html — shared retail POS engine, electrical_shop category — MISSING: cable lengths, multiple UoM, partial quantities, wholesale/retail pricing, project quotations'
   },
   {
     id: 'car_rental',
     name: { ar: 'تأجير السيارات', en: 'Car Rental' },
     description: {
-      ar: 'تأجير السيارات (المحرك معطل افتراضيًا).',
-      en: 'Car rental (engine disabled by default).'
+      ar: 'إدارة تأجير السيارات والحجوزات والعملاء والعقود.',
+      en: 'Car rental: fleet, reservations, customers, contracts, and payments.'
     },
-    category: 'entertainment',
+    category: 'commercial',
     scope: SCOPE_TENANT,
-    permission: null,
-    destination: 'index.html#car-rental',
+    permission: 'car_rental.view',
+    destination: 'services/car-rental/index.html',
     state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:257-261 — permission-mapping incomplete (entertainment service, no canonical discovery permission)'
+    source: 'backend/controllers/carRental.controller.js + services/car-rental/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
+  },
+  {
+    id: 'tourism_business',
+    name: { ar: 'مكاتب السياحة ورجال الأعمال', en: 'Tourism & Business Offices' },
+    description: {
+      ar: 'إدارة الحجوزات والعملاء والعمليات لمكاتب السياحة والأعمال.',
+      en: 'Tourism and business office: bookings, customers, and operations.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'tourism.view',
+    destination: 'services/tourism/index.html',
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/tourism.controller.js + services/tourism/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
+  },
+  {
+    id: 'contracting_finishing',
+    name: { ar: 'المقاولات ومكاتب التشطيب', en: 'Contracting & Finishing Offices' },
+    description: {
+      ar: 'إدارة المشاريع والمقايسات والتكاليف والمشتريات والمراحل.',
+      en: 'Contracting and finishing: projects, BOQ, costs, purchases, phases.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'contracting.view',
+    destination: 'services/contracting/index.html',
+    state: STATE_PARTIAL,
+    source: 'backend/controllers/contracting.controller.js + services/contracting/index.html — OmniStore native implementation — MISSING: double-entry accounting, COGS, voucher idempotency, reversal entries, GL reconciliation'
+  },
+  {
+    id: 'playstation',
+    name: { ar: 'بلايستيشن', en: 'PlayStation Center' },
+    description: {
+      ar: 'الأجهزة، الجلسات، التسعير، والكاشير.',
+      en: 'Devices, sessions, pricing, and cashier.'
+    },
+    category: 'commercial',
+    scope: SCOPE_TENANT,
+    permission: 'playstation.manage',
+    destination: 'index.html#playstation',
+    state: STATE_READY,
+    source: 'services/modulePlatform/moduleRegistry.js:251-255 — permission playstation.manage verified in backend/permissions/registry.js line 69-71'
   },
   {
     id: 'education',
@@ -428,9 +513,65 @@ const TENANT_SERVICES = [
     category: 'education',
     scope: SCOPE_TENANT,
     permission: 'education.centers.view',
-    destination: 'index.html#education',
+    destination: 'education/gateway.html',
     state: STATE_PARTIAL,
-    source: 'services/modulePlatform/moduleRegistry.js:263-276'
+    source: 'services/modulePlatform/moduleRegistry.js:263-276 — destination corrected to education/gateway.html'
+  },
+  {
+    id: 'education_gateway',
+    name: { ar: 'البوابة التعليمية', en: 'Education Gateway' },
+    description: {
+      ar: 'بوابة الدخول إلى المراكز التعليمية وأماكن عمل المعلمين والطلاب.',
+      en: 'Entry point to education centers and teacher/student workspaces.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.centers.view',
+    destination: 'education/gateway.html',
+    state: STATE_PARTIAL,
+    source: 'education/gateway.html — unified education entry point'
+  },
+  {
+    id: 'center_owner_workspace',
+    name: { ar: 'مساحة مالك المركز التعليمي', en: 'Center Owner Workspace' },
+    description: {
+      ar: 'إدارة المراكز التعليمية، المعلمين، الطلاب، والدورات.',
+      en: 'Manage education centers, teachers, students, and courses.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.centers.view',
+    destination: 'education/center-owner-workspace.html',
+    state: STATE_PARTIAL,
+    source: 'education/center-owner-workspace.html — center owner workspace'
+  },
+  {
+    id: 'teacher_workspace',
+    name: { ar: 'مساحة المعلم', en: 'Teacher Workspace' },
+    description: {
+      ar: 'إدارة الفصول، الحضور، والتقييم للمعلمين.',
+      en: 'Manage classes, attendance, and grading for teachers.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.teachers.view',
+    destination: 'education/teacher-workspace.html',
+    state: STATE_PARTIAL,
+    source: 'education/teacher-workspace.html — teacher workspace'
+  },
+  {
+    id: 'student_workspace',
+    name: { ar: 'مساحة الطالب', en: 'Student Workspace' },
+    description: {
+      ar: 'عرض الدورات، الحضور، والدرجات للطلاب.',
+      en: 'View courses, attendance, and grades for students.'
+    },
+    category: 'education',
+    scope: SCOPE_TENANT,
+    permission: 'education.students.view',
+    destination: 'education/student-workspace.html',
+    state: STATE_PARTIAL,
+    source: 'education/student-workspace.html — student workspace'
   },
   {
     id: 'student_services',
@@ -687,12 +828,116 @@ const INTERNAL_SERVICES = [
   }
 ];
 
-// All services consolidated
+// Public (unauthenticated) discovery services — five independent destinations,
+// games/reels/store/marketplace are public; my-services requires auth.
+const PUBLIC_SERVICES = [
+  {
+    id: 'online-games',
+    title: 'Online Games',
+    description: 'Free open-source HTML5 games playable instantly in the browser.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/online-games/index.html',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-dice'
+  },
+  {
+    id: 'media-reels',
+    title: 'Media Reels',
+    description: 'Media content and reels sharing.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/media-reels.html',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-film'
+  },
+  {
+    id: 'store',
+    title: 'Store',
+    description: 'Storefront for browsing products and services.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/store.html',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-store'
+  },
+  {
+    id: 'marketplace',
+    title: 'Marketplace',
+    description: 'Visitor-facing marketplace for products and services.',
+    scope: SCOPE_PUBLIC,
+    status: STATE_READY,
+    url: '/marketplace/',
+    requiresAuth: false,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: 'fa-store'
+  }
+];
+
+// Explicit allowlist of customer-facing commercial services drawn from
+// TENANT_SERVICES metadata. Not every tenant service is a commercial offering
+// — internal tools, diagnostics, and developer capabilities are excluded.
+// Only services with a verified non-null permission and a READY or PARTIAL
+// state that represents a real business capability for end customers are
+// included. This list is curated manually and must be updated when new
+// customer-facing services are added to TENANT_SERVICES.
+const CUSTOMER_FACING_SERVICE_IDS = [
+  'dashboard',
+  'products',
+  'customers',
+  'suppliers',
+  'inventory',
+  'purchases',
+  'sales',
+  'repairs',
+  'treasury',
+  'hr',
+  'identity',
+  'governance',
+  'settings',
+  'education',
+  'education_gateway',
+  'center_owner_workspace',
+  'teacher_workspace',
+  'student_workspace',
+  'student_services',
+  'computer_shop',
+  'mobile_shop',
+  'spare_parts',
+  'electrical_shop',
+  'car_rental',
+  'tourism_business',
+  'contracting_finishing',
+  'playstation'
+];
+
+function isCustomerFacingServiceId(id) {
+  return CUSTOMER_FACING_SERVICE_IDS.indexOf(id) !== -1;
+}
+
+function getCustomerFacingServices() {
+  return TENANT_SERVICES.filter(s => isCustomerFacingServiceId(s.id)).slice();
+}
+
+// All services consolidated (tenant + master + internal only — public
+// services are handled separately in getAllActivities()/getActivity()).
 const ALL_SERVICES = [...TENANT_SERVICES, ...MASTER_SERVICES, ...INTERNAL_SERVICES];
 
-// Build lookup by id
+// Build lookup by id — includes public services for getActivity() resolution.
 const BY_ID = {};
 ALL_SERVICES.forEach(s => { BY_ID[s.id] = s; });
+PUBLIC_SERVICES.forEach(s => { BY_ID[s.id] = s; });
 
 function getServiceMetadata(id) {
   return BY_ID[id] || null;
@@ -712,6 +957,124 @@ function getMasterServices() {
 
 function getInternalServices() {
   return INTERNAL_SERVICES.slice();
+}
+
+function getPublicServices() {
+  return PUBLIC_SERVICES.slice();
+}
+
+// Transform main's service record into the PR-era activity shape expected by
+// acceptance tests: flat fields (title, description, status, url,
+// requiresAuth, requiresCompany, requiresBranch, icon) instead of nested
+// name/description objects and state/destination keys.
+function toActivityFormat(service) {
+  const status = service.state || service.status || STATE_NOT_VERIFIED;
+  // BACKEND_ONLY and NOT_VERIFIED services have no operational frontend URL.
+  const url = (status === STATE_BACKEND_ONLY || status === STATE_NOT_VERIFIED)
+    ? null
+    : (service.url || service.destination);
+  return {
+    id: service.id,
+    title: (service.name && service.name.en) || service.id,
+    description: (service.description && service.description.en) || '',
+    scope: service.scope,
+    status,
+    url,
+    requiresAuth: service.scope === SCOPE_TENANT || service.scope === SCOPE_MASTER,
+    requiresCompany: service.scope === SCOPE_TENANT,
+    requiresBranch: false,
+    permission: service.permission || null,
+    icon: ''
+  };
+}
+
+function getCatalogSummary() {
+  // Synthetic platform-control-center (not in main's metadata) counts as master.
+  const masterCount = MASTER_SERVICES.length + 1;
+  const byScope = {
+    public: PUBLIC_SERVICES.length,
+    tenant: TENANT_SERVICES.length,
+    master: masterCount,
+    internal: INTERNAL_SERVICES.length
+  };
+  const total = Object.values(byScope).reduce((a, b) => a + b, 0);
+  const byStatus = {};
+  ALL_SERVICES.forEach(s => {
+    const st = s.state || s.status || 'UNKNOWN';
+    byStatus[st] = (byStatus[st] || 0) + 1;
+  });
+  PUBLIC_SERVICES.forEach(s => {
+    const st = s.state || s.status || STATE_READY;
+    byStatus[st] = (byStatus[st] || 0) + 1;
+  });
+  // Synthetic platform-control-center is READY.
+  byStatus[STATE_READY] = (byStatus[STATE_READY] || 0) + 1;
+  const publicIds = PUBLIC_SERVICES.map(s => s.id);
+  const tenantIds = TENANT_SERVICES.map(s => s.id);
+  const masterIds = [...MASTER_SERVICES.map(s => s.id), 'platform-control-center'];
+  const internalIds = INTERNAL_SERVICES.map(s => s.id);
+  return {
+    total,
+    byScope,
+    byStatus,
+    publicIds,
+    tenantIds,
+    masterIds,
+    internalIds
+  };
+}
+
+function getActivitiesByScope(scope) {
+  let list;
+  switch (scope) {
+    case SCOPE_PUBLIC: list = PUBLIC_SERVICES.slice(); break;
+    case SCOPE_TENANT: list = TENANT_SERVICES.slice(); break;
+    case SCOPE_MASTER: list = MASTER_SERVICES.slice(); break;
+    case SCOPE_INTERNAL: list = INTERNAL_SERVICES.slice(); break;
+    default: return [];
+  }
+  return list.map(toActivityFormat);
+}
+
+function getAllActivities() {
+  const mainActivities = ALL_SERVICES.map(toActivityFormat);
+  const pcc = {
+    id: 'platform-control-center',
+    title: 'Platform Control Center',
+    description: 'Platform Control Center — administrative tasks and platform oversight.',
+    scope: SCOPE_MASTER,
+    status: STATE_READY,
+    url: 'index.html',
+    requiresAuth: true,
+    requiresCompany: false,
+    requiresBranch: false,
+    permission: null,
+    icon: ''
+  };
+  return [...mainActivities, ...PUBLIC_SERVICES, pcc];
+}
+
+function getActivity(id) {
+  const s = BY_ID[id];
+  if (s) return toActivityFormat(s);
+  // Synthetic platform-control-center (not in main's metadata).
+  if (id === 'platform-control-center') {
+    return {
+      id: 'platform-control-center',
+      title: 'Platform Control Center',
+      description: 'Platform Control Center — administrative tasks and platform oversight.',
+      scope: SCOPE_MASTER,
+      status: STATE_READY,
+      url: 'index.html',
+      requiresAuth: true,
+      requiresCompany: false,
+      requiresBranch: false,
+      permission: null,
+      icon: ''
+    };
+  }
+  const pub = PUBLIC_SERVICES.find(s => s.id === id);
+  return pub || null;
 }
 
 function counts() {
@@ -737,9 +1100,11 @@ module.exports = {
   SCOPE_TENANT,
   SCOPE_MASTER,
   SCOPE_INTERNAL,
+  SCOPE_PUBLIC,
   TENANT_SERVICES: Object.freeze(TENANT_SERVICES.map(s => Object.freeze(s))),
   MASTER_SERVICES: Object.freeze(MASTER_SERVICES.map(s => Object.freeze(s))),
   INTERNAL_SERVICES: Object.freeze(INTERNAL_SERVICES.map(s => Object.freeze(s))),
+  PUBLIC_SERVICES: Object.freeze(PUBLIC_SERVICES.map(s => Object.freeze(s))),
   ALL_SERVICES: Object.freeze(ALL_SERVICES.map(s => Object.freeze(s))),
   BY_ID: Object.freeze(BY_ID),
   getServiceMetadata,
@@ -747,6 +1112,12 @@ module.exports = {
   getTenantServices,
   getMasterServices,
   getInternalServices,
+  getPublicServices,
+  getCustomerFacingServices,
+  getCatalogSummary,
+  getActivitiesByScope,
+  getAllActivities,
+  getActivity,
   counts,
   statusCounts
 };

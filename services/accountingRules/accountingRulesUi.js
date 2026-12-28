@@ -25,7 +25,7 @@
     host.innerHTML = accountFields.map(([field, label]) => `
       <div class="form-group"><label>${esc(label)}</label>
         <select id="accountRuleAccount_${esc(field)}">
-          ${accounts.map(account => option(account.key, `${account.code} — ${account.nameAr}`, settings.defaultAccounts[field])).join('')}
+          ${accounts.map(account => option(account.key, `${account.code} — ${esc(account.nameAr)}`, settings.defaultAccounts[field])).join('')}
         </select>
       </div>`).join('');
   }
@@ -37,12 +37,12 @@
     const operationSelect = document.getElementById('accountRuleOperation');
     if (profileSelect) {
       const current = registry.resolveProfileId(typeof root.getCurrentBusinessType === 'function' ? root.getCurrentBusinessType() : 'computer_shop');
-      profileSelect.innerHTML = registry.listProfiles().map(profile => option(profile.id, `${profile.nameAr} — ${profile.id}`, current)).join('');
+      profileSelect.innerHTML = registry.listProfiles().map(profile => option(profile.id, `${esc(profile.nameAr)} — ${profile.id}`, current)).join('');
     }
     if (operationSelect) {
       operationSelect.innerHTML = root.OmniAccountingRuleTemplates.operationIds.map(id => {
         const template = root.OmniAccountingRuleTemplates.get(id);
-        return option(id, `${template.ruleName} — ${id}`, 'sale');
+        return option(id, `${esc(template.ruleName)} — ${id}`, 'sale');
       }).join('');
     }
     const currency = document.getElementById('accountRuleCurrency');

@@ -26,6 +26,7 @@ const RequestContext = require('../context/RequestContext');
 const TenantContext = require('../tenant/TenantContext');
 const CompanyService = require('../services/company.service');
 const tenantStore = require('./tenantStore');
+const { error: apiError } = require('../utils/apiResponse');
 
 function companyContext(req, res, next) {
   if (!config.multiCompanyLoginEnabled) {
@@ -47,6 +48,10 @@ function companyContext(req, res, next) {
   const company = CompanyService.getCompany(companyId);
   if (!company || company.active === false) {
     // Unknown or inactive company → ignore selection and continue (legacy).
+    // ENABLE_TENANT_STRICT (opt-in): reject the login instead.
+    if (config.tenantStrictEnabled) {
+      return apiError(res, 'Unknown or inactive company', 403, { code: 'TENANT_INACTIVE' });
+    }
     return next();
   }
 

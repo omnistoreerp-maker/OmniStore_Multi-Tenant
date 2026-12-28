@@ -3,6 +3,7 @@
 const storageAdapter = require('../repositories/storageAdapter');
 const logger = require('../utils/logger');
 const whatsappClient = require('./whatsappClient.service');
+const productRepository = require('../repositories').products;
 
 const STORE_KEY = 'onlineStore';
 
@@ -120,7 +121,7 @@ function getStoreConfigBySlug(storeSlug) {
   return configs.find(c => String(c.storeSlug || '') === slug && !!c.isActive) || null;
 }
 
-function createOnlineOrder(tenantContext, data) {
+async function createOnlineOrder(tenantContext, data) {
   const tid = _tenantId(tenantContext);
   if (!tid) throw new Error('Tenant context is required');
 
@@ -135,27 +136,46 @@ function createOnlineOrder(tenantContext, data) {
 
   if (!customerName) throw new Error('customerName is required');
   if (!customerPhone) throw new Error('customerPhone is required');
-  // Validation hardening: the old `!items.length === 0` guard never fired
-  // (always false), so an empty items array produced a zero-total order, and
-  // a null/non-object element crashed the reducer with a TypeError (500).
   if (!items.length) throw new Error('items must be a non-empty array');
+
+  // Load server-side product data for authoritative price/identity validation.
+  // Products are GLOBAL (no tenantId) in the existing inventory schema — see
+  // inventory.service.js. Cross-tenant product isolation at the product level
+  // cannot be enforced until products carry a tenantId field.
+  const productDb = await productRepository.readAsync();
+  const allProducts = Array.isArray(productDb.products) ? productDb.products : [];
+  const MAX_QTY = 100;
 
   const sanitizedItems = [];
   for (const item of items) {
     if (!item || typeof item !== 'object') throw new Error('each item must be an object');
     const itemCode = String(item.itemCode || item.id || '').trim();
     if (!itemCode) throw new Error('each item requires an itemCode');
-    const quantity = Math.max(1, parseInt(item.quantity, 10) || 1);
-    const rawPrice = typeof item.price === 'number' ? item.price : parseFloat(String(item.price).trim(), 10);
-    if (!Number.isFinite(rawPrice) || rawPrice < 0 || !/^[0-9]+(\.[0-9]+)?$/.test(String(item.price).trim())) {
-      throw new Error('item price must be a non-negative number');
+
+    // Resolve product against server-side data by id or sku.
+    const product = allProducts.find(p =>
+      String(p.id || '') === itemCode || String(p.sku || '') === itemCode
+    );
+    if (!product) throw new Error('Invalid product: ' + itemCode);
+
+    // Quantity: valid positive integer, bounded.
+    const rawQty = parseInt(item.quantity, 10);
+    if (!Number.isFinite(rawQty) || rawQty < 1 || rawQty > MAX_QTY) {
+      throw new Error('Invalid quantity for ' + itemCode);
     }
-    const price = rawPrice;
+    const quantity = rawQty;
+
+    // Price: server-authoritative. Client-supplied price is ignored.
+    const trustedPrice = typeof product.sellPrice === 'number' && Number.isFinite(product.sellPrice)
+      ? product.sellPrice
+      : 0;
+    if (trustedPrice < 0) throw new Error('Invalid product price for ' + itemCode);
+
     sanitizedItems.push({
-      itemCode,
-      title: String(item.title || item.name || 'Item').trim(),
+      itemCode: String(product.id || itemCode),
+      title: String(product.name || 'Item').trim(),
       quantity,
-      price: Math.round(price * 100) / 100
+      price: Math.round(trustedPrice * 100) / 100
     });
   }
 

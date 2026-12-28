@@ -52,10 +52,11 @@ describe('validateProductionConfig', () => {
     expect(fatal.length).toBeGreaterThan(0);
   });
 
-  test('production with authentication disabled warns loudly but is not fatal', () => {
+  test('production with authentication disabled is FATAL', () => {
     const { fatal, warnings } = validateProductionConfig(prod({ authRequired: false }));
-    expect(fatal).toEqual([]);
-    expect(warnings.some(m => /AUTH_REQUIRED/.test(m))).toBe(true);
+    expect(fatal.length).toBeGreaterThan(0);
+    expect(fatal.some(m => /AUTH_REQUIRED/.test(m))).toBe(true);
+    expect(warnings.some(m => /AUTH_REQUIRED/.test(m))).toBe(false);
   });
 
   test('production with open CORS warns loudly but is not fatal', () => {
@@ -66,8 +67,8 @@ describe('validateProductionConfig', () => {
 
   test('multiple unsafe settings accumulate distinct messages', () => {
     const { fatal, warnings } = validateProductionConfig(prod({ jwtSecret: 'dev-secret', authRequired: false, corsOrigins: '' }));
-    expect(fatal.length).toBe(1);
-    expect(warnings.length).toBe(2);
+    expect(fatal.length).toBe(2);
+    expect(warnings.length).toBe(1);
     expect([...fatal, ...warnings].some(m => /JWT_SECRET/.test(m))).toBe(true);
     expect([...fatal, ...warnings].some(m => /AUTH_REQUIRED/.test(m))).toBe(true);
     expect([...fatal, ...warnings].some(m => /CORS_ORIGINS/.test(m))).toBe(true);
@@ -165,14 +166,14 @@ describe('runProductionStartupGate', () => {
     expect(logs.error.length).toBeGreaterThan(0);
   });
 
-  test('warnings alone do not block startup (ok: true)', () => {
+  test('auth disabled blocks startup (ok: false, fatal)', () => {
     const { logger, logs } = makeLogger();
     const result = runProductionStartupGate(prod({ authRequired: false, corsOrigins: '' }), logger);
-    expect(result.ok).toBe(true);
-    expect(result.fatal).toEqual([]);
-    expect(result.warnings.length).toBe(2);
-    expect(logs.error).toEqual([]);
-    expect(logs.warn.length).toBe(2);
+    expect(result.ok).toBe(false);
+    expect(result.fatal.length).toBeGreaterThan(0);
+    expect(result.warnings.length).toBe(1);
+    expect(logs.error.length).toBeGreaterThan(0);
+    expect(logs.warn.length).toBe(1);
   });
 
   test('fatal and warning messages do not reveal secret values', () => {
@@ -206,13 +207,13 @@ describe('runProductionStartupGate', () => {
     expect(logs.error[1]).toMatch(/JWT_SECRET/);
   });
 
-  test('warning messages are logged exactly once per call', () => {
+  test('fatal and warning messages are logged exactly once per call', () => {
     const { logger, logs } = makeLogger();
     runProductionStartupGate(prod({ authRequired: false, corsOrigins: '' }), logger);
-    expect(logs.error).toEqual([]);
-    expect(logs.warn.length).toBe(2);
-    expect(logs.warn[0]).toMatch(/AUTH_REQUIRED/);
-    expect(logs.warn[1]).toMatch(/CORS_ORIGINS/);
+    expect(logs.error.length).toBeGreaterThan(0);
+    expect(logs.warn.length).toBe(1);
+    expect(logs.error.some(m => /AUTH_REQUIRED/.test(m))).toBe(true);
+    expect(logs.warn[0]).toMatch(/CORS_ORIGINS/);
   });
 
   test('valid configuration produces no fatal or warning logs', () => {
