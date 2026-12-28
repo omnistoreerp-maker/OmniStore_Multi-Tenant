@@ -1441,3 +1441,9 @@ html[data-omni-ui] .btn-primary:hover:not(:disabled) {
   background: #D99700 !important;
   border-color: #D99700 !important;
 }
+
+/* Phones, ERP app only: the awning stripe would cover page titles */
+@media (max-width: 768px) {
+  html[data-omni-page="index"]::before,
+  html[data-omni-ui]:not([data-omni-section])::before { display: none; }
+}
