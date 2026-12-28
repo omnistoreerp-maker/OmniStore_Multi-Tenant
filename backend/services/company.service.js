@@ -41,6 +41,31 @@ const CompanyService = {
 
   getActiveCompanies() {
     return _sortAlphabetical(this.listCompanies().filter(c => c && c.active !== false));
+  },
+
+  // Safe public DTO — only fields approved for public exposure.
+  // Never exposes contact phone, contact email, physical address, branches,
+  // provisioning metadata, private configuration, credentials, or raw internal
+  // records.
+  getPublicCompany(id) {
+    const c = this.getCompany(id);
+    if (!c) return null;
+    return {
+      id: String(c.id || ''),
+      code: String(c.code || ''),
+      name: String(c.name || ''),
+      active: c.active !== false
+    };
+  },
+
+  listPublicCompanies() {
+    return this.listCompanies()
+      .map(c => ({
+        id: String(c.id || ''),
+        code: String(c.code || ''),
+        name: String(c.name || ''),
+        active: c.active !== false
+      }));
   }
 };
 

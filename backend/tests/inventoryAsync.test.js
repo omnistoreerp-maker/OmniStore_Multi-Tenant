@@ -154,7 +154,10 @@ describe('3B.2-C — Products + Inventory async domain', () => {
 
     const stats = await get('/api/v1/inventory/stats', tokenA);
     expect(stats.statusCode).toBe(200);
-    expect(stats.body.data.count).toBeGreaterThanOrEqual(1);
+    // Phase 5: products is a GLOBAL store — not tenant-owned inventory stock.
+    // The API returns null KPI values so workspaces render the fallback '—'.
+    expect(stats.body.data.count).toBeNull();
+    expect(stats.body.data.scope).toBe('global-catalog');
   });
 
   // ===================== INVENTORY TRANSACTIONS (TENANT-SCOPED) =====================

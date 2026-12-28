@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" width="360" height="100" role="img" aria-labelledby="title">
+  <title id="title">OmniStore full-color light wordmark</title>
+  <svg x="0" y="4.15" width="91.7" height="91.7" viewBox="0 0 100 100"><g transform="translate(50 50) scale(1.2) translate(-50 -50)">
+  <path fill="#7C5CF0" fill-rule="evenodd" d="M30 36H70A14 14 0 0 1 84 50V74A14 14 0 0 1 70 88H30A14 14 0 0 1 16 74V50A14 14 0 0 1 30 36ZM32 62a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z"/>
+  <path fill="#7C5CF0" d="M30 38V32A20 20 0 0 1 70 32V38H61V32A11 11 0 0 0 39 32V38Z"/>
+  <circle cx="50" cy="62" r="7" fill="#22D3EE"/>
+</g></svg>
+  <text x="105.2" y="61.2" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-size="44" letter-spacing="-0.44" text-anchor="start"><tspan font-weight="800" fill="#0A0716">Omni</tspan><tspan font-weight="500" fill="#7C5CF0" dx="1.8">Store</tspan></text>
+</svg>

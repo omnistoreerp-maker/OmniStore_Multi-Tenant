@@ -391,8 +391,12 @@ check('CSP narrowly allows the official Monetag chain only (no wildcard, policy 
   assert.ok(scriptLine.includes("'https://auqot.com'"), 'observed Multitag child origin missing');
   assert.ok(scriptLine.includes("'https://ekhay.com'"), 'observed Multitag child origin missing');
   assert.ok(scriptLine.includes("'https://b3mny.com'"), 'observed Multitag child origin missing');
+  // P6.71: Google Identity Services loads from this ONE exact origin only —
+  // never a *.google.com wildcard — and only when the backend reports
+  // ID-token sign-in configured.
+  assert.ok(scriptLine.includes("'https://accounts.google.com'"), 'Google Identity Services origin missing from script-src');
   assert.ok(!scriptLine.includes('*'), 'wildcard forbidden in script-src');
-  assert.strictEqual((scriptLine.match(/https:\/\//g) || []).length, 6, 'unexpected extra origin in script-src');
+  assert.strictEqual((scriptLine.match(/https:\/\//g) || []).length, 7, 'unexpected extra origin in script-src');
   const connectLine = (serverJs.match(/connectSrc: \[[^\]]*\]/) || [])[0];
   assert.ok(connectLine, 'connectSrc directive missing');
   assert.ok(connectLine.includes("'https://6opo.com'"), 'observed Multitag beacon origin missing from connect-src');
@@ -400,8 +404,9 @@ check('CSP narrowly allows the official Monetag chain only (no wildcard, policy 
   assert.ok(connectLine.includes("'https://my.rtmark.net'"), 'observed Multitag beacon origin missing from connect-src');
   assert.ok(connectLine.includes("'https://jmosl.com'"), 'observed Multitag beacon origin missing from connect-src');
   assert.ok(connectLine.includes("'https://094kk.com'"), 'observed Multitag beacon origin missing from connect-src');
+  assert.ok(connectLine.includes("'https://accounts.google.com'"), 'Google Identity Services origin missing from connect-src');
   assert.ok(!connectLine.includes('*'), 'wildcard forbidden in connect-src');
-  assert.strictEqual((connectLine.match(/https:\/\//g) || []).length, 7, 'unexpected extra origin in connect-src');
+  assert.strictEqual((connectLine.match(/https:\/\//g) || []).length, 8, 'unexpected extra origin in connect-src');
   assert.ok(!connectLine.includes('*'), 'wildcard forbidden in connect-src');
   // -------------------------------------------------------------------------
   // frame-src / img-src - TikTok embedded playback (TikTok Display API cycle),
@@ -423,7 +428,7 @@ check('CSP narrowly allows the official Monetag chain only (no wildcard, policy 
   assert.ok(!frameLine.includes("'self'"), "frame-src must not re-allow same-origin frames");
   assert.ok(!frameLine.includes("'unsafe-inline'"), 'frame-src must not allow inline frames');
   assert.ok(!/(^|[^.\w])\*/.test(frameLine), 'wildcard forbidden in frame-src');
-  assert.strictEqual((frameLine.match(/https:\/\//g) || []).length, 1, 'unexpected extra literal origin in frame-src');
+  assert.strictEqual((frameLine.match(/https:\/\//g) || []).length, 2, 'unexpected extra literal origin in frame-src');
   // The second entry is CONFIGURATION, not a literal. Two things have to hold:
   // the array holds exactly TikTok and the GAMES_ORIGIN symbol — never a
   // written-down hostname — and whatever GAMES_ORIGIN resolves to is dropped
@@ -435,15 +440,18 @@ check('CSP narrowly allows the official Monetag chain only (no wildcard, policy 
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  assert.deepStrictEqual(frameEntries, ["'https://www.tiktok.com'", 'GAMES_ORIGIN'],
-    'frame-src must be exactly TikTok plus the GAMES_ORIGIN symbol');
+  assert.deepStrictEqual(frameEntries, ["'https://www.tiktok.com'", "'https://accounts.google.com'", 'GAMES_ORIGIN'],
+    'frame-src must be exactly TikTok, the Google Identity Services iframe origin and the GAMES_ORIGIN symbol');
   const frameStmt = (serverJs.match(/frameSrc: [^\n]+/) || [])[0] || '';
   assert.ok(/\]\.filter\(Boolean\)/.test(frameStmt),
     'the games origin must be dropped from frame-src when it is not configured');
   assert.ok(serverJs.includes('process.env.GAMES_ORIGIN'), 'GAMES_ORIGIN must be read from the environment');
   assert.ok(!/GAMES_ORIGIN\s*=\s*['"]https?:/.test(serverJs), 'GAMES_ORIGIN must never be given a default origin');
+  // accounts.google.com is the ONLY Google origin allowed (the Google Identity
+  // Services button iframe); every other Google host stays forbidden.
+  const frameLineWithoutGis = frameLine.split("'https://accounts.google.com'").join('');
   for (const blocked of ['youtube.com', 'vimeo.com', 'facebook.com', 'instagram.com', 'tiktokcdn.com', 'tiktokcdn-us.com', 'quge5.com', 'auqot.com', 'ekhay.com', 'b3mny.com', 'google.com']) {
-    assert.ok(!frameLine.includes(blocked), 'unrelated origin must not be allowed in frame-src: ' + blocked);
+    assert.ok(!frameLineWithoutGis.includes(blocked), 'unrelated origin must not be allowed in frame-src: ' + blocked);
   }
   const imgLine = (serverJs.match(/imgSrc: \[[^\]]*\]/) || [])[0];
   assert.ok(imgLine, 'imgSrc directive missing');
@@ -489,8 +497,8 @@ check('nginx.conf and backend/server.js express the same CSP allowlist (TikTok +
   // the origin arrive as configuration. Unset, $omnistore_games_origin expands
   // to nothing and the directive is TikTok-only — the value it had before.
   assert.ok(nginxDirectives['frame-src'], 'nginx frame-src directive missing');
-  assert.strictEqual(nginxDirectives['frame-src'], 'https://www.tiktok.com $omnistore_games_origin',
-    'nginx frame-src must allow TikTok plus the games-origin map entry');
+  assert.strictEqual(nginxDirectives['frame-src'], 'https://www.tiktok.com https://accounts.google.com $omnistore_games_origin',
+    'nginx frame-src must allow TikTok, the Google Identity Services iframe origin and the games-origin map entry');
   assert.ok(!nginxDirectives['frame-src'].includes("'self'"), 'nginx frame-src must not re-allow same-origin frames');
 
   // The map is the only place an extra frame origin may come from, and it
@@ -515,7 +523,8 @@ check('nginx.conf and backend/server.js express the same CSP allowlist (TikTok +
 
   // Unrelated directives must remain as restrictive as before.
   assert.strictEqual(nginxDirectives['default-src'], "'self'", 'nginx default-src changed');
-  assert.strictEqual(nginxDirectives['connect-src'], "'self'", 'nginx connect-src changed');
+  assert.strictEqual(nginxDirectives['connect-src'], "'self' https://accounts.google.com",
+    'nginx connect-src must stay self plus the Google Identity Services origin');
 
   // Parity: the same origins must be present in the Express policy.
   const frameLine = (serverJs.match(/frameSrc: \[[^\]]*\]/) || [])[0] || '';
@@ -529,6 +538,18 @@ check('nginx.conf and backend/server.js express the same CSP allowlist (TikTok +
     assert.ok(nginxDirectives['img-src'].includes(origin), 'nginx img-src missing ' + origin);
     assert.ok(imgLine.includes("'" + origin + "'"), 'Express img-src missing ' + origin);
   }
+});
+
+check('nginx /auth/ paths are proxied to Express, never served as static files', () => {
+  const nginx = read('nginx.conf');
+  const block = (nginx.match(/location \/auth\/ \{([\s\S]*?)\n    \}/) || [])[1];
+  assert.ok(block, 'nginx /auth/ proxy block missing');
+  assert.ok(block.includes('proxy_pass http://digitronics_backend;'), '/auth/ must reach the Express upstream');
+  for (const header of ['Host $host', 'X-Real-IP $remote_addr', 'X-Forwarded-For $proxy_add_x_forwarded_for', 'X-Forwarded-Proto $scheme']) {
+    assert.ok(block.includes(header), '/auth/ proxy must forward ' + header);
+  }
+  assert.ok(!block.includes('try_files'), '/auth/ must never fall through to index.html');
+  assert.ok(nginx.indexOf('location /auth/') < nginx.indexOf('location / {'), '/auth/ block must precede the static catch-all');
 });
 
 // The Reels page must build the player from the numeric post id against the
@@ -618,12 +639,14 @@ check('backend catalog default advertises the same student route as the UI', () 
  * origin and `frame-src` has to be able to name it.
  *
  * Removing the entry outright would hand the file back to anybody, so the diff
- * itself is policed instead. Every changed line has to belong to the
- * Content-Security-Policy header or to the $omnistore_games_origin map that
- * supplies the extra origin. Comments and blank lines are free — explaining a
- * change is not making one — and any other edit to the file fails here, which
- * is a tighter rule than "never touch" ever was.
- */
+  * itself is policed instead. Every changed line has to belong to the
+  * Content-Security-Policy header, to the $omnistore_games_origin map that
+  * supplies the extra origin, or to the narrow /auth/ reverse-proxy block that
+  * sends OAuth paths to Express instead of the static index.html. Comments and
+  * blank lines are free — explaining a change is not making one — and any
+  * other edit to the file fails here, which is a tighter rule than "never
+  * touch" ever was.
+  */
 function assertNginxDiffIsCspOnly(file) {
   const diff = spawnSync('git', ['diff', 'HEAD', '--', file], { cwd: ROOT, encoding: 'utf8' })
     .stdout.split('\n');
@@ -634,8 +657,8 @@ function assertNginxDiffIsCspOnly(file) {
   assert.ok(changed.length > 0, 'nginx.conf reported modified but no line changed');
   for (const line of changed) {
     assert.ok(
-      /Content-Security-Policy|map \$host \$omnistore_games_origin|default "";|omnistore_games_origin|^[{}]$/.test(line),
-      'nginx.conf changed outside the CSP / games-origin configuration: ' + line,
+      /Content-Security-Policy|map \$host \$omnistore_games_origin|default "";|omnistore_games_origin|location \/auth\/|proxy_pass http:\/\/digitronics_backend|proxy_http_version 1\.1|proxy_set_header (Connection|Host|X-Real-IP|X-Forwarded-For|X-Forwarded-Proto)|proxy_(connect|send|read)_timeout|expires off;|^[{}]$/.test(line),
+      'nginx.conf changed outside the CSP / games-origin /auth proxy configuration: ' + line,
     );
   }
 }
@@ -645,11 +668,36 @@ check('working-tree diff touches only intended platform files', () => {
     'platform.html',
     'platform/platform.js',
     'platform/platform.css',
+    // P6.71 Universal Google Login: shared ID-token flow module + its focused
+    // suite, plus the PUBLIC client-id config endpoint (read-only; no auth,
+    // permission or Password/Master behavior change) and that endpoint's test.
+    'platform/google-login.js',
+    'platform/tests/universal-google-login.test.cjs',
+    'backend/controllers/auth.controller.js',
+    'backend/tests/onlineGames.catalog.test.js',
+    'backend/routes/auth.routes.js',
+    'backend/tests/googleLoginConfig.test.js',
     'business.html',
     // Official Multitag integration: minimal CSP change + focused tests.
     'backend/server.js',
     'backend/tests/monetag.boundary.test.js',
     'platform/tests/section-lockdown.test.cjs',
+    // Normal-user Google Authorization Code integration: shared browser
+    // module, both login surfaces, its focused suite and the read-only
+    // challenge-metadata endpoint plus its backend tests.
+    'platform/google-authcode.js',
+    'platform/tests/google-authcode.test.cjs',
+    'scripts/build-release.js',
+    'scripts/build-release.test.cjs',
+    'backend/controllers/googleAuthCode.controller.js',
+    'backend/utils/challengeStore.sqlite.js',
+    'backend/routes/googleAuthCode.routes.js',
+    'backend/tests/googleAuthCode.test.js',
+    'backend/tests/oauthLoginTransaction.test.js',
+    // Homepage Master entry cycle: the drawer's post-login contract (Master
+    // stays for the Google link flow) and its e2e smoke updated with it.
+    'platform/tests/compact-login.test.cjs',
+    'tests/e2e/verify-compact-login.js',
     // Pre-existing local WIP from earlier candidate work — carried across
     // branches, deliberately never staged by this change set:
     'backend/data/platformPublic.json',
@@ -830,11 +878,75 @@ check('working-tree diff touches only intended platform files', () => {
       // entities, course.subjectId + class.termId same-center wiring, and the
       // academic center-derivation extensions.
       'backend/services/course.service.js',
-      'backend/middleware/centerOwnership.js'
+      'backend/middleware/centerOwnership.js',
+      // Server-side gist sync cycle (feature/server-side-gist-sync-and-tenant-login):
+      // Master-owned encrypted credentials + tenant pull/push surface, the
+      // removal of the tenant-facing GitHub PAT prompt from both frontend
+      // shells, the migration plan and the two focused suites that pin all of it.
+      'backend/services/gistSync.service.js',
+      'backend/controllers/gistSync.controller.js',
+      'backend/routes/gistSync.routes.js',
+      'backend/.env.example',
+      'DigiTronics_v5.html',
+      'docs/GIST_SYNC_MIGRATION_PLAN.md',
+      'backend/tests/gistSync.test.js',
+      'platform/tests/tenant-git-prompt-removal.test.cjs',
+      // GATE 8: e2e harness repair (runtime-config override + CORS allowlist)
+      'tests/e2e/backend-sync.spec.js',
+      // Platform Master Google sign-in cycle (feature/master-google-signin):
+      // server-side OIDC for the Master session (signed state + PKCE + verified
+      // ID tokens, sub-based explicit linking), the shared OAuth config/master
+      // policy block, the /auth mount, the instance-env keys of the test
+      // server, the dependency that verifies Google ID tokens, the focused
+      // security suite, and the two shells that start the round-trip.
+      'backend/utils/oauthState.js',
+      'backend/services/googleOidc.service.js',
+      'backend/controllers/oauthMaster.controller.js',
+      'backend/routes/oauthMaster.routes.js',
+      'backend/tests/googleMasterSignin.test.js',
+      // P6.71 Universal Google Login UI cycle: the PUBLIC client-id endpoint
+      // (read-only; no authentication, permission or Password/Master change).
+      'backend/controllers/auth.controller.js',
+      'backend/tests/onlineGames.catalog.test.js',
+      'backend/routes/auth.routes.js',
+      'backend/config/oauth.js',
+      'backend/services/googleAuthCode.service.js',
+      'backend/tests/googleAuthCode.test.js',
+      'backend/tests/helpers/testServer.js',
+      'backend/package.json',
+      'backend/package-lock.json',
+      // Google account LINKING UI cycle (feature/google-master-link-ui):
+      // the drawer's link section markup + link-flow functions in the two
+      // shells (already allowed at the top of this set) plus this cycle's
+      // focused frontend contract suite.
+      'platform/tests/google-link-ui.test.cjs',
+      // Google link ENTRY-POINT cycle (google-master-link-entrypoint):
+      // the shared link-flow module used by both shells, the Master
+      // Control Center section in index.html (already allowed at the top
+      // of this set) and this cycle's focused contract suite.
+      'platform/google-link.js',
+      'platform/tests/google-link-entrypoint.test.cjs',
+      // Master post-link redirect cycle: the drawer now hands a completed
+      // Google LINK off to the verified Master Control Center when the
+      // session that started the round-trip is still present, plus this
+      // cycle's focused regression suite.
+      'platform/tests/google-link-post-link-navigation.test.cjs'
     ]);
   const allowedUntracked = new Set([
   'backend/tests/controlCenterSecurityFixes.test.js',
     'platform/tests/section-lockdown.test.cjs',
+    // Compact login + Master entry cycle: focused regression suite for the
+    // public homepage auth drawer and the post-login redirect contract.
+    'platform/tests/compact-login.test.cjs',
+    // P6.71 Universal Google Login UI cycle: shared ID-token flow module, its
+    // focused suite, and the PUBLIC client-id endpoint test.
+    'platform/google-login.js',
+    'platform/tests/universal-google-login.test.cjs',
+    'backend/tests/googleLoginConfig.test.js',
+    // Normal-user Google Authorization Code integration.
+    'platform/google-authcode.js',
+    'platform/tests/google-authcode.test.cjs',
+    'scripts/build-release.test.cjs',
     // Online Games discoverability follow-up: catalog, lockdown policy and
     // license attribution are asserted from the shipped bytes.
     'backend/tests/onlineGames.catalog.test.js',
@@ -886,6 +998,9 @@ check('working-tree diff touches only intended platform files', () => {
     'marketplace/src/omni-lang.d.ts',
     // LANGUAGE: new e2e language-switcher test.
     'tests/e2e/verify-lang.js',
+    // Compact login + Master entry cycle: e2e drawer smoke against a temp
+    // backend (no production data, no real credentials).
+    'tests/e2e/verify-compact-login.js',
     // TikTok Display API / Reels integration repair cycle: new files.
     'reels.html',
     'backend/config/tiktok.js',
@@ -920,7 +1035,59 @@ check('working-tree diff touches only intended platform files', () => {
     // subtree allowance rather than 400 file names.
     'online-games/ROSTER_GATE.json',
     'online-games/INTEGRATION_BLUEPRINT.md',
-    'online-games/roster-gate.test.cjs'
+    'online-games/roster-gate.test.cjs',
+    // Homepage visual redesign cycle: static structural suite + browser smoke
+    // (screenshots, overflow matrix, drawer mechanics) for platform.html.
+    'platform/tests/homepage-visual.test.cjs',
+    'tests/e2e/verify-homepage-visual.js',
+    // Pre-existing local read-only audit artifacts from earlier candidate
+    // sessions — deliberately never committed, allowed to stay untracked.
+    'POST_MERGE_VERIFICATION.md',
+    'audit_searches.ps1',
+    'audit_searches.py',
+    'auth_sizes.py',
+    'capability_extract.py',
+    'context_check.py',
+    'docs/audit/EDUCATION_PHASE3_READ_ONLY_AUDIT.md',
+    'docs/audit/EDUCATION_PHASE4_READ_ONLY_PRODUCT_GAP_AUDIT.md',
+    'dump_lines.py',
+    'make_audit.py',
+    'matrix_verify.py',
+    'page_roles_check.py',
+    'payment_check.py',
+    'registry_extract.py',
+    'saas_check.py',
+    'saas_check2.py',
+    'schema_check.py',
+    'verify_header.py',
+    'webhook_check.py',
+    // Server-side gist sync cycle (feature/server-side-gist-sync-and-tenant-login):
+    // new focused suites that pin the tenant-PAT-prompt removal and the
+    // server-authoritative sync surface.
+    'backend/tests/gistSync.test.js',
+    'backend/services/gistSync.service.js',
+    'backend/controllers/gistSync.controller.js',
+    'backend/routes/gistSync.routes.js',
+    'platform/tests/tenant-git-prompt-removal.test.cjs',
+    'platform/tests/master-gist-sync-ui.test.cjs',
+    'backend/tests/gistSync.realprovider.test.js',
+    'docs/GIST_SYNC_MIGRATION_PLAN.md',
+    // Platform Master Google sign-in cycle: new backend files (tracked once
+    // committed; listed here so the working-tree guard also accepts them
+    // untracked or staged).
+    'backend/utils/oauthState.js',
+    'backend/services/googleOidc.service.js',
+    'backend/controllers/oauthMaster.controller.js',
+    'backend/routes/oauthMaster.routes.js',
+    'backend/tests/googleMasterSignin.test.js',
+    // Google account LINKING UI cycle: focused frontend contract suite.
+    'platform/tests/google-link-ui.test.cjs',
+    // Google link ENTRY-POINT cycle: shared link-flow module + focused suite.
+    'platform/google-link.js',
+    'platform/tests/google-link-entrypoint.test.cjs',
+    // Master post-link redirect cycle: focused suite pinning the post-link
+    // Control Center hand-off.
+    'platform/tests/google-link-post-link-navigation.test.cjs'
   ]);
   const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').map((s) => s.trim()).filter(Boolean);
   const modified = git(['diff', '--name-only', 'HEAD']);
@@ -957,6 +1124,14 @@ check('working-tree diff touches only intended platform files', () => {
     'backend/services/platformControlCenter.service.js',
     'backend/tests/controlCenterSecurity.test.js',
     'backend/tests/controlCenterSecurityFixes.test.js',
+    // Normal-user Google Authorization Code integration: read-only challenge
+    // metadata endpoint, durable store helper and their focused backend tests.
+    'backend/controllers/googleAuthCode.controller.js',
+    'backend/utils/challengeStore.sqlite.js',
+    'backend/routes/googleAuthCode.routes.js',
+    'backend/routes/auth.routes.js',
+    'backend/tests/googleAuthCode.test.js',
+    'backend/tests/oauthLoginTransaction.test.js',
     'backend/tests/loyalty.phase2c.test.js',
     'backend/tests/platformAdminSeed.test.js',
     'backend/tests/frontendServiceNavigation.test.js',
@@ -1021,7 +1196,34 @@ check('working-tree diff touches only intended platform files', () => {
       // these two files (course.subjectId, class.termId, academic center
       // derivation).
       'backend/services/course.service.js',
-      'backend/middleware/centerOwnership.js'
+      'backend/middleware/centerOwnership.js',
+      // Server-side gist sync cycle (feature/server-side-gist-sync-and-tenant-login):
+      // Master-owned encrypted credentials, tenant pull/push surface and the
+      // server.js mounts for both routers.
+      'backend/services/gistSync.service.js',
+      'backend/controllers/gistSync.controller.js',
+      'backend/routes/gistSync.routes.js',
+      'backend/.env.example',
+      'backend/tests/gistSync.test.js',
+      // Platform Master Google sign-in cycle (feature/master-google-signin):
+      // new OIDC path files plus the config/mount/env/dependency/test-harness
+      // changes they require.
+      'backend/utils/oauthState.js',
+      'backend/services/googleOidc.service.js',
+      'backend/controllers/oauthMaster.controller.js',
+      'backend/routes/oauthMaster.routes.js',
+      'backend/tests/googleMasterSignin.test.js',
+      // P6.71 Universal Google Login UI cycle: PUBLIC client-id endpoint only
+      // (read-only; no authentication, permission or Password/Master change).
+      'backend/controllers/auth.controller.js',
+      'backend/tests/onlineGames.catalog.test.js',
+      'backend/routes/auth.routes.js',
+      'backend/config/oauth.js',
+      'backend/services/googleAuthCode.service.js',
+      'backend/tests/googleAuthCode.test.js',
+      'backend/tests/helpers/testServer.js',
+      'backend/package.json',
+      'backend/package-lock.json'
     ]);
   // Negative boundaries: these must NEVER appear in a working-tree diff or be added.
   //

@@ -1,15 +1,18 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" data-omni-section="main">
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-omni-section="main" data-omni-ui>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <meta name="description" content="منصة واحدة موحدة للخدمات الرقمية والتجارية والترفيهية — OmniStore Platform.">
-  <meta name="theme-color" content="#070a12">
+  <meta name="theme-color" content="#11050E">
+  <link rel="icon" href="/icons/omnistore-icon-192.svg" type="image/svg+xml">
   <meta name="monetag" content="e1700efedc78f54b923023e572faa053">
   <script src="https://quge5.com/88/tag.min.js" data-zone="288239" async data-cfasync="false"></script>
   <title data-i18n="platform_name">OmniStore ERP — Platform Home</title>
   <link rel="stylesheet" href="platform/platform.css">
-  <link rel="stylesheet" href="platform/omni-design.css">
+  <link rel="stylesheet" href="platform/omni-unified.css">
+  <link rel="stylesheet" href="platform/omni-legacy-compat.css">
+  <link rel="stylesheet" href="platform/omni-legacy-compat.css">
   <script src="platform/omni-i18n.js"></script>
   <script src="platform/i18n/platform.dict.js"></script>
 </head>
@@ -24,7 +27,7 @@
     <header class="glass-header">
       <a class="brand" href="platform.html" aria-label="OmniStore Platform">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+          <img src="brand/logo/omnistore-logo-connected-o.svg" alt="OmniStore Connected O" width="40" height="40">
         </span>
         <span class="brand-text">
           <span class="brand-name">OmniStore<span class="brand-badge">Platform</span></span>
@@ -39,12 +42,14 @@
         <a class="glass-nav-link" href="student.html" data-i18n="nav_students">خدمات الطلاب</a>
         <a class="glass-nav-link" href="/education/index.html" data-i18n="nav_education">التعليم</a>
         <a class="glass-nav-link" href="online-games/index.html" data-i18n="nav_online_games">ألعاب أونلاين</a>
+        <a class="glass-nav-link" href="landing.html" data-i18n="nav_landing">الصفحة الموحدة</a>
         <span class="glass-nav-link is-soon" aria-disabled="true"><span data-i18n="nav_game">استضافة الألعاب</span><span class="nav-soon" data-i18n="nav_soon">قريباً</span></span>
         <a class="glass-nav-link" href="index.html" data-i18n="nav_app">Open Application</a>
       </nav>
 
       <div class="header-actions">
         <div id="lang-switch" data-omni-lang-slot></div>
+        <button type="button" id="platformLoginBtn" class="btn-secondary btn-login" data-i18n="nav_login">تسجيل الدخول</button>
       </div>
     </header>
   </div>
@@ -62,6 +67,14 @@
         <a class="btn-primary" href="/marketplace/" data-i18n="cta_market">استكشاف السوق</a>
         <a class="btn-secondary" href="business.html" data-i18n="cta_business">خدمات الأعمال</a>
         <a class="btn-secondary btn-ghost" href="index.html" data-i18n="cta">Open Application</a>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-orbit hero-orbit-1"></div>
+        <div class="hero-orbit hero-orbit-2"></div>
+        <div class="hero-orbit hero-orbit-3"></div>
+        <div class="hero-core">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+        </div>
       </div>
       <div class="hero-trust" aria-label="Platform highlights">
         <div class="trust-chip">
@@ -91,6 +104,65 @@
             <small data-i18n="trust_3_sub">وصول حسب الدور</small>
           </span>
         </div>
+      </div>
+    </section>
+
+    <section id="destinations" class="section destinations" aria-label="OmniStore Destinations">
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="destinations_label">وجهات OmniStore</h2>
+        <span class="section-kicker">Face the public experiences and My Services</span>
+      </div>
+      <div class="destinations-grid" aria-label="Five destination cards">
+        <a class="dest-card" href="/online-games/index.html" aria-label="Public Games — open games catalog">
+          <div class="dest-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4"/><path d="M8 10v4"/><path d="M15 13h.01"/><path d="M18 11h.01"/></svg>
+          </div>
+          <div class="dest-info">
+            <h3 class="dest-title" data-i18n="nav_online_games">ألعاب أونلاين</h3>
+            <p class="dest-desc" data-i18n="dest_games_desc">ألعاب مجانية تُلعب فوراً في المتصفح دون تسجيل دخول.</p>
+          </div>
+          <span class="dest-badge" data-i18n="status_active">متاح</span>
+        </a>
+        <a class="dest-card" href="/media-reels.html" aria-label="Public Reels — open reels media feed">
+          <div class="dest-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div class="dest-info">
+            <h3 class="dest-title" data-i18n="section_media_reels">الريلز</h3>
+            <p class="dest-desc" data-i18n="dest_reels_desc">gebStream محتوى الوسائط والريلز للمشاركة والمشاهدة العامة.</p>
+          </div>
+          <span class="dest-badge" data-i18n="status_active">متاح</span>
+        </a>
+        <a class="dest-card" href="store.html" aria-label="Store — open online storefront">
+          <div class="dest-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9"/><path d="M9 21v-6h6v6"/></svg>
+          </div>
+          <div class="dest-info">
+            <h3 class="dest-title" data-i18n="section_store">المتجر</h3>
+            <p class="dest-desc" data-i18n="dest_store_desc">متجر لعرض المنتجات والخدمات وتصفحها دون إلزام بالدخول.</p>
+          </div>
+          <span class="dest-badge" data-i18n="status_active">متاح</span>
+        </a>
+        <a class="dest-card" href="/marketplace/" aria-label="Marketplace — open public marketplace">
+          <div class="dest-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M21.9 14c1.1-1.4 1.7-3.2 1.5-4.9-.2-1.6-1-3-2.2-4-1.1-.9-2.4-1.3-4-1.4-2-.2-3.9.4-4.9 1.5"/></svg>
+          </div>
+          <div class="dest-info">
+            <h3 class="dest-title" data-i18n="nav_market">السوق</h3>
+            <p class="dest-desc" data-i18n="dest_market_desc">سوقzigfaceOpen للزوار لعرض وشراء المنتجات والخدمات.</p>
+          </div>
+          <span class="dest-badge" data-i18n="status_active">متاح</span>
+        </a>
+        <a class="dest-card dest-card-primary" href="services.html" aria-label="My Services — open authenticated workspace">
+          <div class="dest-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="dest-info">
+            <h3 class="dest-title" data-i18n="section_my_services">خدماتي</h3>
+            <p class="dest-desc" data-i18n="dest_my_services_desc">مدخل موحد لكل نشاط يحتاج تسجيل دخول أو بيانات أو شركة أو صلاحيات.</p>
+          </div>
+          <span class="dest-badge" data-i18n="status_active">متاح</span>
+        </a>
       </div>
     </section>
 
@@ -127,10 +199,8 @@
       </div>
     </section>
 
-    <section id="stats" class="section" aria-label="Platform Overview"></section>
     <section id="features" class="section" aria-label="Core Modules"></section>
     <section id="highlights" class="section" aria-label="Highlights"></section>
-    <section id="sections" class="section" aria-label="Platform Services"></section>
 
     <section id="cta" class="section cta">
       <h2 class="cta-title" data-i18n="cta_title">جاهز لبدء رحلتك مع OmniStore؟</h2>
@@ -146,7 +216,7 @@
       <div class="footer-inner">
         <div class="footer-brand">
           <span class="brand-mark brand-mark-sm" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+            <img src="brand/logo/omnistore-logo-connected-o.svg" alt="OmniStore" width="28" height="28">
           </span>
           <span>© 2026 OmniStore Platform — <span data-i18n="footer_rights">جميع الحقوق محفوظة</span> · v<span id="meta-version">1.0.0</span></span>
         </div>
@@ -176,7 +246,86 @@
     <a class="bottom-nav-link" href="index.html" data-i18n="nav_app_short">التطبيق</a>
   </nav>
 
-  <script src="platform/platform.js"></script>
+  <!-- Compact auth entry: a small side drawer, never a blocking screen. The
+       public page stays fully browsable without a session; the drawer opens
+       only on explicit user action and authenticates against the real
+       /api/v1/auth endpoints. No credentials are ever hardcoded here. -->
+  <div id="platformAuthOverlay" class="auth-drawer-overlay" hidden></div>
+  <aside id="platformAuthDrawer" class="auth-drawer" role="dialog" aria-modal="true"
+         aria-labelledby="platformAuthTitle" hidden>
+    <div class="auth-drawer-head">
+      <h2 id="platformAuthTitle" data-i18n="auth_title">تسجيل الدخول</h2>
+      <button type="button" id="platformAuthClose" class="auth-drawer-close" aria-label="إغلاق">✕</button>
+    </div>
+    <p class="auth-drawer-sub" data-i18n="auth_sub">ادخل بيانات حسابك للوصول إلى لوحاتك.</p>
+    <form id="platformAuthForm" novalidate>
+      <div class="auth-field">
+        <label for="platformAuthUser" data-i18n="auth_user">اسم المستخدم أو البريد الإلكتروني</label>
+        <input type="text" id="platformAuthUser" name="username" autocomplete="username" required>
+      </div>
+      <div class="auth-field">
+        <label for="platformAuthPass" data-i18n="auth_pass">كلمة المرور</label>
+        <div class="auth-pass-wrap">
+          <input type="password" id="platformAuthPass" name="password" autocomplete="current-password" required>
+          <button type="button" id="platformAuthShowPass" class="auth-pass-toggle" aria-label="إظهار أو إخفاء كلمة المرور">👁</button>
+        </div>
+      </div>
+      <div id="platformAuthMfa" hidden>
+        <div class="auth-field">
+          <label for="platformAuthMfaToken">رمز التحقق الثنائي</label>
+          <input type="text" id="platformAuthMfaToken" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+        </div>
+        <button type="button" id="platformAuthMfaSubmit" class="btn-primary" style="width:100%;margin-top:8px">تأكيد واستكمال الدخول</button>
+      </div>
+      <button type="submit" id="platformAuthSubmit" class="btn-primary" data-i18n="auth_submit">دخول</button>
+      <!-- Universal Google Login (existing LINKED accounts, Google ID token).
+           Filled only when the server reports that ID-token sign-in is
+           configured; the button itself is rendered by Google Identity
+           Services into #platformGoogleLoginButton. The MFA and tenant steps
+           appear only when the BACKEND asks for them. The Platform Master
+           button below stays a separate OIDC path. -->
+      <div id="platformGoogleLoginSection" hidden style="margin-top:10px">
+        <div class="auth-google-divider" data-i18n="auth_google_or">أو سجّل الدخول بحساب Google مرتبط</div>
+        <div id="platformGoogleLoginButton" class="auth-google-btn-host"></div>
+        <p id="platformGoogleBusy" class="auth-google-busy" hidden>⏳ …</p>
+        <div id="platformGoogleMfa" hidden style="margin-top:10px">
+          <div class="auth-field">
+            <label for="platformGoogleMfaCode" data-i18n="auth_google_mfa_label">رمز التحقق الثنائي</label>
+            <input type="text" id="platformGoogleMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+          </div>
+          <button type="button" id="platformGoogleMfaSubmit" class="btn-primary" style="width:100%;margin-top:8px" data-i18n="auth_google_mfa_submit">تأكيد واستكمال الدخول</button>
+        </div>
+        <div id="platformGoogleTenant" hidden style="margin-top:10px">
+          <p class="auth-google-hint" data-i18n="auth_google_tenant_hint">اختر الشركة التي تريد الدخول إليها:</p>
+          <div id="platformGoogleTenantList" class="auth-tenant-list"></div>
+        </div>
+      </div>
+      <button type="button" id="platformNormalGoogleSignIn" class="btn-secondary" style="width:100%;margin-top:8px" data-i18n="auth_google_normal_signin">🔵 الدخول عبر Google (حساب مرتبط)</button>
+      <button type="button" id="platformAuthGoogle" class="btn-secondary" style="width:100%;margin-top:8px">🔵 الدخول عبر Google (الماستر)</button>
+    </form>
+    <!-- Message region deliberately OUTSIDE the form: refreshAuthDrawer
+         hides the whole form whenever a session exists, and every
+         post-session outcome (link step-up errors, ?glink=1 success, the
+         post-login guidance) must stay visible in that state. -->
+    <p id="platformAuthError" class="auth-error" role="alert" hidden></p>
+    <div id="platformAuthGoogleLinkSection" hidden style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
+      <button type="button" id="platformAuthGoogleLink" class="btn-secondary" style="width:100%">🔗 ربط حساب Google بحساب الماستر</button>
+      <div id="platformAuthLinkStepUp" hidden style="margin-top:10px">
+        <div class="auth-field">
+          <label for="platformAuthLinkPass">كلمة المرور الحالية (تأكيد الربط)</label>
+          <input type="password" id="platformAuthLinkPass" autocomplete="current-password">
+        </div>
+        <button type="button" id="platformAuthLinkSubmit" class="btn-primary" style="width:100%;margin-top:8px">تأكيد الربط</button>
+        <button type="button" id="platformAuthLinkCancel" class="btn-secondary" style="width:100%;margin-top:6px">إلغاء</button>
+      </div>
+    </div>
+    <button type="button" id="platformAuthLogout" class="btn-secondary" data-i18n="auth_logout" hidden>تسجيل الخروج</button>
+  </aside>
+
+  <script src="platform/google-login.js?v=20261115"></script>
+  <script src="platform/google-link.js?v=20261014"></script>
+  <script src="platform/google-authcode.js?v=20261123"></script>
+  <script src="platform/platform.js?v=20261017"></script>
   <!--
     Monetag integration boundary - PUBLIC Platform Home only.
     Disabled by default: no third-party script loads until the owner sets
@@ -192,3 +341,4 @@
           defer></script>
 </body>
 </html>
+

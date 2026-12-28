@@ -36,6 +36,7 @@ async function getById(req, res) {
 async function create(req, res) {
   try {
     const result = await purchaseService.create(req.body, req.tenantContext);
+    if (result.error === 'Failed to persist invoice') return error(res, result.error, 500);
     if (result.error) return error(res, result.error, 400);
     success(res, result.invoice, 'Purchase invoice created', 201);
   } catch (err) {
@@ -48,6 +49,7 @@ async function update(req, res) {
   try {
     const result = await purchaseService.update(req.params.id, req.body, req.tenantContext);
     if (result.error === 'Invoice not found') return error(res, result.error, 404);
+    if (result.error === 'Failed to persist update') return error(res, result.error, 500);
     if (result.error) return error(res, result.error, 400);
     success(res, result.invoice, 'Purchase invoice updated');
   } catch (err) {

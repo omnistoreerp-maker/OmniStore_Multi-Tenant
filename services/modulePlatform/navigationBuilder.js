@@ -74,6 +74,7 @@
     item('schema-installer-preview', 'معاينة تثبيت المخطط', '📐', 'master_integrations', 'master'),
     item('rls-preview', 'معاينة RLS', '🛡️', 'master_integrations', 'master'),
     item('edge-function-setup-plan', 'خطة Edge Functions', '⚡', 'master_integrations', 'master'),
+    item('git-gist-sync', 'مزامنة Git/Gist', '🔄', 'master_integrations', 'master'),
     item('database-installer', 'Database Installer', '🗄️', 'master_database', 'master'),
     item('migration-progress', 'تقدم الترحيل', '⏳', 'master_database', 'master'),
     item('installation-report', 'تقرير التثبيت', '📄', 'master_database', 'master'),
@@ -264,7 +265,7 @@
       const catalogItems = catalog.filter(item => item.group === groupId && canShow(item.route) && scopeVisible(item));
       const combined = [...moduleRoutes, ...pluginItems, ...catalogItems];
       const routes = combined.filter((row, index, rows) => rows.findIndex(r => r.route === row.route) === index);
-      dropdown.innerHTML = `<div class="nav-dropdown-header">${meta.title}</div>` + routes.map(renderItem).join('');
+      dropdown.innerHTML = `<div class="nav-dropdown-header">${escapeHtml(meta.title)}</div>` + routes.map(renderItem).join('');
       if (dropdown.dataset) dropdown.dataset.navScope = meta.scope;
       const button = root.document.querySelector(`.nav-icon-btn[onclick*="'${groupId}'"]`);
       if (button) button.style.display = routes.length ? '' : 'none';

@@ -77,19 +77,18 @@ describe('GET /api/v1/companies-public', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.companyId).toBe('digi');
     expect(res.body.data.identity.displayName).toBe('DigiTronics');
-    expect(res.body.data).toHaveProperty('contact');
+    expect(res.body.data).not.toHaveProperty('contact');
     expect(res.body.data).toHaveProperty('products');
     expect(res.body.data).toHaveProperty('services');
     expect(res.body.data).toHaveProperty('offers');
     expect(res.body.data).toHaveProperty('media');
     expect(res.body.data).toHaveProperty('socialChannels');
+    expect(res.body.data).toHaveProperty('status');
   });
 
   test('2: GET section returns only that section', async () => {
     const res = await request(server).get('/api/v1/companies-public/digi/profile/contact');
-    expect(res.status).toBe(200);
-    expect(res.body.data).toHaveProperty('contact');
-    expect(res.body.data.contact.phone).toBe('+1234567890');
+    expect(res.status).toBe(404);
   });
 
   // ---------- 404 / error cases ----------
@@ -104,34 +103,34 @@ describe('GET /api/v1/companies-public', () => {
   });
 
   // ---------- method restrictions ----------
-  test('5: POST /digi/profile returns 404', async () => {
+  test('5: POST /digi/profile requires authentication', async () => {
     const res = await request(server).post('/api/v1/companies-public/digi/profile').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('6: PUT /digi/profile returns 404', async () => {
+  test('6: PUT /digi/profile requires authentication', async () => {
     const res = await request(server).put('/api/v1/companies-public/digi/profile').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('7: DELETE /digi/profile returns 404', async () => {
+  test('7: DELETE /digi/profile requires authentication', async () => {
     const res = await request(server).delete('/api/v1/companies-public/digi/profile');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('8: PATCH /digi/profile returns 404', async () => {
+  test('8: PATCH /digi/profile requires authentication', async () => {
     const res = await request(server).patch('/api/v1/companies-public/digi/profile').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('9: POST section returns 404', async () => {
+  test('9: POST section requires authentication', async () => {
     const res = await request(server).post('/api/v1/companies-public/digi/profile/contact').send({});
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
-  test('10: DELETE section returns 404', async () => {
+  test('10: DELETE section requires authentication', async () => {
     const res = await request(server).delete('/api/v1/companies-public/digi/profile/contact');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
   // ---------- no secret leakage ----------

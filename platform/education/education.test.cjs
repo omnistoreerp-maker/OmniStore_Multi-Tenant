@@ -64,7 +64,7 @@ const SERVER_JS = read('backend/server.js');
 
 const EDUCATION_ROUTE_FILES = [
   'educationPack', 'student', 'teacher', 'center', 'program', 'course',
-  'class', 'enrollment', 'assignment', 'attendance', 'scheduling', 'grading',
+  'class', 'enrollment', 'assignment', 'assignmentSubmission', 'attendance', 'scheduling', 'grading',
   'booking', 'rating', 'academicYear', 'term', 'subject', 'group'
 ].map((name) => ({
   name,
@@ -73,7 +73,7 @@ const EDUCATION_ROUTE_FILES = [
 
 const SERVICE_FILES = [
   'student', 'teacher', 'center', 'program', 'course', 'class',
-  'enrollment', 'assignment', 'attendance', 'scheduling', 'grading',
+  'enrollment', 'assignment', 'assignmentSubmission', 'attendance', 'scheduling', 'grading',
   'booking', 'rating', 'academicYear', 'term', 'subject', 'group'
 ].map((name) => ({
   name,
@@ -250,14 +250,41 @@ check('every asset the education page references exists in the repository', () =
   }
 });
 
-check('the production CSP is self-only for scripts, so the no-CDN rule is required', () => {
-  // nginx.conf is the production edge and permits only 'self' plus inline for
-  // scripts. backend/server.js additionally lists third-party script origins
-  // that Master-owned shipped surfaces still use, so the self-only guarantee
-  // this page depends on is nginx's, not the dev server's.
-  assert(NGINX.includes("script-src 'self' 'unsafe-inline'"), 'nginx script-src is not self-only');
-  assert(!/script-src[^;]*https?:/.test(NGINX), 'nginx script-src unexpectedly allows a remote origin');
+check('the production CSP allows the Google Identity Services origin and no other remote script', () => {
+  // nginx.conf is the production edge. It still permits only 'self' and inline
+  // scripts, plus exactly ONE remote script origin: https://accounts.google.com,
+  // which the Universal Google Login entry point needs for Google Identity
+  // Services. backend/server.js additionally lists the third-party Monetag /
+  // Multitag origins that Master-owned shipped surfaces still use, so the
+  // no-extra-CDN guarantee this page depends on is nginx's, not the dev server's.
+  const directive = (NGINX.match(/script-src ([^;"]*)/) || [])[1] || '';
+  const remoteOrigins = (line) => (line.match(/https?:\/\/[^ ;"']+/g) || []);
+  const disallowed = (line) => remoteOrigins(line).filter((o) => o !== 'https://accounts.google.com');
+  const sameList = (actual, expected, message) =>
+    assert(JSON.stringify(actual) === JSON.stringify(expected),
+      message + ' (expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual) + ')');
+
+  assert(directive.includes("'self'"), 'nginx script-src must still allow self');
+  assert(directive.includes("'unsafe-inline'"), 'nginx script-src must still allow inline');
+  assert(!directive.includes('*'), 'wildcard forbidden in nginx script-src');
+
+  // Negative proof: the rule really rejects anything that is not the GIS origin
+  // (a third-party CDN, another Google host, the same host over plain http).
+  sameList(disallowed("'self' 'unsafe-inline'"), [], 'the baseline must carry no remote origin');
+  sameList(disallowed("'self' https://cdn.example.com"), ['https://cdn.example.com'], 'a third-party CDN origin must be rejected');
+  sameList(disallowed("'self' https://www.google.com"), ['https://www.google.com'], 'no other Google host may be allowed');
+  sameList(disallowed("'self' http://accounts.google.com"), ['http://accounts.google.com'], 'the GIS origin must be https');
+  sameList(disallowed("'self' https://accounts.google.com.evil.test"), ['https://accounts.google.com.evil.test'], 'a look-alike host must be rejected');
+
+  // The real production edge: exactly one remote origin, and no more.
+  sameList(remoteOrigins(directive), ['https://accounts.google.com'],
+    'nginx script-src must allow exactly the Google Identity Services origin and no other remote origin');
+  sameList(disallowed(directive), [], 'nginx script-src unexpectedly allows a remote origin');
+
   assert(SERVER_JS.includes('scriptSrc:'), 'the server CSP block changed shape; re-check the no-CDN rule');
+  // The exemption above is a platform policy for the login widget only: the
+  // Education page itself must keep shipping no remote script.
+  assert(!/<script[^>]+src\s*=\s*["']https?:/i.test(PAGE), 'education page must not load a remote script');
 });
 
 check('education stylesheet introduces no remote import or font', () => {
@@ -346,7 +373,7 @@ check('the backend really mounts the Education routers this page depends on', ()
   for (const route of ['programRoutes', 'courseRoutes', 'classRoutes', 'enrollmentRoutes',
     'attendanceRoutes', 'schedulingRoutes', 'gradingRoutes', 'studentRoutes', 'teacherRoutes',
     'centerRoutes', 'educationPackRoutes', 'bookingRoutes', 'ratingRoutes',
-    'academicYearRoutes', 'termRoutes', 'subjectRoutes', 'groupRoutes']) {
+    'academicYearRoutes', 'termRoutes', 'subjectRoutes', 'groupRoutes', 'assignmentSubmissionRoutes']) {
     assert(SERVER_JS.includes('const ' + route + ' ='), 'the server does not import ' + route);
     assert(
       new RegExp("app\\.use\\('/api/v1/tenant/education',\\s*" + route + '\\)').test(SERVER_JS),
@@ -794,6 +821,7 @@ check('the page never derives a teacher or student identity from the access toke
 // ---------------------------------------------------------------------------
 check('the education page reaches no surface this device does not own', () => {
   const owned = ['platform/platform.css', 'platform/omni-design.css', 'platform/omni-i18n.js',
+    'platform/omni-unified.css', // shared presentation/design system stylesheet, not an Education API or surface
     'platform/education/education.css', 'platform/education/education.dict.js',
     'platform/education/education.js', 'manifest.json', 'icons/', '../business.html'];
   const re = /(?:src|href)\s*=\s*["']([^"':#]+)["']/gi;
@@ -886,7 +914,7 @@ check('the education stylesheet is direction-safe for the shared ar/en switcher'
   // platform/omni-i18n.js flips `dir` between ar and en at runtime, so the page
   // must mirror with logical properties and an explicit rtl drawer rule rather
   // than a single hard-coded side.
-  assert(CSS.includes('[dir="rtl"].edu-drawer'), 'the drawer has no RTL rule');
+  assert(CSS.includes('[dir="rtl"] .edu-drawer'), 'the drawer has no RTL rule');
   assert(CSS.includes('inset-inline-end: 0'), 'the drawer is positioned with a physical edge');
   assert(CSS.includes('text-align: start'), 'table cells must align with a logical edge');
   assert(!/text-align:\s*right/.test(CSS), 'a hard-coded right alignment survives');
@@ -953,7 +981,9 @@ check('stale responses from a previous page are dropped', () => {
   // slow response repaint a workspace the user has already left.
   // PHASE 2D adds one more student guard: the read-only assignments loader
   // paints only while the student workspace is still open.
-  assert(count(RUNTIME, "state.page !== 'teacher'") === 2, 'the teacher guard drifted');
+  // The teacher review card adds its own pair of guards around the assignment
+  // list and the submission list.
+  assert(count(RUNTIME, "state.page !== 'teacher'") === 6, 'the teacher guard drifted');
   assert(count(RUNTIME, "state.page !== 'student'") >= 3, 'the student guard drifted');
 });
 
@@ -1235,6 +1265,23 @@ check('pack settings expose exactly the three fields the pack accepts', () => {
   assert(view.includes("status.textContent = 'Saving…'"), 'the settings view has no saving state');
   assert(view.includes("status.textContent = 'Settings saved.'"), 'the settings view has no saved state');
   assert(view.includes("status.className = 'edu-pack-status is-error'"), 'the settings view has no error state');
+});
+
+check('the settings save control is associated through the form attribute, not a readonly property', () => {
+  const view = stripComments(RUNTIME.slice(
+    RUNTIME.indexOf('function paintPackSettings'),
+    RUNTIME.indexOf('// Workspaces.')
+  ));
+  // HTMLButtonElement.form is readonly: assigning to it throws a TypeError in
+  // strict mode, which aborts the renderer before the actions and submit
+  // handler exist. The form content attribute is the supported association for
+  // a submit button rendered outside its form.
+  assert(!/save\.form\s*=/.test(view), 'the settings view assigns to the readonly save.form property');
+  assert(view.includes("save.setAttribute('form', 'edu-pack-form')"),
+    'the settings save button is not associated with its form');
+  assert(view.includes("save.id = 'edu-pack-save'"), 'the settings save button has no stable id');
+  assert(view.includes("actions.appendChild(save)"), 'the settings save button is not added to the actions');
+  assert(view.includes("form.addEventListener('submit'"), 'the settings form has no submit handler');
 });
 
 check('CSV export writes a real, escaped, UTF-8 file from the rows on screen', () => {
@@ -1813,13 +1860,13 @@ check('the report surfaces add no backend surface and no new permission', () => 
 check('phase 2D: the student workspace reads only the existing server-scoped GET /assignments', () => {
   assert(RUNTIME.includes("api('GET', '/assignments')"),
     'the student workspace does not read the existing GET /assignments endpoint');
-  const scoped = RUNTIME.match(/\/assignments\?(studentId|tenantId|classId)=/g) || [];
-  assertEqual(scoped.length, 0,
-    'the student view sends a client scope to /assignments: ' + scoped.join(', '));
   const start = RUNTIME.indexOf('function renderStudentWorkspace');
   const end = RUNTIME.indexOf('function classOfEnrollment');
   assert(start >= 0 && end > start, 'the student workspace block could not be located');
   const block = RUNTIME.slice(start, end);
+  const scoped = block.match(/\/assignments\?(studentId|tenantId|classId)=/g) || [];
+  assertEqual(scoped.length, 0,
+    'the student view sends a client scope to /assignments: ' + scoped.join(', '));
   assert(block.includes("api('GET', '/assignments')"),
     'GET /assignments is not read from the student workspace');
   const routeSrc = read('backend/routes/assignment.routes.js');
@@ -1877,24 +1924,117 @@ check('phase 2D: student assignment strings exist in Arabic and English', () => 
   }
 });
 
-check('phase 2D: no new permission strings and no student write surface', () => {
+check('phase 2D: the student workspace adds only the submission write surface', () => {
   const start = RUNTIME.indexOf('function renderStudentWorkspace');
   const end = RUNTIME.indexOf('function classOfEnrollment');
   const block = stripComments(RUNTIME.slice(start, end));
-  for (const verb of ["api('POST'", "api('PUT'", "api('PATCH'", "api('DELETE'"]) {
-    assert(block.indexOf(verb) < 0, 'the student workspace writes to the backend: ' + verb);
+  for (const verb of ["api('POST'", "api('PATCH'", "api('DELETE'"]) {
+    assert(block.indexOf(verb) < 0, 'the student workspace writes outside the submission contract: ' + verb);
   }
+  const puts = block.match(/api\('PUT'/g) || [];
+  assertEqual(puts.length, 1, 'the student workspace must have exactly one write: PUT /assignments/:id/submission');
+  assert(block.includes("api('PUT', '/assignments/' + encodeURIComponent(assignmentId) + '/submission'"),
+    'the student submission does not use the committed PUT /assignments/:id/submission route');
+  assert(block.includes("api('GET', '/assignments/' + encodeURIComponent(assignmentId) + '/submissions')"),
+    'the submission UI does not read the committed submissions endpoint');
+  assert(!/api\('PUT'[^;]*\/grading/.test(block), 'the student workspace writes grades');
+  assert(!/api\('PUT'[^;]*encodeURIComponent\(studentId\)/.test(block),
+    'the student workspace sends a student id in the submission write');
   const registry = read('backend/permissions/registry.js');
-  assert(!/education\.assignments\./.test(RUNTIME + DICT + registry),
-    'a new assignment permission string appeared; assignments reuse education.classes.view/edit');
-  assert(!block.includes('/submissions') && !block.includes('/grading'),
-    'the student assignments view reaches for a write/upload/grading surface');
+  assert(!/education\.(assignments|submissions)\./.test(RUNTIME + DICT + registry),
+    'a new assignment/submission permission string appeared; submissions reuse education.grading.view/edit');
+  assert(!block.includes('/grading'),
+    'the student assignments view reaches for a grading surface');
+});
+
+check('phase I-A: student assignment details stay server-authorised and lock reviewed submissions', () => {
+  const block = RUNTIME.slice(RUNTIME.indexOf('function renderStudentWorkspace'),
+    RUNTIME.indexOf('function classOfEnrollment'));
+  // Opening a row must reuse the committed detail endpoint, so the server
+  // re-checks class ownership instead of trusting the list payload.
+  assert(block.includes("api('GET', '/assignments/' + encodeURIComponent(assignmentId))"),
+    'the details view does not call the committed assignment detail endpoint');
+  for (const verb of ["api('POST'", "api('PATCH'", "api('DELETE'"]) {
+    assert(block.indexOf(verb) < 0, 'the student details view writes outside the submission contract: ' + verb);
+  }
+  const puts = block.match(/api\('PUT'/g) || [];
+  assertEqual(puts.length, 1, 'the student details view must expose only the submission write');
+  assert(block.includes("api('PUT', '/assignments/' + encodeURIComponent(assignmentId) + '/submission'"),
+    'the submission is not saved through the committed assignment route');
+  // Modal semantics, explicit close and focus restoration.
+  assert(block.includes("overlay.id = 'edu-assignment-detail-overlay'"),
+    'the assignment detail dialog is missing');
+  assert(block.includes("overlay.setAttribute('aria-modal', 'true')"),
+    'the assignment detail dialog is not modal');
+  assert(block.includes("overlay.setAttribute('aria-hidden', 'true')"),
+    'the assignment detail dialog does not start hidden');
+  assert(block.includes('previous.focus()'),
+    'closing the details does not return focus to the trigger');
+  // The row exposes an explicit open control, and status is never defaulted.
+  assert(block.includes("viewBtn.setAttribute('data-edu-assignment-id'"),
+    'assignment rows expose no explicit open control');
+  assert(block.includes('data-edu-assignment-status'),
+    'the assignment status is not exposed for archived/unknown states');
+  // Detail values, including the description, are written as TEXT.
+  assert(block.includes('valueEl.textContent'),
+    'assignment detail values are not rendered as text');
+  assert(!/description[^\n]*innerHTML/i.test(block),
+    'the assignment description is rendered as HTML');
+  // The labels the dialog uses already exist in the dictionary.
+  for (const text of ['View', 'Status', 'Close', 'Description', 'Your submission',
+    'Submission', 'Grade', 'Feedback']) {
+    assert(DICT.includes('"' + text + '"'), 'the dictionary has no entry for: ' + text);
+  }
+  // The submission surface is real, bounded and immutable after review.
+  assert(block.includes('function renderAssignmentSubmissionBlock'),
+    'the assignment submission renderer is missing');
+  assert(block.includes("inner.id = 'edu-assignment-submission'"),
+    'the submission container is missing');
+  assert(block.includes("area.id = 'edu-assignment-submission-content'") &&
+    block.includes('area.maxLength = 5000'), 'the submission textarea is missing or unbounded');
+  assert(block.includes("row.status === 'reviewed'"),
+    'a reviewed submission is not treated as read-only');
+  assert(block.includes('This submission has been reviewed and can no longer be edited.'),
+    'the reviewed-lock explanation is missing');
+  assert(block.includes("api('GET', '/assignments/' + encodeURIComponent(assignmentId) + '/submissions')"),
+    'the detail dialog does not load the submission through the committed endpoint');
+  assert(!block.includes("studentId:") && !block.includes('tenantId:'),
+    'the submission write sends a client-owned identity field');
 });
 
 check('phase 2D: assignment management for teacher/center keeps the class-owned contract', () => {
   assert(RUNTIME.includes("path: '/assignments'"), 'the assignment management path drifted');
   assert(RUNTIME.includes("refField('classId', 'Class', 'classes', true, true)"),
     'the class-owned assignment parent drifted');
+});
+
+check('teacher assignment review uses the committed submission routes and grading permission', () => {
+  const block = RUNTIME.slice(RUNTIME.indexOf('function renderTeacherSubmissions'),
+    RUNTIME.indexOf('function renderTeacherWorkspace'));
+  assert(block.length > 0, 'the teacher submissions UI is missing');
+  for (const id of ['edu-teacher-submissions', 'edu-teacher-sub-class',
+    'edu-teacher-sub-assignment', 'edu-teacher-sub-rows']) {
+    assert(block.includes(id), 'the teacher submission control is missing: ' + id);
+  }
+  assert(block.includes("api('GET', '/assignments?classId=' + encodeURIComponent(sub.classId))"),
+    'the teacher review does not scope assignments to the selected own class');
+  assert(block.includes("api('GET', '/assignments/' + encodeURIComponent(assignmentId) + '/submissions')"),
+    'the teacher review does not read the committed submissions endpoint');
+  assert(block.includes("api('PATCH', '/assignments/' + encodeURIComponent(sub.assignmentId) +"),
+    'the teacher review does not use the committed review endpoint');
+  assert(block.includes("'/submissions/' + encodeURIComponent(String(row.id || '')) + '/review'"),
+    'the review path is not the committed nested submission path');
+  assert(block.includes("var value = String(grade.value || '').trim()") &&
+    block.includes("if (!value)"), 'the review does not require a grade');
+  assert(block.includes('feedback'), 'the review does not send feedback');
+  const routeSrc = read('backend/routes/assignmentSubmission.routes.js');
+  assert(routeSrc.includes("router.get('/assignments/:id/submissions', requirePermissionOrSelf('education.grading.view')"),
+    'the submissions read no longer accepts a linked student reading their own row');
+  assert(routeSrc.includes("router.put('/assignments/:id/submission', requireLinkedStudent"),
+    'the student submission route lost its linked-student gate');
+  assert(routeSrc.includes("router.patch('/assignments/:id/submissions/:submissionId/review', requirePermission('education.grading.edit')"),
+    'the teacher review route lost its grading edit gate');
+  assert(SERVER_JS.includes('assignmentSubmissionRoutes'), 'the server does not mount the submission router');
 });
 // The P3-P7 workspaces are only real if the router lets a user onto them and
 // if the endpoint a data card reads actually exists. Both regressed once
@@ -1990,7 +2130,7 @@ check('education CSS avoids direction-breaking layout (no float/left/right)', ()
 });
 
 check('education CSS has RTL drawer handling and uses logical offsets', () => {
-  assert(CSS.includes('[dir="rtl"].edu-drawer'), 'the RTL drawer rule is missing');
+  assert(CSS.includes('[dir="rtl"] .edu-drawer'), 'the RTL drawer rule is missing');
   assert(CSS.includes('transform: translateX(-100%)'), 'the RTL drawer translate is missing');
   assert(CSS.includes('inset-inline'), 'the page does not use logical positioning');
 });

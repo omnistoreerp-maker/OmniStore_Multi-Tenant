@@ -16,7 +16,7 @@ const logger = require('../utils/logger');
 
 function listCompanies(_req, res) {
   try {
-    const companies = CompanyService.listCompanies();
+    const companies = CompanyService.listPublicCompanies();
     return success(res, { companies, enabled: config.multiCompanyLoginEnabled }, 'Companies retrieved');
   } catch (err) {
     return error(res, 'Failed to retrieve companies', 500);
@@ -25,7 +25,12 @@ function listCompanies(_req, res) {
 
 function getActive(_req, res) {
   try {
-    const active = CompanyService.getActiveCompanies();
+    const active = CompanyService.getActiveCompanies().map(c => ({
+      id: String(c.id || ''),
+      code: String(c.code || ''),
+      name: String(c.name || ''),
+      active: c.active !== false
+    }));
     return success(res, { companies: active, enabled: config.multiCompanyLoginEnabled }, 'Active companies retrieved');
   } catch (err) {
     return error(res, 'Failed to retrieve active companies', 500);
@@ -34,7 +39,7 @@ function getActive(_req, res) {
 
 function getById(req, res) {
   try {
-    const company = CompanyService.getCompany(req.params.id);
+    const company = CompanyService.getPublicCompany(req.params.id);
     if (!company) return error(res, 'Company not found', 404);
     return success(res, { company, enabled: config.multiCompanyLoginEnabled }, 'Company retrieved');
   } catch (err) {

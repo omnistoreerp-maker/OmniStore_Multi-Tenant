@@ -5,6 +5,8 @@
 // actual authorization engine (never mocks).
 
 const request = require('supertest');
+const fs = require('fs');
+const path = require('path');
 const { startServer } = require('./helpers/testServer');
 const { makeTempDataDir, seed, readStore } = require('./helpers/testData');
 const { createUser, login, authHeader } = require('./helpers/authHelper');
@@ -113,7 +115,29 @@ describe('PUT /api/v1/users/:id/permissions — escalation defenses', () => {
   });
 
   test('unknown role gains no permission-gate bypass', async () => {
-    await createUser(server.app, { username: 'superrole', password: 'Role#1234', fullName: 'Super Role', role: 'SuperAdmin', extra: { tenantIds: ['t1'] } });
+    // Seed superrole user directly in the store: the ERP role allowlist now
+    // blocks non-ERP roles at the service layer (users.service.js create()),
+    // so unknown roles cannot be created through the normal user creation
+    // path. This test's purpose is to verify that an unknown role gets no
+    // privilege bypass — seed directly to preserve that authorization test.
+    const bcrypt = require('bcryptjs');
+    const userStore = readStore(dataDir, 'users');
+    const hash = bcrypt.hashSync('Role#1234', 10);
+    const stamp = new Date().toISOString();
+    userStore.users.push({
+      id: 'superrole-id',
+      username: 'superrole',
+      password: hash,
+      fullName: 'Super Role',
+      role: 'SuperAdmin',
+      tenantIds: ['t1'],
+      tenantRoles: { t1: 'SuperAdmin' },
+      createdAt: stamp,
+      updatedAt: stamp,
+      tokenVersion: 0
+    });
+    fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify(userStore, null, 2), 'utf-8');
+
     const target = await createUser(server.app, { username: 'esc_super_target', password: 'Target#123', fullName: 'Esc Super Target', role: 'Cashier', extra: { tenantIds: ['t1'] } });
     const token = await getToken(server.app, 'superrole', 't1');
     const res = await request(server.app).put('/api/v1/users/' + target.id + '/permissions').set(authHeader(token)).send({ overrides: { 'sales.view': true } });

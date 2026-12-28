@@ -20,11 +20,16 @@ All configuration is via environment variables (dotenv). See `.env.example` for 
 full documented list. Key points:
 
 - `JWT_SECRET` — **must be set in production** (boot warning otherwise).
-- `AUTH_REQUIRED` — default `false` keeps every route open (legacy behavior).
-  Set `true` to require a Bearer token on all business routes and the
-  Owner/Admin/Manager role for non-GET requests.
-- `CORS_ORIGINS` — empty means open CORS (legacy default); set a comma-separated
-  allowlist to restrict.
+- `AUTH_REQUIRED` — `false` keeps every route open (legacy behavior) and is only
+  allowed when `NODE_ENV` is `development` or `test`; any other value of
+  `NODE_ENV` refuses to start unless it is `true`. Set `true` to require a
+  Bearer token on all business routes and the Owner/Admin/Manager role for
+  non-GET requests.
+- `ENABLE_TENANT_STRICT` — opt-in. Rejects (403) tokens and logins bound to an
+  unknown or inactive company instead of continuing without a tenant.
+- `CORS_ORIGINS` — comma-separated allowlist. Empty with `AUTH_REQUIRED=true`
+  blocks all cross-origin requests (same-origin only); empty in development
+  allows localhost origins.
 - `.env` is gitignored; never commit secrets.
 
 ## API Overview

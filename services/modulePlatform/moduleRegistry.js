@@ -250,9 +250,9 @@
     }),
     playstation: module({
       id: 'playstation', name: 'PlayStation', icon: '🎮', route: 'playstation',
-      permissions: ['manageSettings'],
+      permissions: ['playstation.manage'],
       navigation: [nav('playstation', 'PlayStation', '🎮', 'entertainment')],
-      defaultSettings: { engineEnabled: false }
+      defaultSettings: { engineEnabled: true }
     }),
     car_rental: module({
       id: 'car_rental', name: 'Car Rental', icon: '🚗', route: 'car-rental',

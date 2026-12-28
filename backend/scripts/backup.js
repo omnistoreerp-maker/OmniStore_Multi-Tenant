@@ -1,11 +1,28 @@
-// Backup backend/data into a timestamped directory with a SHA-256
-// manifest for integrity verification.
+// Backup backend/data (JSON stores + SQLite token/challenge stores) into a
+// timestamped directory with a SHA-256 manifest for integrity verification.
+//
+// Guarantees live in scripts/lib/backupRestore.js. This wrapper only parses
+// arguments, narrows JSON store permissions on POSIX, and maps a thrown error
+// to a non-zero exit code.
+//
 // Usage:
 //   node scripts/backup.js [--dir <dataDir>] [--out <backupsRoot>]
 // Defaults: --dir ../data (backend/data), --out ../backups (backend/backups)
-const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
+const fs = require('fs');
+const { runBackup } = require('./lib/backupRestore');
+
+const isPosix = process.platform !== 'win32';
+
+// Narrow every JSON store in the backup to 0640 so a freshly created artifact
+// is never left world-readable. Applied only to files this run produced.
+function _narrowJsonModes(backupDir, manifest) {
+  if (!isPosix) return;
+  for (const name of Object.keys(manifest.files)) {
+    if (!name.endsWith('.json')) continue;
+    try { fs.chmodSync(path.join(backupDir, name), 0o640); } catch (_) {}
+  }
+}
 
 function parseArgs(argv) {
   const args = { dir: path.join(__dirname, '..', 'data'), out: path.join(__dirname, '..', 'backups') };
@@ -18,42 +35,19 @@ function parseArgs(argv) {
   return args;
 }
 
-function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
-
-function stamp() {
-  // UTC, filesystem-safe: 2026-08-03T12-34-56Z
-  return new Date().toISOString().replace(/:/g, '-').replace(/\..*$/, 'Z');
-}
-
-function main() {
+async function main() {
   const { dir, out } = parseArgs(process.argv);
-  if (!fs.existsSync(dir)) {
-    console.error('Data directory not found: ' + dir);
-    process.exit(1);
+  const result = await runBackup({ dir, out });
+  const names = Object.keys(result.manifest.files);
+  _narrowJsonModes(result.dest, result.manifest);
+  console.log('Backup created: ' + result.dest);
+  console.log('Files: ' + names.length + ' (' + names.join(', ') + ')');
+  if (result.manifest.skipped.length) {
+    console.log('Skipped: ' + result.manifest.skipped.map((s) => s.name + ' (' + s.reason + ')').join(', '));
   }
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
-  if (files.length === 0) {
-    console.error('No .json store files in ' + dir);
-    process.exit(1);
-  }
-
-  const dest = path.join(out, 'backup-' + stamp());
-  fs.mkdirSync(dest, { recursive: true });
-
-  const manifest = { created: new Date().toISOString(), source: dir, files: {} };
-  for (const f of files) {
-    const src = path.join(dir, f);
-    // Validate JSON before copying — never back up a corrupt store blindly.
-    JSON.parse(fs.readFileSync(src, 'utf8'));
-    fs.copyFileSync(src, path.join(dest, f));
-    manifest.files[f] = { bytes: fs.statSync(src).size, sha256: sha256(src) };
-  }
-  fs.writeFileSync(path.join(dest, 'manifest.json'), JSON.stringify(manifest, null, 2));
-
-  console.log('Backup created: ' + dest);
-  console.log('Files: ' + files.length + ' (' + files.join(', ') + ')');
 }
 
-main();
+main().catch((err) => {
+  console.error('Backup failed: ' + err.message);
+  process.exit(1);
+});

@@ -23,6 +23,16 @@ const config = require('../config');
 // (company.service.js uses storageAdapter directly, not a repository).
 const GLOBAL_STORES = new Set(['products', 'apiKeys', 'errors', 'jobs', 'webhooks']);
 
+// ENABLE_TENANT_HIDE_LEGACY only applies to these tenant BUSINESS-DATA stores
+// (the ones scripts/assign-legacy-tenant.js is meant to migrate). Identity and
+// platform stores such as `users` and `auditLog` carry no `tenantId` by design
+// (users use `tenantIds` membership); hiding their unstamped records would make
+// every company login fail with "Invalid username or password".
+const LEGACY_HIDE_STORES = new Set([
+  'customers', 'suppliers', 'sales', 'purchases', 'inventoryTransactions',
+  'treasury', 'employees', 'partners', 'vouchers'
+]);
+
 class BaseRepository {
   constructor(storeName, tenantAccessor) {
     this.storeName = storeName;
@@ -190,7 +200,8 @@ class BaseRepository {
     if (this._isGlobalStore()) return false;
     const salesIsolation = config.tenantSalesIsolationEnabled && this.storeName === 'sales';
     const purchasesIsolation = config.tenantPurchasesIsolationEnabled && this.storeName === 'purchases';
-    return (config.tenantEntityIsolationEnabled || salesIsolation || purchasesIsolation) && this.hasTenant();
+    const suppliersIsolation = config.tenantSuppliersIsolationEnabled && this.storeName === 'suppliers';
+    return (config.tenantEntityIsolationEnabled || salesIsolation || purchasesIsolation || suppliersIsolation) && this.hasTenant();
   }
 
   // Visibility rule for a single record under the current tenant. Legacy
@@ -198,7 +209,11 @@ class BaseRepository {
   // hidden.
   _isVisibleToTenant(record, tenantId) {
     if (record == null || typeof record !== 'object') return true;
-    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') return true;
+    if (record.tenantId === undefined || record.tenantId === null || record.tenantId === '') {
+      // Legacy (unstamped) record: visible to everyone unless the opt-in
+      // ENABLE_TENANT_HIDE_LEGACY flag is on (after scripts/assign-legacy-tenant.js).
+      return !(config.tenantHideLegacyEnabled && LEGACY_HIDE_STORES.has(this.storeName));
+    }
     return String(record.tenantId) === tenantId;
   }
 

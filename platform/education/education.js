@@ -139,6 +139,10 @@
     return now.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (d.length < 2 ? '0' + d : d);
   }
 
+  function utcToday() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
   // Plain text for a cell that has no value. Used by the CSV writer, which must
   // never emit markup and must never invent a dash where the record has nothing.
   function str(value) {
@@ -359,7 +363,8 @@
     programs: '/programs',
     courses: '/courses',
     classes: '/classes',
-    enrollments: '/enrollments'
+    enrollments: '/enrollments',
+    academicYears: '/academic-years'
   };
 
   var REF = {};
@@ -485,8 +490,8 @@
       columns: [
         { label: 'Code', cell: function (r) { return code(r.studentCode); } },
         { label: 'Name', cell: function (r) { return text(refName('students', r)); } },
-        { label: 'Phone', cell: function (r) { return text(r.phone); } },
-        { label: 'Email', cell: function (r) { return text(r.email); } },
+        { label: 'Phone', cell: function (r) { return ltr(r.phone); } },
+        { label: 'Email', cell: function (r) { return ltr(r.email); } },
         { label: 'Status', cell: function (r) { return pill(r.status); } }
       ],
       export: csvExport('education-students', [
@@ -575,7 +580,7 @@
         { label: 'Code', cell: function (r) { return code(r.centerCode); } },
         { label: 'Name', cell: function (r) { return text(refName('centers', r)); } },
         { label: 'Timezone', cell: function (r) { return code(r.timezone); } },
-        { label: 'Phone', cell: function (r) { return text(r.phone); } },
+        { label: 'Phone', cell: function (r) { return ltr(r.phone); } },
         { label: 'Status', cell: function (r) { return pill(r.status); } }
       ],
       export: csvExport('education-centers', [
@@ -1496,8 +1501,8 @@
 
   function paintReport(host, spec, rows) {
     host.textContent = '';
-    host.appendChild(el('p', 'edu-card-sub',
-      rows.length + (rows.length === 1 ? ' record' : ' records') + ' in this tenant.'));
+    host.appendChild(countSub(rows.length,
+      rows.length === 1 ? 'record in this tenant.' : 'records in this tenant.'));
 
     if (!rows.length) {
       host.appendChild(stateBlock('empty', 'No records match the current filters.'));
@@ -1567,6 +1572,15 @@
     var raw = String(value === undefined || value === null ? '' : value).trim();
     if (raw === '') return '&mdash;';
     return '<span class="edu-mono">' + esc(raw) + '</span>';
+  }
+
+  // Values that are always left-to-right by nature — a phone number, an email
+  // address — are pinned LTR so an RTL page does not mirror (reorder) their
+  // digits and symbols into an unreadable string.
+  function ltr(value) {
+    var raw = String(value === undefined || value === null ? '' : value).trim();
+    if (raw === '') return '&mdash;';
+    return '<span dir="ltr">' + esc(raw) + '</span>';
   }
 
   function pill(value) {
@@ -1663,6 +1677,7 @@
 
     syncNav(page);
     closeDrawer();
+    closeAssignmentDetails();
 
     if (page === 'dashboard') renderDashboard(body);
     else if (page === 'center') renderCenterWorkspace(body);
@@ -1678,9 +1693,9 @@
 
   function pageLabel(page) {
     if (page === 'dashboard') return 'Education dashboard';
-    if (page === 'center') return 'Center workspace';
-    if (page === 'teacher') return 'Teacher workspace';
-    if (page === 'student') return 'Student workspace';
+    if (page === 'center') return 'Center Workspace';
+    if (page === 'teacher') return 'Teacher Workspace';
+    if (page === 'student') return 'Student Workspace';
     if (page === 'roster') return 'Class roster';
     if (page === 'register') return 'Class register';
     if (page === 'calendar') return 'Schedule calendar';
@@ -1731,6 +1746,16 @@
       btn.addEventListener('click', retry);
       node.appendChild(btn);
     }
+    return node;
+  }
+
+  // A count followed by a translated phrase. The number is its own text node so
+  // the shared i18n runtime, which translates whole text nodes by their English
+  // source, can still match the phrase that follows it.
+  function countSub(count, phrase) {
+    var node = el('p', 'edu-card-sub');
+    node.appendChild(el('span', null, String(count)));
+    node.appendChild(document.createTextNode(' ' + phrase));
     return node;
   }
 
@@ -1941,8 +1966,8 @@
     host.textContent = '';
 
     host.appendChild(el('h2', null, esc(spec.title)));
-    host.appendChild(el('p', 'edu-card-sub',
-      rows.length + (rows.length === 1 ? ' record' : ' records') + ' in this tenant.'));
+    host.appendChild(countSub(rows.length,
+      rows.length === 1 ? 'record in this tenant.' : 'records in this tenant.'));
 
     if (!rows.length) {
       host.appendChild(stateBlock('empty', 'No records match the current filters.',
@@ -2325,8 +2350,11 @@
 
     var head = el('div', 'edu-section-head');
     head.appendChild(el('h2', 'edu-section-title', 'Roster'));
-    head.appendChild(el('span', 'edu-card-sub',
-      rows.length + (rows.length === 1 ? ' enrolled student' : ' enrolled students') + ' in this class.'));
+    var rosterCount = el('span', 'edu-card-sub');
+    rosterCount.appendChild(el('span', null, String(rows.length)));
+    rosterCount.appendChild(document.createTextNode(' ' +
+      (rows.length === 1 ? 'enrolled student in this class.' : 'enrolled students in this class.')));
+    head.appendChild(rosterCount);
     host.appendChild(head);
 
     if (!rows.length) {
@@ -2761,7 +2789,8 @@
       'range. There is no recurring timetable here: an empty day is empty because nothing ' +
       'was scheduled, not because a template is missing.'));
 
-    var modes = el('div', 'edu-seg', el('span', 'edu-seg-label', 'View'));
+    var modes = el('div', 'edu-seg');
+    modes.appendChild(el('span', 'edu-seg-label', 'View'));
     CALENDAR_MODES.forEach(function (mode) {
       var btn = el('button', 'edu-btn edu-btn-outline edu-btn-sm' +
         (state.calendarMode === mode.key ? ' is-active' : ''),
@@ -2993,7 +3022,7 @@
     var actions = el('div', 'edu-actions');
     var save = el('button', 'edu-btn edu-btn-primary', '<span>Save settings</span>');
     save.type = 'submit';
-    save.form = 'edu-pack-form';
+    save.setAttribute('form', 'edu-pack-form');
     save.id = 'edu-pack-save';
     actions.appendChild(save);
     var refresh = el('button', 'edu-btn edu-btn-outline', icon('refresh') + '<span>Refresh</span>');
@@ -3070,7 +3099,7 @@
   // ---------------------------------------------------------------------
 
   function renderCenterWorkspace(body) {
-    body.appendChild(el('h2', 'edu-section-title', 'Center workspace'));
+    body.appendChild(el('h2', 'edu-section-title', 'Center Workspace'));
 
     if (!state.portalCenterPromise) {
       state.portalCenterPromise = api('GET', '/centers/me').then(function (center) {
@@ -3114,8 +3143,8 @@
     profile.appendChild(el('h3', null, 'Profile'));
     var rows = [
       ['Name', center.name || ''],
-      ['Display name', center.displayName || ''],
-      ['Center code', center.centerCode || ''],
+      ['Display Name', center.displayName || ''],
+      ['Center Code', center.centerCode || ''],
       ['Status', center.status || ''],
       ['Email', center.email || ''],
       ['Timezone', center.timezone || '']
@@ -3126,15 +3155,13 @@
       var dt = document.createElement('dt');
       dt.textContent = pair[0];
       var dd = document.createElement('dd');
-      dd.textContent = pair[1] || '—';
       if (pair[0] === 'Status') {
-        dd.appendChild(pill(pair[1]));
-        dd.textContent = '';
-        var span = document.createElement('span');
-        span.textContent = pair[1] || '';
-        dd.className = '';
-        dd.appendChild(pill(pair[1]));
-        dd.appendChild(document.createTextNode(' ' + (pair[1] || '')));
+        dd.innerHTML = pill(pair[1]) + (pair[1] ? ' ' + esc(pair[1]) : '');
+      } else if (pair[0] === 'Email') {
+        dd.textContent = pair[1] || '—';
+        dd.setAttribute('dir', 'ltr');
+      } else {
+        dd.textContent = pair[1] || '—';
       }
       dl.appendChild(dt);
       dl.appendChild(dd);
@@ -3413,7 +3440,7 @@
   // no endpoint, no permission and no client-side authorization:
   //
   //   attendance -> POST /attendance/bulk  {attendanceDate, entries:[...]}
-  //   grading    -> POST /grading          {enrollmentId, grade}
+  //   grading    -> POST /grading          {enrollmentId, gradingDate, grade}
   //
   // Both contracts are the committed ones (see backend/routes/attendance.routes.js,
   // grading.routes.js and their services' WRITABLE_FIELDS). Nothing here
@@ -3488,11 +3515,13 @@
     if (!rows.length) {
       host.appendChild(stateBlock('empty',
         'No student is enrolled in your classes yet. Enrollments are created from the Center workspace.'));
+      host.appendChild(renderTeacherSubmissions(classes));
       return;
     }
 
     host.appendChild(renderTeacherAttendance(classes, rows));
     host.appendChild(renderTeacherGrading(classes, rows));
+    host.appendChild(renderTeacherSubmissions(classes));
   }
 
   // ATTENDANCE. One save for the whole class, through the same bulk contract
@@ -3510,7 +3539,7 @@
 
     var classControl = labelledControl('select', 'edu-teacher-att-class', 'Class', 'edu-select');
     classes.forEach(function (klass) {
-      var opt = el('option', null, esc(refLabel('classes', klass) + (klass.classCode ? ' ' + klass.classCode : '')));
+      var opt = el('option', null, esc(refName('classes', klass) + (klass.classCode ? ' (' + klass.classCode + ')' : '')));
       opt.value = String(klass.id);
       classControl.node.appendChild(opt);
     });
@@ -3681,7 +3710,7 @@
 
     var classControl = labelledControl('select', 'edu-teacher-grade-class', 'Class', 'edu-select');
     classes.forEach(function (klass) {
-      var opt = el('option', null, esc(refLabel('classes', klass) + (klass.classCode ? ' ' + klass.classCode : '')));
+      var opt = el('option', null, esc(refName('classes', klass) + (klass.classCode ? ' (' + klass.classCode + ')' : '')));
       opt.value = String(klass.id);
       classControl.node.appendChild(opt);
     });
@@ -3745,7 +3774,7 @@
             return;
           }
           saveOne.disabled = true;
-          api('POST', '/grading', { enrollmentId: String(row.id), grade: value })
+          api('POST', '/grading', { enrollmentId: String(row.id), gradingDate: utcToday(), grade: value })
             .then(function () {
               saveOne.disabled = false;
               reportWriteSuccess('Grade saved.');
@@ -3773,11 +3802,220 @@
     paint();
     return card;
   }
+
+  function renderTeacherSubmissions(classes) {
+    var card = el('div', 'edu-card');
+    card.id = 'edu-teacher-submissions';
+    card.appendChild(el('h3', null, 'Student submissions'));
+    card.appendChild(el('p', 'edu-card-sub',
+      'Read a student submission and record its descriptive grade and feedback. ' +
+      'Submissions are scoped to your own classes.'));
+
+    var picker = el('div', 'edu-filters');
+    card.appendChild(picker);
+
+    var classControl = labelledControl('select', 'edu-teacher-sub-class', 'Class', 'edu-select');
+    classes.forEach(function (klass) {
+      var opt = el('option', null, esc(refName('classes', klass) + (klass.classCode ? ' (' + klass.classCode + ')' : '')));
+      opt.value = String(klass.id);
+      classControl.node.appendChild(opt);
+    });
+    picker.appendChild(classControl.wrap);
+
+    var assignmentControl = labelledControl('select', 'edu-teacher-sub-assignment', 'Assignment', 'edu-select');
+    picker.appendChild(assignmentControl.wrap);
+
+    var listHost = el('div', null);
+    listHost.id = 'edu-teacher-sub-rows';
+    card.appendChild(listHost);
+
+    var sub = { classId: classes[0] ? String(classes[0].id) : '', assignmentId: '', token: 0 };
+
+    function studentName(id) {
+      var students = REF.students || [];
+      for (var i = 0; i < students.length; i++) {
+        if (String(students[i].id || '') === String(id || '')) return refName('students', students[i]);
+      }
+      return String(id || '');
+    }
+
+    function paintSubmissions(rows) {
+      listHost.textContent = '';
+      var list = Array.isArray(rows) ? rows : [];
+      if (!list.length) {
+        listHost.appendChild(stateBlock('empty', 'No submissions for this assignment yet.'));
+        return;
+      }
+      var wrap = el('div', 'edu-table-wrap');
+      var table = el('table', 'edu-table');
+      table.innerHTML = '<thead><tr><th scope="col">Student</th><th scope="col">Status</th>' +
+        '<th scope="col">Submission</th><th scope="col">Grade</th><th scope="col">Feedback</th>' +
+        '<th scope="col"><span class="edu-sr-only">Actions</span></th></tr></thead>';
+      var tbody = document.createElement('tbody');
+      list.forEach(function (row) {
+        var tr = document.createElement('tr');
+
+        var who = document.createElement('td');
+        who.textContent = studentName(row.studentId);
+        tr.appendChild(who);
+
+        var status = document.createElement('td');
+        status.appendChild(submissionStatusPill(row.status));
+        tr.appendChild(status);
+
+        var content = document.createElement('td');
+        content.className = 'edu-submission-content';
+        content.textContent = row.content ? String(row.content) : '\u2014';
+        tr.appendChild(content);
+
+        var gradeCell = document.createElement('td');
+        var gradeId = 'edu-teacher-sub-grade-' + String(row.id || '');
+        var gradeLabel = el('label', 'edu-sr-only', 'Grade');
+        gradeLabel.setAttribute('for', gradeId);
+        var grade = el('input', 'edu-input');
+        grade.id = gradeId;
+        grade.type = 'text';
+        grade.maxLength = 160;
+        grade.dir = 'ltr';
+        grade.placeholder = 'Grade';
+        grade.value = row.grade ? String(row.grade) : '';
+        gradeCell.appendChild(gradeLabel);
+        gradeCell.appendChild(grade);
+        tr.appendChild(gradeCell);
+
+        var feedbackCell = document.createElement('td');
+        var feedbackId = 'edu-teacher-sub-feedback-' + String(row.id || '');
+        var feedbackLabel = el('label', 'edu-sr-only', 'Feedback');
+        feedbackLabel.setAttribute('for', feedbackId);
+        var feedback = document.createElement('textarea');
+        feedback.className = 'edu-input';
+        feedback.id = feedbackId;
+        feedback.rows = 3;
+        feedback.maxLength = 2000;
+        feedback.placeholder = 'Feedback';
+        feedback.value = row.feedback ? String(row.feedback) : '';
+        feedbackCell.appendChild(feedbackLabel);
+        feedbackCell.appendChild(feedback);
+        tr.appendChild(feedbackCell);
+
+        var actionCell = document.createElement('td');
+        actionCell.className = 'edu-cell-actions';
+        var save = el('button', 'edu-btn edu-btn-outline edu-btn-sm',
+          row.status === 'reviewed' ? '<span>Update review</span>' : '<span>Save review</span>');
+        save.type = 'button';
+        save.setAttribute('data-edu-submission-id', String(row.id || ''));
+        save.setAttribute('aria-label', 'Save the review for this submission');
+        save.addEventListener('click', function () {
+          var value = String(grade.value || '').trim();
+          if (!value) {
+            toast('Enter a grade before saving.', true);
+            grade.focus();
+            return;
+          }
+          save.disabled = true;
+          api('PATCH', '/assignments/' + encodeURIComponent(sub.assignmentId) +
+            '/submissions/' + encodeURIComponent(String(row.id || '')) + '/review', {
+              grade: value,
+              feedback: String(feedback.value || '').trim()
+            }).then(function () {
+              reportWriteSuccess('Review saved.');
+              loadSubmissions();
+            }, function (err) {
+              save.disabled = false;
+              reportWriteFailure(err, 'The review could not be saved.');
+            });
+        });
+        actionCell.appendChild(save);
+        tr.appendChild(actionCell);
+
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      listHost.appendChild(wrap);
+    }
+
+    function loadSubmissions() {
+      var token = ++sub.token;
+      var assignmentId = sub.assignmentId;
+      if (!assignmentId) {
+        listHost.textContent = '';
+        listHost.appendChild(stateBlock('empty', 'Choose an assignment to see its submissions.'));
+        return;
+      }
+      listHost.textContent = '';
+      listHost.appendChild(loadingBlock());
+      api('GET', '/assignments/' + encodeURIComponent(assignmentId) + '/submissions')
+        .then(function (rows) {
+          if (token !== sub.token || state.page !== 'teacher') return;
+          paintSubmissions(rows);
+        }).catch(function (err) {
+          if (token !== sub.token || state.page !== 'teacher') return;
+          listHost.textContent = '';
+          listHost.appendChild(banner('error', explain(err), loadSubmissions));
+        });
+    }
+
+    function paintAssignmentOptions(assignments) {
+      assignmentControl.node.textContent = '';
+      var list = Array.isArray(assignments) ? assignments : [];
+      if (!list.length) {
+        sub.assignmentId = '';
+        var empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = 'No assignments for this class.';
+        assignmentControl.node.appendChild(empty);
+        listHost.textContent = '';
+        listHost.appendChild(stateBlock('empty', 'No assignments for this class yet.'));
+        return;
+      }
+      list.forEach(function (assignment) {
+        var opt = document.createElement('option');
+        opt.value = String(assignment.id || '');
+        opt.textContent = String(assignment.title || assignment.id || '');
+        assignmentControl.node.appendChild(opt);
+      });
+      sub.assignmentId = String(list[0].id || '');
+      assignmentControl.node.value = sub.assignmentId;
+      loadSubmissions();
+    }
+
+    function loadAssignments() {
+      var token = ++sub.token;
+      sub.assignmentId = '';
+      assignmentControl.node.textContent = '';
+      listHost.textContent = '';
+      listHost.appendChild(loadingBlock());
+      api('GET', '/assignments?classId=' + encodeURIComponent(sub.classId))
+        .then(function (assignments) {
+          if (token !== sub.token || state.page !== 'teacher') return;
+          paintAssignmentOptions(assignments);
+        }).catch(function (err) {
+          if (token !== sub.token || state.page !== 'teacher') return;
+          listHost.textContent = '';
+          listHost.appendChild(banner('error', explain(err), loadAssignments));
+        });
+    }
+
+    classControl.node.value = sub.classId;
+    classControl.node.addEventListener('change', function () {
+      sub.classId = classControl.node.value;
+      loadAssignments();
+    });
+    assignmentControl.node.addEventListener('change', function () {
+      sub.assignmentId = assignmentControl.node.value;
+      loadSubmissions();
+    });
+
+    loadAssignments();
+    return card;
+  }
+
   // The linked teacher is resolved once through GET /teachers/me: a real
   // backend record, or null when no teacher is linked to this account. The
   // request is cached for the session so every visit shows the same answer.
   function renderTeacherWorkspace(body) {
-    body.appendChild(el('h2', 'edu-section-title', 'Teacher workspace'));
+    body.appendChild(el('h2', 'edu-section-title', 'Teacher Workspace'));
 
     if (!state.portalTeacherPromise) {
       state.portalTeacherPromise = api('GET', '/teachers/me').then(function (actor) {
@@ -3865,16 +4103,25 @@
     host.textContent = '';
     host.appendChild(loadingBlock());
 
-    Promise.all([
+    var classes = [];
+    var enrollments = [];
+    var linked = !!(state.portalTeacher && state.portalTeacher.id &&
+      String(state.portalTeacher.id) === String(teacherId));
+    var requests = [
       api('GET', '/classes?teacherId=' + encodeURIComponent(teacherId)),
       api('GET', '/enrollments'),
       loadRef('courses')
-    ]).then(function (results) {
-      var classes = Array.isArray(results[0]) ? results[0] : [];
-      var enrollments = Array.isArray(results[1]) ? results[1] : [];
+    ];
+    if (linked) {
+      requests.push(loadRef('students').catch(function () { return []; }));
+    }
+
+    Promise.all(requests).then(function (results) {
+      classes = Array.isArray(results[0]) ? results[0] : [];
+      enrollments = Array.isArray(results[1]) ? results[1] : [];
       host.textContent = '';
       host.appendChild(el('h2', null, 'Classes'));
-      host.appendChild(el('p', 'edu-card-sub', classes.length + ' class(es) assigned to this teacher.'));
+      host.appendChild(countSub(classes.length, 'class(es) assigned to this teacher.'));
       if (!classes.length) {
         host.appendChild(stateBlock('empty', 'This teacher has no classes yet.'));
       } else {
@@ -3924,11 +4171,16 @@
         var right = String(b.scheduledDate || '') + String(b.startTime || '');
         return left < right ? -1 : (left > right ? 1 : 0);
       });
+      var classLabels = {};
+      classes.forEach(function (klass) {
+        classLabels[String(klass.id || '')] = refName('classes', klass);
+      });
 
       host.appendChild(el('h2', 'edu-section-title', 'Sessions'));
-      host.appendChild(el('p', 'edu-card-sub', sessions.length + ' session(s) across the selected teacher’s classes.'));
+      host.appendChild(countSub(sessions.length, 'session(s) across the selected teacher’s classes.'));
       if (!sessions.length) {
         host.appendChild(stateBlock('empty', 'No sessions scheduled for these classes.'));
+        if (linked) renderTeacherWriteTools(host, teacherId, classes, enrollments);
         return;
       }
       var wrap = el('div', 'edu-table-wrap');
@@ -3938,7 +4190,7 @@
       var tbody = document.createElement('tbody');
       sessions.forEach(function (session) {
         var tr = document.createElement('tr');
-        tr.innerHTML = '<td>' + text(refLabel('classes', session.classId)) + '</td>' +
+        tr.innerHTML = '<td>' + text(classLabels[String(session.classId || '')] || String(session.classId || '')) + '</td>' +
           '<td>' + code(session.scheduledDate) + '</td>' +
           '<td>' + code(String(session.startTime || '') + ' – ' + String(session.endTime || '')) + '</td>' +
           '<td>' + text(session.notes) + '</td>';
@@ -3953,8 +4205,7 @@
       // and even then the server would refuse it - teacherActor decides the
       // scope, never this comparison. The classes and enrollments used here
       // are the same arrays the page already resolved and displayed above.
-      if (state.portalTeacher && state.portalTeacher.id &&
-          String(state.portalTeacher.id) === String(teacherId)) {
+      if (linked) {
         renderTeacherWriteTools(host, teacherId, classes, enrollments);
       }
     }).catch(function (err) {
@@ -3964,7 +4215,7 @@
 }
 
   function renderStudentWorkspace(body) {
-    body.appendChild(el('h2', 'edu-section-title', 'Student workspace'));
+    body.appendChild(el('h2', 'edu-section-title', 'Student Workspace'));
 
     if (!state.portalStudentPromise) {
       state.portalStudentPromise = api('GET', '/students/me').then(function (student) {
@@ -4096,7 +4347,7 @@
 
       host.textContent = '';
       host.appendChild(el('h2', null, 'Enrollments'));
-      host.appendChild(el('p', 'edu-card-sub', enrollments.length + ' enrollment(s) for this student.'));
+      host.appendChild(countSub(enrollments.length, 'enrollment(s) for this student.'));
       if (!enrollments.length) {
         host.appendChild(stateBlock('empty', 'This student has no enrollments.'));
       } else {
@@ -4149,7 +4400,7 @@
       // surfaced as an error and never converted into an empty success (that
       // would misreport denied as none). The only class label source is the
       // enrolled-class list resolved above in this same render.
-      renderStudentAssignments(host, enrolledClasses);
+      renderStudentAssignments(host, enrolledClasses, studentId);
 
 // Raw progress - read-only counts from the canonical P2 progress
   // endpoint (/students/:id/progress). Every number below is a count the
@@ -4192,7 +4443,17 @@
       }
     }).catch(function (err) {
       host.textContent = '';
-      host.appendChild(banner('error', explain(err)));
+      // This chain renders the enrollments, attendance, assignments and
+      // progress cards together, so a failed read here is the failure the
+      // user actually meets when the service is unreachable — and it wiped
+      // the whole detail with a banner that offered no way forward. `banner`
+      // already takes the retry callback used by the assignments card, the
+      // detail dialog and the submission block, so re-run this same render
+      // instead of forcing a page reload. Retrying re-reads only; it changes
+      // no state and grants no scope the first attempt did not have.
+      host.appendChild(banner('error', explain(err), function () {
+        paintStudentDetail(host, studentId);
+      }));
     });
   }
 
@@ -4205,7 +4466,271 @@
   // States: loading, success with rows, success with zero rows (empty), and
   // request failure including 403/404 (error with retry). Due dates render as
   // stored, with no overdue derivation in this phase.
-  function renderStudentAssignments(host, enrolledClasses) {
+  // PHASE I-A. Read-only assignment details. Opening a row fetches the existing
+  // GET /assignments/:id endpoint so the SERVER re-checks that the row belongs
+  // to one of the linked student's classes; the list payload is never used to
+  // bypass a denied detail request. Every value below is rendered as text, not
+  // HTML, so an instruction body that contains markup stays inert.
+  var assignmentDetailFocus = null;
+  var assignmentDetailRequest = 0;
+
+  function assignmentStatusPill(value) {
+    var raw = String(value === undefined || value === null ? '' : value).trim();
+    if (raw === '') {
+      var dash = el('span');
+      dash.textContent = '\u2014';
+      dash.setAttribute('data-edu-assignment-status', '');
+      return dash;
+    }
+    var safe = raw.toLowerCase().replace(/[^a-z_]/g, '');
+    var node = el('span', 'edu-pill edu-pill-' + safe);
+    node.textContent = raw;
+    node.setAttribute('data-edu-assignment-status', raw);
+    return node;
+  }
+
+  function assignmentDetailField(labelText, value) {
+    var wrap = el('div', 'edu-field');
+    var label = el('span', 'edu-detail-label');
+    label.textContent = labelText;
+    var valueEl = el('p', 'edu-detail-text');
+    var raw = String(value === undefined || value === null ? '' : value);
+    valueEl.textContent = raw === '' ? '\u2014' : raw;
+    wrap.appendChild(label);
+    wrap.appendChild(valueEl);
+    return wrap;
+  }
+
+  function assignmentDetailFieldNode(labelText, node) {
+    var wrap = el('div', 'edu-field');
+    var label = el('span', 'edu-detail-label');
+    label.textContent = labelText;
+    wrap.appendChild(label);
+    wrap.appendChild(node);
+    return wrap;
+  }
+
+  function ensureAssignmentDetailDialog() {
+    var existing = byId('edu-assignment-detail-overlay');
+    if (existing) return existing;
+    var overlay = el('div', 'edu-dialog-overlay');
+    overlay.id = 'edu-assignment-detail-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'edu-assignment-detail-title');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    var dialog = el('div', 'edu-dialog');
+    var header = el('div', 'edu-dialog-header');
+    var title = el('h2', 'edu-dialog-title', 'Assignment');
+    title.id = 'edu-assignment-detail-title';
+    var closeX = el('button', 'edu-dialog-close', '&times;');
+    closeX.type = 'button';
+    closeX.id = 'edu-assignment-detail-close';
+    closeX.setAttribute('aria-label', 'Close');
+    closeX.addEventListener('click', closeAssignmentDetails);
+    header.appendChild(title);
+    header.appendChild(closeX);
+
+    var body = el('div', 'edu-dialog-body');
+    body.id = 'edu-assignment-detail-body';
+
+    var footer = el('div', 'edu-dialog-footer');
+    var done = el('button', 'edu-btn edu-btn-outline', 'Close');
+    done.type = 'button';
+    done.id = 'edu-assignment-detail-done';
+    done.addEventListener('click', closeAssignmentDetails);
+    footer.appendChild(done);
+
+    dialog.appendChild(header);
+    dialog.appendChild(body);
+    dialog.appendChild(footer);
+    overlay.appendChild(dialog);
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) closeAssignmentDetails();
+    });
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  function closeAssignmentDetails() {
+    var overlay = byId('edu-assignment-detail-overlay');
+    if (!overlay) return;
+    assignmentDetailRequest += 1;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    var body = byId('edu-assignment-detail-body');
+    if (body) body.textContent = '';
+    var previous = assignmentDetailFocus;
+    assignmentDetailFocus = null;
+    if (previous && document.contains(previous) && typeof previous.focus === 'function') {
+      previous.focus();
+    }
+  }
+
+  function openAssignmentDetails(id, trigger, classLabelOf, studentId) {
+    var assignmentId = String(id === undefined || id === null ? '' : id);
+    if (!assignmentId) return;
+    var selectedStudentId = String(studentId === undefined || studentId === null ? '' : studentId);
+    var canSubmit = !!(selectedStudentId && state.portalStudent &&
+      String(state.portalStudent.id || '') === selectedStudentId);
+    var overlay = ensureAssignmentDetailDialog();
+    var title = byId('edu-assignment-detail-title');
+    var body = byId('edu-assignment-detail-body');
+    assignmentDetailFocus = trigger || document.activeElement;
+    assignmentDetailRequest += 1;
+    var token = assignmentDetailRequest;
+    if (title) title.textContent = 'Assignment';
+    if (body) {
+      body.textContent = '';
+      body.appendChild(loadingBlock());
+    }
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
+    var closeX = byId('edu-assignment-detail-close');
+    if (closeX) closeX.focus();
+
+    var load = function () {
+      if (token !== assignmentDetailRequest) return;
+      body.textContent = '';
+      body.appendChild(loadingBlock());
+      api('GET', '/assignments/' + encodeURIComponent(assignmentId)).then(function (row) {
+        if (token !== assignmentDetailRequest) return;
+        if (!row || typeof row !== 'object') throw new Error('Assignment details are unavailable');
+        if (title) title.textContent = row.title ? String(row.title) : 'Assignment';
+        body.textContent = '';
+        body.appendChild(assignmentDetailField('Title', row.title));
+        body.appendChild(assignmentDetailField('Class',
+          typeof classLabelOf === 'function' ? classLabelOf(row.classId) : ''));
+        body.appendChild(assignmentDetailField('Due Date',
+          row.dueDate ? String(row.dueDate).slice(0, 10) : ''));
+        body.appendChild(assignmentDetailFieldNode('Status', assignmentStatusPill(row.status)));
+        body.appendChild(assignmentDetailField('Description', row.description));
+        renderAssignmentSubmissionBlock(body, assignmentId, selectedStudentId,
+          canSubmit && String(row.status || '') === 'active');
+      }).catch(function (err) {
+        if (token !== assignmentDetailRequest) return;
+        body.textContent = '';
+        body.appendChild(banner('error', explain(err), load));
+      });
+    };
+    load();
+  }
+
+  function submissionStatusPill(value) {
+    var raw = String(value === undefined || value === null ? '' : value).trim();
+    if (raw === '') {
+      var dash = el('span');
+      dash.textContent = '\u2014';
+      dash.setAttribute('data-edu-submission-status', '');
+      return dash;
+    }
+    var safe = raw.toLowerCase().replace(/[^a-z_]/g, '');
+    var node = el('span', 'edu-pill edu-pill-' + safe);
+    node.textContent = raw;
+    node.setAttribute('data-edu-submission-status', raw);
+    return node;
+  }
+
+  function renderAssignmentSubmissionBlock(host, assignmentId, studentId, canSubmit) {
+    var card = el('div', 'edu-card');
+    card.id = 'edu-assignment-submission-card';
+    card.appendChild(el('h3', null, 'Your submission'));
+    var inner = el('div');
+    inner.id = 'edu-assignment-submission';
+    card.appendChild(inner);
+    host.appendChild(card);
+
+    var requestToken = 0;
+
+    function paintForm(existing) {
+      var wrap = el('div', 'edu-field');
+      var label = el('label', null, 'Submission');
+      label.setAttribute('for', 'edu-assignment-submission-content');
+      wrap.appendChild(label);
+      var area = document.createElement('textarea');
+      area.className = 'edu-input';
+      area.id = 'edu-assignment-submission-content';
+      area.rows = 5;
+      area.maxLength = 5000;
+      area.value = existing && existing.content ? String(existing.content) : '';
+      wrap.appendChild(area);
+      inner.appendChild(wrap);
+
+      var save = el('button', 'edu-btn edu-btn-primary',
+        existing ? 'Update submission' : 'Submit assignment');
+      save.type = 'button';
+      save.id = 'edu-assignment-submission-save';
+      save.addEventListener('click', function () {
+        var content = String(area.value || '').trim();
+        if (!content) {
+          toast('Write your submission before saving.', true);
+          area.focus();
+          return;
+        }
+        save.disabled = true;
+        api('PUT', '/assignments/' + encodeURIComponent(assignmentId) + '/submission', {
+          content: content
+        }).then(function () {
+          reportWriteSuccess('Submission saved.');
+          load();
+        }, function (err) {
+          save.disabled = false;
+          reportWriteFailure(err, 'Your submission could not be saved.');
+        });
+      });
+      inner.appendChild(save);
+    }
+
+    function paintSubmission(row) {
+      inner.textContent = '';
+      inner.appendChild(assignmentDetailFieldNode('Status', submissionStatusPill(row.status)));
+      inner.appendChild(assignmentDetailField('Submission', row.content));
+      if (row.status === 'reviewed') {
+        inner.appendChild(assignmentDetailField('Grade', row.grade));
+        inner.appendChild(assignmentDetailField('Feedback', row.feedback));
+        inner.appendChild(el('p', 'edu-card-sub',
+          'This submission has been reviewed and can no longer be edited.'));
+        return;
+      }
+      if (canSubmit) paintForm(row);
+    }
+
+    function load() {
+      var token = ++requestToken;
+      inner.textContent = '';
+      inner.appendChild(loadingBlock());
+      api('GET', '/assignments/' + encodeURIComponent(assignmentId) + '/submissions').then(function (rows) {
+        if (token !== requestToken) return;
+        var list = Array.isArray(rows) ? rows : [];
+        var mine = null;
+        for (var i = 0; i < list.length; i++) {
+          if (String(list[i] && list[i].studentId || '') === studentId) {
+            mine = list[i];
+            break;
+          }
+        }
+        inner.textContent = '';
+        if (mine) {
+          paintSubmission(mine);
+          return;
+        }
+        if (!canSubmit) {
+          inner.appendChild(stateBlock('empty', 'No submission yet.'));
+          return;
+        }
+        paintForm(null);
+      }).catch(function (err) {
+        if (token !== requestToken) return;
+        inner.textContent = '';
+        inner.appendChild(banner('error', explain(err), load));
+      });
+    }
+
+    load();
+  }
+
+  function renderStudentAssignments(host, enrolledClasses, studentId) {
     var box = el('div', 'edu-card');
     box.id = 'edu-student-assignments';
     // Plain English literals, exactly like every other string in this file:
@@ -4250,17 +4775,56 @@
           'No assignments for this student yet.'));
         return;
       }
-      listHost.appendChild(simpleTable(
-        ['Title', 'Class', 'Due Date'],
-        list.map(function (row) {
-          var due = row && row.dueDate ? String(row.dueDate).slice(0, 10) : '';
-          return [
-            text(row && row.title ? row.title : ''),
-            text(classNameOf(row && row.classId)),
-            due ? code(due) : text('')
-          ];
-        })
-      ));
+      var wrap = el('div', 'edu-table-wrap');
+      var table = el('table', 'edu-table');
+      var thead = document.createElement('thead');
+      var headRow = document.createElement('tr');
+      ['Title', 'Class', 'Due Date', 'Status', 'View'].forEach(function (label) {
+        var th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = label;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      list.forEach(function (row) {
+        var tr = document.createElement('tr');
+
+        var titleTd = document.createElement('td');
+        titleTd.textContent = row && row.title ? String(row.title) : '\u2014';
+        tr.appendChild(titleTd);
+
+        var classTd = document.createElement('td');
+        classTd.textContent = classNameOf(row && row.classId);
+        tr.appendChild(classTd);
+
+        var dueTd = document.createElement('td');
+        var due = row && row.dueDate ? String(row.dueDate).slice(0, 10) : '';
+        dueTd.textContent = due === '' ? '\u2014' : due;
+        if (due !== '') dueTd.dir = 'ltr';
+        tr.appendChild(dueTd);
+
+        var statusTd = document.createElement('td');
+        statusTd.appendChild(assignmentStatusPill(row && row.status));
+        tr.appendChild(statusTd);
+
+        var actionTd = document.createElement('td');
+        actionTd.className = 'edu-cell-actions';
+        var viewBtn = el('button', 'edu-btn edu-btn-outline edu-btn-sm', 'View');
+        viewBtn.type = 'button';
+        viewBtn.setAttribute('data-edu-assignment-id', String(row && row.id ? row.id : ''));
+        viewBtn.addEventListener('click', function () {
+          openAssignmentDetails(row && row.id, viewBtn, classNameOf, studentId);
+        });
+        actionTd.appendChild(viewBtn);
+        tr.appendChild(actionTd);
+
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      listHost.appendChild(wrap);
     };
 
     var load = function () {
@@ -4710,6 +5274,7 @@
       if (event.key !== 'Escape') return;
       closeForm();
       closeDrawer();
+      closeAssignmentDetails();
     });
 
     renderPage(pageFromHash());

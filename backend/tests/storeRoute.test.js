@@ -33,7 +33,7 @@ describe('/store/:slug tenant storefront', () => {
     const res = await request(server.app).get('/store/my-shop');
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toMatch(/html/);
-    expect(res.text).toContain('<html lang="ar" dir="rtl">');
+    expect(res.text).toContain('<html lang="ar" dir="rtl" data-omni-ui>');
     expect(res.text).toContain('Online Store');
     expect(res.text).toContain('id="productsContainer"');
   });

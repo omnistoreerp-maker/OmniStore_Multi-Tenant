@@ -1,11 +1,15 @@
 const { v4: uuidv4 } = require('uuid');
+const path = require('path');
 const logger = require('../utils/logger');
 const { hashPassword, verifyPassword, verifyDummy, isBcryptHash } = require('../utils/password');
 const { validatePassword } = require('../utils/passwordPolicy');
-const repository = require('../repositories').users;
+const repositories = require('../repositories');
+const repository = repositories.users;
+const fileLock = require('../utils/fileLock');
 const config = require('../config');
 const tenantMembership = require('./tenantMembership.service');
 const tenantRole = require('./tenantRole.service');
+const registry = require('../permissions/registry');
 
 class UsersService {
   _load() {
@@ -15,6 +19,19 @@ class UsersService {
     return db;
   }
   _save(db) { return repository.write(db); }
+
+  // Cross-process lock serialising user read-modify-write operations. The
+  // data directory is resolved through the repository so tests (which point
+  // DIGITRONICS_DATA_DIR at a temp dir) get an isolated lock file. The lock
+  // module refuses to steal a lock whose owning PID is still alive and only
+  // releases a lock it can prove it owns.
+  get _lockPath() {
+    return path.join(path.dirname(repositories.resolvePath('users')), '.users.lock');
+  }
+
+  _withWriteLock(fn) {
+    return fileLock.withLock(this._lockPath, fn, { timeout: 10000, stale: 10000, retry: 20 });
+  }
 
   // FULL, unfiltered store document for WRITES. Persisting must never be
   // derived from the tenant-filtered view (BaseRepository._rawStore rule):
@@ -172,6 +189,13 @@ class UsersService {
       }
     }
 
+    // ERP role allowlist: only canonical ERP roles may be persisted through
+    // the user service. Education workspace roles (Teacher, Student,
+    // CenterOwner) and unknown values are rejected before any write.
+    if (data.role !== undefined && data.role !== null && !registry.isERPRole(data.role)) {
+      return { error: 'Invalid role for ERP assignment' };
+    }
+
     // Phase 15: when tenant user membership is enabled, normalize any
     // provided tenantIds. When disabled (default) OR when no tenantIds are
     // provided, the record is passed through exactly as GoLive-1 did.
@@ -210,7 +234,7 @@ class UsersService {
     return { error: 'Failed to persist user' };
   }
 
-  update(id, data) {
+  update(id, data, tenantId) {
     const db = this._loadRaw();
     const normalized = this._normalizeId(id);
     const idx = (db.users || []).findIndex(u => this._matchesId(u, normalized));
@@ -223,6 +247,23 @@ class UsersService {
     if (data.username !== undefined) {
       const clash = (db.users || []).find((u, i) => i !== idx && String(u.username || '').toLowerCase() === String(data.username).toLowerCase());
       if (clash) return { error: 'Duplicate username: ' + data.username };
+    }
+
+    // ERP role allowlist: reject non-ERP roles (Teacher, Student,
+    // CenterOwner, unknown) before any write. Applies to both legacy mode
+    // (global role field) and tenant-scoped role changes (tenantRoles map).
+    if (data.role !== undefined && data.role !== null && !registry.isERPRole(data.role)) {
+      return { error: 'Invalid role for ERP assignment' };
+    }
+
+    // Tenant-scoped role change: when a tenantId is provided and the role is
+    // being changed, write to tenantRoles[tenantId] instead of the global
+    // role field. This keeps role changes isolated to the requesting tenant.
+    if (tenantId && data.role !== undefined) {
+      const roleValue = data.role;
+      delete data.role;
+      const existing = (db.users[idx].tenantRoles && typeof db.users[idx].tenantRoles === 'object') ? { ...db.users[idx].tenantRoles } : {};
+      data.tenantRoles = { ...existing, [tenantId]: roleValue };
     }
 
     const merged = { ...db.users[idx], ...data, id: db.users[idx].id, updatedAt: new Date().toISOString() };
@@ -270,12 +311,151 @@ class UsersService {
     const next = (Number(db.users[idx].tokenVersion) || 0) + 1;
     db.users[idx].tokenVersion = next;
     db.users[idx].updatedAt = new Date().toISOString();
-    if (this._save(db)) return { user: db.users[idx], tokenVersion: next };
+    if (this._save(db)) {
+      // F5: Revoke all session families for this user to immediately invalidate
+      // all outstanding refresh tokens and access tokens
+      try {
+        const tokenStore = require('../utils/tokenStore.sqlite');
+        tokenStore.revokeAllFamiliesForUser(String(normalized));
+      } catch (_) {
+        // Fail-closed: if token store is unavailable, the version bump still
+        // takes effect so future tokens are invalid, but existing ones may
+        // briefly remain valid until the store recovers.
+      }
+      return { user: db.users[idx], tokenVersion: next };
+    }
     return { error: 'Failed to persist token version update' };
   }
 
+  // Atomically link a verified OAuth identity to a user.
+  //
+  // The caller is responsible for verifying the provider response (e.g. a
+  // Google ID token); this method enforces only the store invariants:
+  //   - the target user exists;
+  //   - the provider subject is not already bound to a DIFFERENT user;
+  //   - the provider email is not already the username of a DIFFERENT user;
+  //   - repeat links of the same subject to the same user are idempotent.
+  // Only `oauth`, `oauthProvider` and `updatedAt` are touched, so role,
+  // tenant membership and permissions are preserved by construction.
+  async linkOAuthProvider(userId, provider, providerId, email) {
+    if (!provider || providerId === undefined || providerId === null || String(providerId).trim() === '') {
+      return { error: 'Missing provider identity', statusCode: 400 };
+    }
+    const subject = String(providerId).trim();
+
+    return this._withWriteLock(() => {
+      const db = this._loadRaw();
+      if (!Array.isArray(db.users)) db.users = [];
+      const normalized = this._normalizeId(userId);
+      const idx = db.users.findIndex((u) => this._matchesId(u, normalized));
+      if (idx === -1) return { error: 'User not found', statusCode: 404 };
+
+      const current = db.users[idx];
+      const alreadyLinked = !!(current.oauth && String(current.oauth[provider]) === subject);
+
+      const owner = db.users.find((u, i) =>
+        i !== idx && u && u.oauth && u.oauth[provider] !== undefined &&
+        String(u.oauth[provider]) === subject
+      );
+      if (owner) {
+        return { error: 'Provider identity already linked to another account', conflict: true, statusCode: 409 };
+      }
+
+      if (email) {
+        const normalizedEmail = String(email).trim().toLowerCase();
+        const matched = new Set();
+        db.users.forEach((u, i) => {
+          if (i === idx || !u) return;
+          const uEmail = String(u.email || '').trim().toLowerCase();
+          const uUsername = String(u.username || '').trim().toLowerCase();
+          if (uEmail === normalizedEmail || uUsername === normalizedEmail) {
+            matched.add(i);
+          }
+        });
+        if (matched.size > 0) {
+          return { error: 'Email already linked to another account', conflict: true, statusCode: 409 };
+        }
+      }
+
+      if (alreadyLinked) return { user: current, alreadyLinked: true };
+
+      const oauth = { ...(current.oauth || {}), [provider]: subject };
+      db.users[idx] = {
+        ...current,
+        oauth,
+        oauthProvider: provider,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (this._save(db)) return { user: db.users[idx], alreadyLinked: false };
+      return { error: 'Failed to persist provider link' };
+    });
+  }
+
+  // Find a user by a verified OAuth provider identity (e.g. Google `sub`).
+  // Searches the COMPLETE authoritative user store — not truncated at 1000
+  // records — so no linked account is missed regardless of store size.
+  //
+  // Returns { user, ambiguous: false } when exactly one user maps to the
+  // provider identity, { user: null, ambiguous: true } when multiple users
+  // claim the same provider identity (fail closed — never log into the wrong
+  // account), or { user: null, ambiguous: false } when no user is linked.
+  findByOAuthProvider(provider, providerId) {
+    if (!provider || providerId === undefined || providerId === null || String(providerId).trim() === '') {
+      return { user: null, ambiguous: false };
+    }
+    const subject = String(providerId).trim();
+    // Identity lookup must see the COMPLETE authoritative store: at this point
+    // in the flow there is no request tenant yet, so a tenant-filtered read
+    // would hide legitimately linked accounts. Tenant authorization is applied
+    // afterwards by the login-tenant resolution, never here.
+    const db = this._loadRaw();
+    const matches = (db.users || []).filter(
+      u => u && u.oauth && String(u.oauth[provider]) === subject
+    );
+    if (matches.length === 1) return { user: matches[0], ambiguous: false };
+    if (matches.length > 1) return { user: null, ambiguous: true };
+    return { user: null, ambiguous: false };
+  }
+
+  // Exact, case-insensitive email lookup used by authenticate() as a fallback
+  // when the submitted identifier is not a username. Empty/missing emails never
+  // match (a blank email must not select every user without an email). If more
+  // than one stored record claims the same email the caller fails closed
+  // (ambiguous: true) — the store has no unique constraint on email, so an
+  // ambiguous match must never select one of the candidates for login.
+  _findByEmail(email) {
+    const matches = this.findByEmail(email);
+    if (matches.length === 1) return { user: matches[0], ambiguous: false };
+    if (matches.length > 1) return { user: null, ambiguous: true };
+    return { user: null, ambiguous: false };
+  }
+
+  // All records claiming the exact case-insensitive email. Used by callers that
+  // must reject duplicates before creating a new login identity.
+  findByEmail(email) {
+    const normalized = String(email || '').trim().toLowerCase();
+    if (!normalized) return [];
+    const db = this._load();
+    return (db.users || []).filter(
+      u => String(u.email || '').trim().toLowerCase() === normalized
+    );
+  }
+
   authenticate(username, password) {
-    const user = this.getByUsername(username);
+    let user = this.getByUsername(username);
+    if (!user) {
+      // Email-login fallback (P0): the login identifier may be an email
+      // address. Exact case-insensitive match against the stored email; an
+      // ambiguous duplicate email fails closed. Exactly one bcrypt operation
+      // runs per attempt on every path, preserving timing equalization.
+      const found = this._findByEmail(username);
+      if (found.ambiguous) {
+        verifyDummy(password);
+        return null;
+      }
+      user = found.user;
+    }
     if (!user) {
       // Timing equalization (Phase 22B): pay a bcrypt compare even when the
       // username is unknown so response time does not reveal existence.

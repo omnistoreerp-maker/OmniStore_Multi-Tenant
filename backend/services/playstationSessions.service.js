@@ -27,13 +27,14 @@ const treasuryService = require('./treasury.service');
 const STORE = 'playstationSessions';
 const sessionLock = new AsyncLock();
 
-const STATES = Object.freeze(['pending', 'active', 'completed', 'cancelled', 'interrupted', 'expired', 'unpaid', 'refunded']);
+const STATES = Object.freeze(['pending', 'active', 'paused', 'completed', 'cancelled', 'interrupted', 'expired', 'unpaid', 'refunded']);
 const INITIAL_STATE = 'pending';
 const TERMINAL_STATES = Object.freeze(['cancelled', 'completed', 'refunded']);
 
 const ALLOWED_TRANSITIONS = Object.freeze({
   pending: Object.freeze(['active', 'cancelled']),
-  active: Object.freeze(['completed', 'cancelled', 'interrupted', 'expired']),
+  active: Object.freeze(['completed', 'cancelled', 'interrupted', 'expired', 'paused']),
+  paused: Object.freeze(['active']),
   completed: Object.freeze(['unpaid', 'refunded']),
   unpaid: Object.freeze(['completed', 'refunded']),
   cancelled: Object.freeze([]),
@@ -308,7 +309,9 @@ async function stop({ id, tenantContext, branchId, actor } = {}) {
     const now = new Date().toISOString();
     const startedAt = session.started_at ? new Date(session.started_at).getTime() : Date.now();
     const endedAt = new Date(now).getTime();
-    const durationMinutes = Math.max(1, Math.round((endedAt - startedAt) / 60000));
+    let durationMinutes = Math.max(0, Math.round((endedAt - startedAt) / 60000));
+    durationMinutes = Math.max(0, durationMinutes - Number(session.pausedTotalMinutes || 0));
+    durationMinutes = Math.max(1, durationMinutes);
 
     const pricing = session.pricing_profile_id
       ? (pricingService.getById({ id: session.pricing_profile_id, tenantContext, branchId }) || pricingService.findEffective({ tenantContext, branchId, platform: null }))
@@ -392,7 +395,9 @@ async function cancel({ id, tenantContext, branchId, actor, reason } = {}) {
     } else if (session.status === 'active') {
       const startedAt = session.started_at ? new Date(session.started_at).getTime() : Date.now();
       const cancelledAt = new Date(now).getTime();
-      const durationMinutes = Math.max(1, Math.round((cancelledAt - startedAt) / 60000));
+      let durationMinutes = Math.max(0, Math.round((cancelledAt - startedAt) / 60000));
+      durationMinutes = Math.max(0, durationMinutes - Number(session.pausedTotalMinutes || 0));
+      durationMinutes = Math.max(1, durationMinutes);
 
       const pricing = session.pricing_profile_id
         ? (pricingService.getById({ id: session.pricing_profile_id, tenantContext, branchId }) || pricingService.findEffective({ tenantContext, branchId, platform: null }))
@@ -448,6 +453,196 @@ async function cancel({ id, tenantContext, branchId, actor, reason } = {}) {
     } else {
       return { error: 'Invalid transition', current: session.status, allowed: ALLOWED_TRANSITIONS[session.status] };
     }
+  } finally {
+    release();
+  }
+}
+
+// Batch 2C — Pause / resume / extend.
+//
+// A session may be paused only while active; the device stays occupied so it
+// cannot be assigned to another session. Paused time is accumulated in
+// `pausedTotalMinutes` and subtracted from the billed duration on stop/resume.
+// Extend adds billable minutes to an active session and recomputes charges
+// from server-authoritative pricing (never from client input).
+
+async function pause({ id, tenantContext, branchId, actor, reason } = {}) {
+  if (id == null || id === '') return { error: 'id is required' };
+
+  const release = await sessionLock.acquire();
+  try {
+    const trustedTid = _trustedTenantId(tenantContext);
+    const trustedBid = _trustedBranchId(branchId);
+
+    const sessionDb = _load();
+    const sessionIdx = (sessionDb.sessions || []).findIndex(s => s && String(s.id) === String(id).trim());
+    if (sessionIdx === -1) return { error: 'Session not found' };
+    if (_ownershipBlocked(sessionDb.sessions[sessionIdx], tenantContext, branchId)) return { error: 'Session not found' };
+
+    const session = sessionDb.sessions[sessionIdx];
+    if (session.status !== 'active') {
+      return { error: 'Invalid session state for pause', current: session.status };
+    }
+
+    const now = new Date().toISOString();
+    const startedAt = session.started_at ? new Date(session.started_at).getTime() : Date.now();
+    const pausedAt = new Date(now).getTime();
+    const activeMinutes = Math.max(0, Math.round((pausedAt - startedAt) / 60000)) - Number(session.pausedTotalMinutes || 0);
+
+    const beforeSession = Object.assign({}, session);
+    session.status = 'paused';
+    session.paused_at = now;
+    session.paused_resumed_at = null;
+    session.pause_reason = typeof reason === 'string' ? reason.slice(0, 500) : null;
+    session.pausedTotalMinutes = activeMinutes;
+    session.updatedAt = now;
+
+    const sOk = _save(sessionDb);
+    if (sOk) {
+      _recordAudit({
+        action: 'session.paused',
+        session,
+        userId: actor && actor.id,
+        changes: {
+          before: _sanitize(beforeSession),
+          after: _sanitize(session),
+          activeMinutes,
+          deviceTransition: null
+        }
+      });
+      return { session: Object.assign({}, session) };
+    }
+    return { error: 'Failed to persist session pause' };
+  } finally {
+    release();
+  }
+}
+
+async function resume({ id, tenantContext, branchId, actor } = {}) {
+  if (id == null || id === '') return { error: 'id is required' };
+
+  const release = await sessionLock.acquire();
+  try {
+    const trustedTid = _trustedTenantId(tenantContext);
+    const trustedBid = _trustedBranchId(branchId);
+
+    const sessionDb = _load();
+    const sessionIdx = (sessionDb.sessions || []).findIndex(s => s && String(s.id) === String(id).trim());
+    if (sessionIdx === -1) return { error: 'Session not found' };
+    if (_ownershipBlocked(sessionDb.sessions[sessionIdx], tenantContext, branchId)) return { error: 'Session not found' };
+
+    const session = sessionDb.sessions[sessionIdx];
+    if (session.status !== 'paused') {
+      return { error: 'Invalid session state for resume', current: session.status };
+    }
+
+    const deviceDb = _loadDevices();
+    const deviceIdx = (deviceDb.devices || []).findIndex(d => d && String(d.id) === String(session.device_id).trim());
+    if (deviceIdx === -1) return { error: 'Device not found' };
+    if (_ownershipBlocked(deviceDb.devices[deviceIdx], tenantContext, branchId)) return { error: 'Device not found' };
+
+    const device = deviceDb.devices[deviceIdx];
+    if (device.status !== 'occupied') {
+      return { error: 'Device is not occupied', current: device.status };
+    }
+
+    const activeOnDevice = (sessionDb.sessions || []).some(s => String(s.device_id) === String(device.id) && s.status === 'active' && String(s.id) !== String(session.id));
+    if (activeOnDevice) {
+      return { error: 'Device already has an active session', code: 'DEVICE_BUSY' };
+    }
+
+    const now = new Date().toISOString();
+    const beforeSession = Object.assign({}, session);
+    const beforeDevice = Object.assign({}, device);
+    session.status = 'active';
+    session.paused_resumed_at = now;
+    session.updatedAt = now;
+    device.updatedAt = now;
+
+    const dOk = _saveDevices(deviceDb);
+    const sOk = _save(sessionDb);
+    if (dOk && sOk) {
+      _recordAudit({
+        action: 'session.resumed',
+        session,
+        userId: actor && actor.id,
+        changes: {
+          before: _sanitize(beforeSession),
+          after: _sanitize(session),
+          deviceTransition: { from: beforeDevice.status, to: device.status }
+        }
+      });
+      return { session: Object.assign({}, session), device: Object.assign({}, device) };
+    }
+    return { error: 'Failed to persist session resume' };
+  } finally {
+    release();
+  }
+}
+
+async function extend({ id, tenantContext, branchId, actor, additionalMinutes } = {}) {
+  if (id == null || id === '') return { error: 'id is required' };
+  if (!Number.isInteger(additionalMinutes) || additionalMinutes < 1) {
+    return { error: 'additionalMinutes must be a positive integer' };
+  }
+
+  const release = await sessionLock.acquire();
+  try {
+    const trustedTid = _trustedTenantId(tenantContext);
+    const trustedBid = _trustedBranchId(branchId);
+
+    const sessionDb = _load();
+    const sessionIdx = (sessionDb.sessions || []).findIndex(s => s && String(s.id) === String(id).trim());
+    if (sessionIdx === -1) return { error: 'Session not found' };
+    if (_ownershipBlocked(sessionDb.sessions[sessionIdx], tenantContext, branchId)) return { error: 'Session not found' };
+
+    const session = sessionDb.sessions[sessionIdx];
+    if (session.status !== 'active') {
+      return { error: 'Invalid session state for extend', current: session.status };
+    }
+
+    const pricing = session.pricing_profile_id
+      ? (pricingService.getById({ id: session.pricing_profile_id, tenantContext, branchId }) || pricingService.findEffective({ tenantContext, branchId, platform: null }))
+      : pricingService.findEffective({ tenantContext, branchId, platform: null });
+
+    const ratePerMinute = pricing ? pricing.rate_per_minute : 0;
+    const minimumMinutes = pricing ? pricing.minimum_minutes : 0;
+    const roundingMinutes = pricing ? pricing.rounding_minutes : 1;
+
+    const beforeSession = Object.assign({}, session);
+    const now = new Date().toISOString();
+
+    const previousDuration = Number(session.duration_minutes || 0);
+    const newDuration = previousDuration + additionalMinutes;
+    const charges = pricingService.calculateCharges({
+      durationMinutes: newDuration,
+      ratePerMinute,
+      minimumMinutes,
+      roundingMinutes
+    });
+
+    session.duration_minutes = newDuration;
+    session.charges = charges.charges;
+    session.extended_at = now;
+    session.extension_minutes = Number(session.extension_minutes || 0) + additionalMinutes;
+    session.updatedAt = now;
+
+    const sOk = _save(sessionDb);
+    if (sOk) {
+      _recordAudit({
+        action: 'session.extended',
+        session,
+        userId: actor && actor.id,
+        changes: {
+          before: _sanitize(beforeSession),
+          after: _sanitize(session),
+          additionalMinutes,
+          charges
+        }
+      });
+      return { session: Object.assign({}, session), charges };
+    }
+    return { error: 'Failed to persist session extension' };
   } finally {
     release();
   }
@@ -629,6 +824,9 @@ module.exports = {
   create,
   start,
   stop,
+  pause,
+  resume,
+  extend,
   cancel,
   finalizePayment,
   _validateForCreate,
