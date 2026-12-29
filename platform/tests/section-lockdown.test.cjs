@@ -333,14 +333,9 @@ check('no fabricated Monetag identifier on any shipped surface', () => {
   }
 });
 
-check('official Monetag verification meta present once inside platform.html <head>', () => {
-  assert.strictEqual(count(PLATFORM_HTML, MONETAG_META_VALUE), 1, 'verification value must appear exactly once');
-  assert.ok(PLATFORM_HTML.includes(MONETAG_META), 'exact official meta tag missing');
-  const head = PLATFORM_HTML.match(/<head>[\s\S]*?<\/head>/);
-  assert.ok(head && head[0].includes(MONETAG_META), 'meta tag must sit inside <head>');
-  assert.strictEqual(count(INDEX_HTML, MONETAG_META_VALUE), 0, 'index.html must not duplicate the meta');
-  assert.strictEqual(count(MONETAG_SRC, MONETAG_META_VALUE), 0, 'boundary source must not carry the meta');
-  assert.strictEqual(count(BUSINESS_HTML, MONETAG_META_VALUE), 0, 'business.html must not duplicate the meta');
+check('no ad-network verification meta on any shipped surface', () => {
+  assert.strictEqual(count(PLATFORM_HTML, MONETAG_META_VALUE), 0);
+  assert.strictEqual(count(INDEX_HTML, MONETAG_META_VALUE), 0);
 });
 
 check('ERP index.html does not load the ad boundary', () => {
@@ -348,25 +343,12 @@ check('ERP index.html does not load the ad boundary', () => {
   assert.ok(!INDEX_HTML.includes('platform/monetag.js'));
 });
 
-check('official Monetag Multitag present exactly once inside platform.html <head>', () => {
-  assert.strictEqual(count(PLATFORM_HTML, MONETAG_TAG), 1, 'official tag must appear exactly once');
-  assert.strictEqual(count(PLATFORM_HTML, 'quge5.com'), 1, 'quge5.com must appear exactly once');
-  assert.strictEqual(count(PLATFORM_HTML, 'tag.min.js'), 1, 'tag.min.js must appear exactly once');
-  const head = PLATFORM_HTML.match(/<head>[\s\S]*?<\/head>/);
-  assert.ok(head && head[0].includes(MONETAG_TAG), 'tag must sit inside <head> for immediate load');
-  assert.ok(PLATFORM_HTML.indexOf(MONETAG_TAG) < PLATFORM_HTML.indexOf('</head>'));
+check('no ad-network script: the ERP keeps auth tokens in localStorage on this origin', () => {
+  assert.strictEqual(count(PLATFORM_HTML, 'quge5.com'), 0);
+  assert.strictEqual(count(PLATFORM_HTML, 'tag.min.js'), 0);
+  assert.strictEqual(count(PLATFORM_HTML, 'data-zone='), 0);
 });
 
-check('multitag attributes exact: zone 288239, quge5 origin, async non-blocking load', () => {
-  assert.ok(MONETAG_TAG.includes('src="https://quge5.com/88/tag.min.js"'), 'official src URL mismatch');
-  assert.ok(MONETAG_TAG.includes('data-zone="288239"'), 'data-zone must be 288239');
-  assert.ok(/\sasync\s/.test(MONETAG_TAG), 'async attribute required (non-blocking)');
-  assert.ok(MONETAG_TAG.includes('data-cfasync="false"'), 'data-cfasync required');
-  const zones = PLATFORM_HTML.match(/data-zone="[^"]*"/g) || [];
-  assert.deepStrictEqual(zones, ['data-zone="288239"'], 'exactly one data-zone, value 288239');
-  assert.ok(!MONETAG_TAG.includes('onclick') && !MONETAG_TAG.includes('DOMContentLoaded'),
-    'no interaction/delay gating on the official tag');
-});
 
 check('no prohibited Monetag zones or fake/extra external scripts on shipped surfaces', () => {
   const surfaces = PLATFORM_HTML + '\n' + INDEX_HTML + '\n' + MONETAG_SRC + '\n' + PLATFORM_JS + '\n' + BUSINESS_HTML;
@@ -374,39 +356,32 @@ check('no prohibited Monetag zones or fake/extra external scripts on shipped sur
     assert.ok(!surfaces.includes(zone), 'prohibited zone present: ' + zone);
   }
   const external = PLATFORM_HTML.match(/<script[^>]+src="https?:\/\/[^"]+"/g) || [];
-  assert.strictEqual(external.length, 1, 'platform.html must carry exactly one external https script');
-  assert.ok(external[0].includes('https://quge5.com/88/tag.min.js'), 'external script must be the official tag');
+  assert.strictEqual(external.length, 0, 'platform.html must not load third-party scripts');
   for (const marker of FAKE_MARKERS) {
     assert.ok(!surfaces.includes(marker), 'fake marker present: ' + marker);
   }
 });
 
-check('CSP narrowly allows the official Monetag chain only (no wildcard, policy preserved)', () => {
+check('CSP allows no ad network (no wildcard, policy preserved)', () => {
   const serverJs = read('backend/server.js');
   assert.ok(serverJs.includes('contentSecurityPolicy'), 'helmet CSP removed');
   assert.ok(serverJs.includes('helmet('), 'helmet middleware removed');
   const scriptLine = (serverJs.match(/scriptSrc: \[[^\]]*\]/) || [])[0];
   assert.ok(scriptLine, 'scriptSrc directive missing');
-  assert.ok(scriptLine.includes("'https://quge5.com'"), 'official tag origin missing from script-src');
-  assert.ok(scriptLine.includes("'https://auqot.com'"), 'observed Multitag child origin missing');
-  assert.ok(scriptLine.includes("'https://ekhay.com'"), 'observed Multitag child origin missing');
-  assert.ok(scriptLine.includes("'https://b3mny.com'"), 'observed Multitag child origin missing');
+  for (const ad of ['quge5.com', 'auqot.com', 'ekhay.com', 'b3mny.com', '6opo.com', 'my.rtmark.net', 'jmosl.com', '094kk.com']) {
+    assert.ok(!serverJs.includes(ad), 'ad-network origin must not be allowed by CSP: ' + ad);
+  }
   // P6.71: Google Identity Services loads from this ONE exact origin only —
   // never a *.google.com wildcard — and only when the backend reports
   // ID-token sign-in configured.
   assert.ok(scriptLine.includes("'https://accounts.google.com'"), 'Google Identity Services origin missing from script-src');
   assert.ok(!scriptLine.includes('*'), 'wildcard forbidden in script-src');
-  assert.strictEqual((scriptLine.match(/https:\/\//g) || []).length, 7, 'unexpected extra origin in script-src');
+  assert.strictEqual((scriptLine.match(/https:\/\//g) || []).length, 3, 'unexpected extra origin in script-src');
   const connectLine = (serverJs.match(/connectSrc: \[[^\]]*\]/) || [])[0];
   assert.ok(connectLine, 'connectSrc directive missing');
-  assert.ok(connectLine.includes("'https://6opo.com'"), 'observed Multitag beacon origin missing from connect-src');
-  assert.ok(connectLine.includes("'https://auqot.com'"), 'observed Multitag beacon origin missing from connect-src');
-  assert.ok(connectLine.includes("'https://my.rtmark.net'"), 'observed Multitag beacon origin missing from connect-src');
-  assert.ok(connectLine.includes("'https://jmosl.com'"), 'observed Multitag beacon origin missing from connect-src');
-  assert.ok(connectLine.includes("'https://094kk.com'"), 'observed Multitag beacon origin missing from connect-src');
   assert.ok(connectLine.includes("'https://accounts.google.com'"), 'Google Identity Services origin missing from connect-src');
   assert.ok(!connectLine.includes('*'), 'wildcard forbidden in connect-src');
-  assert.strictEqual((connectLine.match(/https:\/\//g) || []).length, 8, 'unexpected extra origin in connect-src');
+  assert.strictEqual((connectLine.match(/https:\/\//g) || []).length, 3, 'unexpected extra origin in connect-src');
   assert.ok(!connectLine.includes('*'), 'wildcard forbidden in connect-src');
   // -------------------------------------------------------------------------
   // frame-src / img-src - TikTok embedded playback (TikTok Display API cycle),
