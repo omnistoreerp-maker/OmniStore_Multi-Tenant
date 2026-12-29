@@ -90,7 +90,7 @@ app.use(helmet({
       // script and its button iframe are served from this ONE exact origin —
       // no wildcard and no *.google.com suffix. The SDK is injected only after
       // /api/v1/auth/google-login/config reports ID-token sign-in configured.
-      scriptSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net', 'https://quge5.com', 'https://auqot.com', 'https://ekhay.com', 'https://b3mny.com'],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
       scriptSrcAttr: ["'self'", "'unsafe-inline'"], // overrides helmet's default 'none'
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
@@ -103,7 +103,7 @@ app.use(helmet({
       // tiktokDisplayApi.service also validates the host server-side before the
       // URL ever reaches a browser, so this allowlist is sufficient by design.
       imgSrc: ["'self'", 'data:', 'https://*.tiktokcdn.com', 'https://*.tiktokcdn-us.com'],
-      connectSrc: ["'self'", 'https://accounts.google.com', 'https://api.github.com', 'https://cdn.jsdelivr.net', 'https://6opo.com', 'https://auqot.com', 'https://my.rtmark.net', 'https://jmosl.com', 'https://094kk.com'],
+      connectSrc: ["'self'", 'https://accounts.google.com', 'https://api.github.com', 'https://cdn.jsdelivr.net'],
       // TikTok embedded playback: the official Embed Player is served from
       // https://www.tiktok.com/player/v1/<video_id> and is built in reels.html
       // from the numeric post id alone. The second entry is the online-games
