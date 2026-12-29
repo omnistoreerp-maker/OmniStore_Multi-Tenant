@@ -137,9 +137,8 @@ async function main() {
     const hubHtml = await (await fetch(hub)).text();
     const tags = hubHtml.match(/quge5\.com\/88\/tag\.min\.js/g) || [];
     const zones = hubHtml.match(/data-zone="[^"]*"/g) || [];
-    check('MONETAG_PRESENT: hub ships the official tag exactly once', tags.length === 1, 'tag occurrences: ' + tags.length);
-    check('MONETAG_ZONE=288239 (single data-zone, unchanged)',
-      zones.length === 1 && zones[0] === 'data-zone="288239"', zones.join(', '));
+    check('NO_AD_SCRIPT: hub loads no ad-network tag', tags.length === 0, 'tag occurrences: ' + tags.length);
+    check('NO_AD_ZONE: hub declares no ad zone', zones.length === 0, zones.join(', '));
     check('hub links to the marketplace from its navigation',
       (hubHtml.match(/href="\/marketplace\/"/g) || []).length >= 5,
       'links: ' + (hubHtml.match(/href="\/marketplace\/"/g) || []).length);
