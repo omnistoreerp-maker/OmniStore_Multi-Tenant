@@ -53,8 +53,8 @@ check('education entries still exactly 3', () => {
 });
 
 check('monetag boundary untouched (meta + tag exactly once, order kept)', () => {
-  assert(count(HTML, '<meta name="monetag" content="e1700efedc78f54b923023e572faa053">') === 1, 'monetag meta drifted');
-  assert(count(HTML, 'data-zone="288239"') === 1, 'monetag tag drifted');
+  assert(count(HTML, 'name="monetag"') === 0, 'ad-network meta must not return');
+  assert(count(HTML, 'quge5.com') === 0, 'ad-network script must not return');
   assert(HTML.indexOf('platform/platform.js') < HTML.indexOf('platform/monetag.js'),
     'script order violated');
 });
