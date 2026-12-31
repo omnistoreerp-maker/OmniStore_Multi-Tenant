@@ -39272,12 +39272,12 @@ function exportInvoicePDF(id) {
   const items = inv.items || [];
   const rows = items.map(function(i) {
     const sn = i.serials && i.serials.length ? '<br><small style="font-family:monospace;color:#666">' + i.serials.join(', ') + '</small>' : '';
-    return '<tr><td>' + i.name + sn + '</td><td style="text-align:center">' + i.qty + '</td><td style="text-align:center">' + formatMoney(i.price) + '</td><td style="text-align:center;font-weight:700">' + formatMoney(i.price * i.qty) + '</td></tr>';
+    return '<tr><td>' + escapeHtml(i.name) + sn + '</td><td style="text-align:center">' + i.qty + '</td><td style="text-align:center">' + formatMoney(i.price) + '</td><td style="text-align:center;font-weight:700">' + formatMoney(i.price * i.qty) + '</td></tr>';
   }).join('');
   const disc = inv.discount > 0 ? '<div style="text-align:left;margin-bottom:8px;color:#e53935;font-size:0.85rem">الخصم: -' + formatMoney(inv.discount) + '</div>' : '';
   const ret = returnImpact.returnedTotal > 0 ? '<div style="text-align:left;margin-bottom:8px;color:#e53935;font-size:0.85rem">مرتجعات معتمدة: -' + formatMoney(returnImpact.returnedTotal) + '</div>' : '';
   const content = '<div class="ig">'
-    + '<div class="ii"><div class="il">العميل</div><strong>' + (inv.customer || '-') + '</strong></div>'
+    + '<div class="ii"><div class="il">العميل</div><strong>' + (escapeHtml(inv.customer || '-')) + '</strong></div>'
     + '<div class="ii"><div class="il">التليفون</div>' + (inv.customerPhone || '-') + '</div>'
     + '<div class="ii"><div class="il">التاريخ</div>' + new Date(inv.date).toLocaleDateString('ar-EG') + '</div>'
     + '<div class="ii"><div class="il">طريقة الدفع</div>' + getPaymentLabel(inv.payment) + '</div>'
@@ -39297,10 +39297,10 @@ function exportPurchasePDF(id) {
   const items = inv.items || [];
   const rows = items.map(function(i) {
     const sn = i.serials && i.serials.length ? '<br><small style="font-family:monospace;color:#666">' + i.serials.join(', ') + '</small>' : '';
-    return '<tr><td>' + i.name + sn + '</td><td style="text-align:center">' + i.qty + '</td><td style="text-align:center">' + formatMoney(i.price) + '</td><td style="text-align:center;font-weight:700">' + formatMoney(i.total) + '</td></tr>';
+    return '<tr><td>' + escapeHtml(i.name) + sn + '</td><td style="text-align:center">' + i.qty + '</td><td style="text-align:center">' + formatMoney(i.price) + '</td><td style="text-align:center;font-weight:700">' + formatMoney(i.total) + '</td></tr>';
   }).join('');
   const content = '<div class="ig">'
-    + '<div class="ii"><div class="il">المورد</div><strong>' + (inv.supplier || '-') + '</strong></div>'
+    + '<div class="ii"><div class="il">المورد</div><strong>' + (escapeHtml(inv.supplier || '-')) + '</strong></div>'
     + '<div class="ii"><div class="il">التليفون</div>' + (inv.supplierPhone || '-') + '</div>'
     + '<div class="ii"><div class="il">التاريخ</div>' + new Date(inv.date).toLocaleDateString('ar-EG') + '</div>'
     + '<div class="ii"><div class="il">نوع الفاتورة</div>' + (inv.invoiceType === 'ajel' ? 'آجل' : 'كاش') + '</div>'
@@ -39319,7 +39319,7 @@ function exportVoucherPDF(voucherId) {
     + '<div class="ii"><div class="il">التاريخ</div>' + new Date(v.date).toLocaleDateString('ar-EG') + '</div>'
     + '<div class="ii"><div class="il">الطرف</div>' + v.partyName + '</div>'
     + '<div class="ii"><div class="il">طريقة الدفع</div>' + getPaymentLabel(v.method) + '</div>'
-    + '<div class="ii" style="grid-column:1/-1"><div class="il">البيان</div>' + v.desc + '</div>'
+    + '<div class="ii" style="grid-column:1/-1"><div class="il">البيان</div>' + escapeHtml(v.desc) + '</div>'
     + '</div>'
     + '<div class="tb" style="background:' + (isReceipt ? '#d4edda' : '#f8d7da') + '">'
     + '<span>المبلغ</span><span style="color:' + (isReceipt ? '#155724' : '#721c24') + '">' + formatMoney(v.amount) + '</span></div>'
@@ -39335,7 +39335,7 @@ function exportStockCountPDF() {
   const rows = last.results.map(function(r) {
     const color = r.diff < 0 ? '#e53935' : r.diff > 0 ? '#00a854' : '#666';
     const bg = r.diff < 0 ? '#fff3f3' : r.diff > 0 ? '#f3fff3' : '';
-    return '<tr style="background:' + bg + '"><td>' + r.name + '</td><td style="text-align:center">' + r.system + '</td><td style="text-align:center;font-weight:700">' + r.actual + '</td><td style="text-align:center;font-weight:700;color:' + color + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>';
+    return '<tr style="background:' + bg + '"><td>' + escapeHtml(r.name) + '</td><td style="text-align:center">' + r.system + '</td><td style="text-align:center;font-weight:700">' + r.actual + '</td><td style="text-align:center;font-weight:700;color:' + color + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>';
   }).join('');
   const diffs = last.results.filter(function(r){ return r.diff !== 0; }).length;
   const content = '<div class="ig">'
@@ -39438,10 +39438,10 @@ function exportInvoiceImg(id) {
   const items = inv.items || [];
   const rows = items.map(function(i) {
     const sn = i.serials && i.serials.length ? '<div style="font-family:monospace;font-size:0.65rem;color:#888;margin-top:2px">' + i.serials.join(', ') + '</div>' : '';
-    return '<tr><td style="padding:7px 10px;border-bottom:1px solid #eee">' + i.name + sn + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + i.qty + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + formatMoney(i.price) + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700">' + formatMoney(i.price * i.qty) + '</td></tr>';
+    return '<tr><td style="padding:7px 10px;border-bottom:1px solid #eee">' + escapeHtml(i.name) + sn + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + i.qty + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + formatMoney(i.price) + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700">' + formatMoney(i.price * i.qty) + '</td></tr>';
   }).join('');
   const content = '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:0.85rem">'
-    + '<tr style="background:#f5f5f5"><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:40%">العميل</td><td style="padding:8px 12px">' + (inv.customer || '-') + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:25%">التليفون</td><td style="padding:8px 12px">' + (inv.customerPhone || '-') + '</td></tr>'
+    + '<tr style="background:#f5f5f5"><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:40%">العميل</td><td style="padding:8px 12px">' + (escapeHtml(inv.customer || '-')) + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:25%">التليفون</td><td style="padding:8px 12px">' + (inv.customerPhone || '-') + '</td></tr>'
     + '<tr><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">التاريخ</td><td style="padding:8px 12px">' + new Date(inv.date).toLocaleDateString('ar-EG') + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">الدفع</td><td style="padding:8px 12px">' + getPaymentLabel(inv.payment) + '</td></tr>'
     + '</table>'
     + '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:14px"><thead><tr style="background:#CD21A0;color:#fff"><th style="padding:8px 10px;text-align:right">المنتج</th><th style="padding:8px 10px;text-align:center">الكمية</th><th style="padding:8px 10px;text-align:center">السعر</th><th style="padding:8px 10px;text-align:center">الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>'
@@ -39459,10 +39459,10 @@ function exportPurchaseImg(id) {
   const items = inv.items || [];
   const rows = items.map(function(i) {
     const sn = i.serials && i.serials.length ? '<div style="font-family:monospace;font-size:0.65rem;color:#888;margin-top:2px">' + i.serials.join(', ') + '</div>' : '';
-    return '<tr><td style="padding:7px 10px;border-bottom:1px solid #eee">' + i.name + sn + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + i.qty + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + formatMoney(i.price) + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700">' + formatMoney(i.total) + '</td></tr>';
+    return '<tr><td style="padding:7px 10px;border-bottom:1px solid #eee">' + escapeHtml(i.name) + sn + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + i.qty + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + formatMoney(i.price) + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700">' + formatMoney(i.total) + '</td></tr>';
   }).join('');
   const content = '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:0.85rem">'
-    + '<tr style="background:#f5f5f5"><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:40%">المورد</td><td style="padding:8px 12px">' + (inv.supplier || '-') + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:25%">التليفون</td><td style="padding:8px 12px">' + (inv.supplierPhone || '-') + '</td></tr>'
+    + '<tr style="background:#f5f5f5"><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:40%">المورد</td><td style="padding:8px 12px">' + (escapeHtml(inv.supplier || '-')) + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem;width:25%">التليفون</td><td style="padding:8px 12px">' + (inv.supplierPhone || '-') + '</td></tr>'
     + '<tr><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">التاريخ</td><td style="padding:8px 12px">' + new Date(inv.date).toLocaleDateString('ar-EG') + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">النوع</td><td style="padding:8px 12px">' + (inv.invoiceType === 'ajel' ? 'آجل' : 'كاش') + '</td></tr>'
     + '</table>'
     + '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:14px"><thead><tr style="background:#CD21A0;color:#fff"><th style="padding:8px 10px;text-align:right">المنتج</th><th style="padding:8px 10px;text-align:center">الكمية</th><th style="padding:8px 10px;text-align:center">السعر</th><th style="padding:8px 10px;text-align:center">الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>'
@@ -39477,7 +39477,7 @@ function exportVoucherImg(voucherId) {
   const content = '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:0.85rem">'
     + '<tr style="background:#f5f5f5"><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">رقم السند</td><td style="padding:8px 12px;font-weight:700">' + v.id + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">التاريخ</td><td style="padding:8px 12px">' + new Date(v.date).toLocaleDateString('ar-EG') + '</td></tr>'
     + '<tr><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">الطرف</td><td style="padding:8px 12px">' + v.partyName + '</td><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">الدفع</td><td style="padding:8px 12px">' + getPaymentLabel(v.method) + '</td></tr>'
-    + '<tr><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">البيان</td><td colspan="3" style="padding:8px 12px">' + v.desc + '</td></tr>'
+    + '<tr><td style="padding:8px 12px;font-weight:700;color:#666;font-size:0.75rem">البيان</td><td colspan="3" style="padding:8px 12px">' + escapeHtml(v.desc) + '</td></tr>'
     + '</table>'
     + '<div style="background:' + (isReceipt ? '#d4edda' : '#f8d7da') + ';border-radius:8px;padding:14px 16px;font-size:1.1rem;font-weight:700;display:flex;justify-content:space-between"><span>المبلغ</span><span style="color:' + (isReceipt ? '#155724' : '#721c24') + '">' + formatMoney(v.amount) + '</span></div>'
     + '<div style="display:flex;justify-content:space-between;margin-top:40px;padding-top:14px;border-top:1px dashed #ddd;font-size:0.82rem;color:#666"><div>توقيع المستلم: _______________</div><div>توقيع المسؤول: _______________</div></div>';
@@ -39491,7 +39491,7 @@ function exportStockCountImg() {
   const rows = last.results.map(function(r) {
     const color = r.diff < 0 ? '#e53935' : r.diff > 0 ? '#00a854' : '#666';
     const bg = r.diff < 0 ? '#fff3f3' : r.diff > 0 ? '#f3fff3' : '';
-    return '<tr style="background:' + bg + '"><td style="padding:7px 10px;border-bottom:1px solid #eee">' + r.name + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + r.system + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700">' + r.actual + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700;color:' + color + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>';
+    return '<tr style="background:' + bg + '"><td style="padding:7px 10px;border-bottom:1px solid #eee">' + escapeHtml(r.name) + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee">' + r.system + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700">' + r.actual + '</td><td style="text-align:center;padding:7px 10px;border-bottom:1px solid #eee;font-weight:700;color:' + color + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>';
   }).join('');
   const diffs = last.results.filter(function(r){ return r.diff !== 0; }).length;
   const content = '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:0.85rem">'
