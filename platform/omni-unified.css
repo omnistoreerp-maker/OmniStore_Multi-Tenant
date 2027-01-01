@@ -1447,3 +1447,34 @@ html[data-omni-ui] .btn-primary:hover:not(:disabled) {
   html[data-omni-page="index"]::before,
   html[data-omni-ui]:not([data-omni-section])::before { display: none; }
 }
+
+/* Storefront illustration: store cover and ERP login */
+html[data-omni-ui] .store-hero {
+  background: linear-gradient(to right, rgba(17,5,14,0) 20%, rgba(17,5,14,0.88) 58%),
+    url("hero-storefront.svg") left center / auto 100% no-repeat, #1C0716;
+  min-height: 300px;
+}
+html[data-omni-ui] #loginScreen {
+  background: #1C0716 url("hero-storefront.svg") center / cover no-repeat;
+}
+@media (min-width: 900px) {
+  html[data-omni-ui] #loginScreen {
+    background-position: left center;
+    background-size: 62% auto;
+    justify-content: flex-start;   /* rtl: the form sits on the right */
+    padding-inline-start: 6vw;
+  }
+  html[data-omni-ui][dir="ltr"] #loginScreen { justify-content: flex-end; padding-inline-end: 6vw; }
+}
+@media (max-width: 680px) {
+  html[data-omni-ui] .store-hero {
+    background: linear-gradient(rgba(17,5,14,0.7), rgba(17,5,14,0.82)), url("hero-storefront.svg") center / cover no-repeat;
+  }
+}
+/* Phones/tablets: the form sits on top of the art, so keep it solid and readable */
+@media (max-width: 899px) {
+  html[data-omni-ui] #loginScreen {
+    background: linear-gradient(rgba(28,7,22,0.9), rgba(28,7,22,0.9)), url("hero-storefront.svg") center / cover no-repeat;
+  }
+  html[data-omni-ui]:not([data-omni-tone="dark"]) #loginScreen .login-box { background: #FFF9FB; }
+}
